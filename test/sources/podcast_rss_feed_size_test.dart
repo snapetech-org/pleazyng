@@ -25,7 +25,7 @@ void main() {
     reveal: (value) async => value.startsWith('fixture:') ? value.substring(8) : null,
   );
 
-  test('indexes a valid podcast feed larger than the previous 6 MiB limit', () async {
+  test('indexes a feed larger than the previous 6 MiB limit', () async {
     final description = List.filled(6 * 1024 * 1024 + 1024, 'x').join();
     final body =
         '<rss><channel><title>Large catalog</title><description>$description</description>'
@@ -41,8 +41,7 @@ void main() {
   });
 
   test('keeps podcast feed parsing bounded at 24 MiB', () async {
-    final body = List.filled(24 * 1024 * 1024 + 1, 'x').join();
-    final adapter = adapterFor(body);
+    final adapter = adapterFor(List.filled(24 * 1024 * 1024 + 1, 'x').join());
     addTearDown(adapter.close);
 
     await expectLater(adapter.browse(parent: 'podcast:episodes'), throwsA(isA<SourceDocumentLimit>()));

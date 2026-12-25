@@ -54,7 +54,7 @@ void _open(NavigatorState navigator) {
     case 'picker' || 'picker-many':
       // Made-up profiles (no real names), focus on a PIN-less one; OK does nothing. picker-many has two rows more.
       final names = [
-        'Andrew',
+        'Sample',
         'Guest',
         'Movie night',
         'Kids',

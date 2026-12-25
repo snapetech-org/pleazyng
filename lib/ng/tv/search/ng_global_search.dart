@@ -4,24 +4,32 @@ import '../../../screens/sources/source_detail_screen.dart';
 import '../../../screens/iptv/iptv_vod_screen.dart';
 import '../../../providers/hidden_libraries_provider.dart';
 import '../../../providers/catalog_sources_provider.dart';
+import '../../../providers/discover_provider.dart';
+import '../../../providers/libraries_provider.dart';
+import '../../../providers/multi_server_provider.dart';
 import '../../../sources/source_controller.dart';
 import 'ng_search_history.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../../widgets/app_icon.dart';
 
 import '../../../i18n/strings.g.dart';
 import '../../../widgets/system_clock.dart';
 import '../../../media/catalog_item_ref.dart';
+import '../../../media/media_hub.dart';
 import '../../../media/media_item.dart';
+import '../../../media/media_kind.dart';
 import '../../../media/media_person.dart';
 import '../../../mixins/refreshable.dart';
 import '../../../navigation/main_screen_scope.dart';
 import '../../../utils/media_navigation_helper.dart';
 import '../../../widgets/catalog_context_menu.dart';
 import '../../core/home/home_row.dart';
+import '../../core/home/home_row_builders.dart';
+import '../../core/library/ng_library_data.dart';
 import '../../core/search/global_search.dart';
 import '../../core/titles/title_group.dart';
 import '../home/ng_captions.dart';
@@ -33,6 +41,7 @@ import '../focus/ng_focus_scope.dart';
 import '../home/ng_home_cards.dart';
 import '../library/ng_library_actions.dart';
 import '../library/ng_library_grid.dart';
+import '../library/ng_library_screen.dart' show NgLibraryTabCache;
 import '../theme/ng_obsidian.dart';
 import '../theme/ng_tokens.dart';
 import '../widgets/ng_frost.dart';
@@ -56,6 +65,9 @@ abstract final class NgGlobalSearchKeys {
   static final NgFocusKey results = root.child('results');
   static NgFocusKey result(NgSearchKind kind, int index) => results.child('${kind.name}-$index');
   static final NgFocusKey request = results.child('request');
+
+  /// A card of the row shown before anything is typed.
+  static NgFocusKey start(int index) => results.child('start-$index');
 }
 
 /// The global search (S2 search-global.png): the same left panel as the scoped search ("Search everything", the
@@ -77,6 +89,7 @@ class NgGlobalSearchScreen extends StatefulWidget {
     this.onOpenPerson,
     this.onCatalogMenu,
     this.artworkForPerson,
+    this.newestMovies,
     this.showClock = true,
     this.debounce = const Duration(milliseconds: 500),
   });
@@ -100,6 +113,10 @@ class NgGlobalSearchScreen extends StatefulWidget {
 
   /// Replaces a person's network photo (tests).
   final Widget? Function(MediaPerson person)? artworkForPerson;
+
+  /// The newest movies for the page before anything is typed, asked once when Home's hubs list none; by default
+  /// the movie libraries' own Recently added rows.
+  final Future<List<MediaItem>> Function()? newestMovies;
 
   /// Whether the clock shows at the top right (tests turn it off so goldens do not move with the time).
   final bool showClock;
@@ -133,9 +150,22 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
   bool _stepsRegistered = false;
 
   String _text = '';
+  NgFocusKey? _pendingExit;
 
   /// The chosen tab; null is "All".
   NgSearchKind? _tab;
+
+  /// The newest movies, offered before anything is typed so the page beside the keyboard is not empty.
+  static const int maxStartCards = 12;
+  List<MediaItem> _started = const [];
+
+  /// The same from the movie libraries' own pages, for a profile whose Home hubs list no new movies.
+  List<MediaItem> _startedFromLibraries = const [];
+  bool _startAsked = false;
+  bool _startRequested = false;
+  int _startGeneration = 0;
+  String? _movieLibraries;
+  final ScrollController _startRow = ScrollController();
 
   String get text => _text;
   NgGlobalSearch get search => _search;
@@ -150,12 +180,34 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
       context.watch<CatalogSourcesProvider?>()?.connectedSources.map(identityHashCode).join('|'),
       hidden?.join('|'),
     );
+    final movies = context
+        .watch<LibrariesProvider?>()
+        ?.libraries
+        .where((library) => library.kind == MediaKind.movie && !(hidden?.contains(library.globalKey) ?? false))
+        .take(2)
+        .map((library) => library.globalKey)
+        .join('|');
     if (_scope != null && scope != _scope) {
       final query = _text;
       _search.resetScope();
       if (query.isNotEmpty) _search.setQuery(query);
     }
+    final changed = scope != _scope || movies != _movieLibraries;
+    if (changed) {
+      _movieLibraries = movies;
+      _startGeneration++;
+      _startedFromLibraries = const [];
+      _startAsked = false;
+    }
     _scope = scope;
+    final hubs = context.watch<DiscoverProvider?>()?.hubs;
+    final fromHome = hubs == null ? const <MediaItem>[] : buildJustAddedMovies(hubs, max: maxStartCards);
+    _started = fromHome.isNotEmpty ? fromHome : _startedFromLibraries;
+    if (changed && _startRequested && _started.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _requestStart();
+      });
+    }
     if (!_stepsRegistered) {
       _stepsRegistered = true;
       _registerBackSteps();
@@ -179,6 +231,7 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
       ..dispose();
     _page.dispose();
     _grid.dispose();
+    _startRow.dispose();
     for (final controller in _rows.values) {
       controller.dispose();
     }
@@ -214,7 +267,15 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
       final tab = _tab;
       if (tab != null && _search.count(tab) == 0) _tab = null;
     });
-    if (!_search.isSearching && _search.hasQuery && !_search.failed) _remember();
+    // Right pressed while the first results were still on their way: take it once they land.
+    final exit = _pendingExit;
+    if (exit != null && _search.total > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _pendingExit != exit) return;
+        _pendingExit = null;
+        if (_hasFocus && _focus?.focusedKey == exit && _search.total > 0) _focusResultsStart();
+      });
+    }
     if (!(inResults || inTabs)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || revision != _revision) return;
@@ -302,7 +363,19 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
   // ---- Shell ----
 
   /// The page's first focus: the keyboard (key 'a' at first, then the key used last).
-  void focusFirst() => _focusKeyboard();
+  void focusFirst() {
+    _focusKeyboard();
+    _startRequested = true;
+    _requestStart();
+  }
+
+  void _requestStart() {
+    if (widget.newestMovies == null && (_movieLibraries?.isEmpty ?? true)) return;
+    if (_started.isEmpty && !_startAsked && !_search.hasQuery) {
+      _startAsked = true;
+      unawaited(_loadStartFromLibraries());
+    }
+  }
 
   @override
   void focusActiveTabIfReady() => focusFirst();
@@ -336,6 +409,7 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
   // ---- Text ----
 
   void _setText(String value, {bool immediate = false}) {
+    _pendingExit = null;
     searchTextChanged(value);
     setState(() => _text = value);
     _search.setQuery(value, immediate: immediate);
@@ -421,7 +495,13 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
     if (catalog != null) unawaited(showCatalogItemMenu(context, catalog));
   }
 
-  KeyEventResult _onRawKey(FocusNode node, KeyEvent event) => ngSearchInput(event, onType: _type, onDelete: _delete);
+  KeyEventResult _onRawKey(FocusNode node, KeyEvent event) {
+    // Any other key (Left, typing) cancels a Right that is waiting for results.
+    if ((event is KeyDownEvent || event is KeyRepeatEvent) && event.logicalKey != LogicalKeyboardKey.arrowRight) {
+      _pendingExit = null;
+    }
+    return ngSearchInput(event, onType: _type, onDelete: _delete);
+  }
 
   // ---- What is shown ----
 
@@ -548,6 +628,10 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
 
   /// The first result of the current tab; false when there is nothing to focus.
   bool _focusResultsStart() {
+    if (_showsStart) {
+      _focus?.focus(NgGlobalSearchKeys.start(0));
+      return true;
+    }
     final tab = _tab;
     if (tab != null && tab.rowOnly && _search.count(tab) > 0) {
       _focus?.focus(NgGlobalSearchKeys.result(tab, 0));
@@ -889,12 +973,14 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
                 text: _text,
                 recents: recentQueries,
                 onType: _type,
+                onEdit: _setText,
                 onDelete: _delete,
                 onClear: () => _setText(''),
                 onManageHistory: () => unawaited(manageSearchHistory((q) => _setText(q, immediate: true))),
                 onPickRecent: (query) => _setText(query, immediate: true),
                 onExitRight: () {
-                  _focusResultsStart();
+                  // Nothing to land on yet while the search runs: keep the Right and take it when results arrive.
+                  if (!_focusResultsStart() && _search.isSearching) _pendingExit = _focus?.focusedKey;
                 },
                 // Left from the keyboard's left column reaches the rail, like Back from it.
                 onExitLeft: () {
@@ -988,7 +1074,9 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
               : null);
     final tab = _tab;
     final Widget child;
-    if (total == 0) {
+    if (_showsStart) {
+      child = _start(tokens, t.ng.typeToSearch);
+    } else if (total == 0) {
       child = message == null ? _loading(tokens) : _empty(tokens, message);
     } else if (tab == null || tab.rowOnly) {
       child = _allBody(tokens);
@@ -997,6 +1085,150 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
     }
     return NgFocusRegion(regionKey: NgGlobalSearchKeys.results, child: child);
   }
+
+  Future<void> _loadStartFromLibraries() async {
+    final generation = _startGeneration;
+    List<MediaItem> found;
+    try {
+      found = await (widget.newestMovies ?? _newestFromLibraries)();
+    } catch (_) {
+      if (generation == _startGeneration) _startAsked = false;
+      return;
+    }
+    if (!mounted || generation != _startGeneration) return;
+    if (found.isEmpty) {
+      _startAsked = false;
+      return;
+    }
+    if (found.length > maxStartCards) found = found.sublist(0, maxStartCards);
+    setState(() {
+      _startedFromLibraries = found;
+      if (_started.isEmpty) _started = found;
+    });
+  }
+
+  /// The newest movies as the movie libraries' pages list them (their Recently added row), from those pages'
+  /// cache when warm. At most two libraries, the order the rail lists them.
+  Future<List<MediaItem>> _newestFromLibraries() async {
+    final servers = context.read<MultiServerProvider?>();
+    final libraries = context.read<LibrariesProvider?>()?.libraries;
+    if (servers == null || libraries == null) return const [];
+    final hidden = context.read<HiddenLibrariesProvider?>()?.hiddenLibraryKeys ?? const <String>{};
+    final movies = libraries
+        .where((library) => library.kind == MediaKind.movie && !hidden.contains(library.globalKey))
+        .take(2)
+        .toList();
+    final data = AppLibraryData(servers);
+    final hubs = <MediaHub>[];
+    for (final library in movies) {
+      try {
+        hubs.addAll(await NgLibraryTabCache.hubsForLibrary(data, library));
+      } catch (_) {
+        // one library failing leaves the other.
+      }
+    }
+    return buildJustAddedMovies(hubs, max: maxStartCards);
+  }
+
+  /// Nothing typed yet, and the newest movies are known.
+  bool get _showsStart => !_search.hasQuery && _search.total == 0 && _started.isNotEmpty;
+
+  bool _onStartKey(int index, NgCardKey key) {
+    switch (key) {
+      case NgCardKey.left:
+        if (index == 0) {
+          _focusKeyboard();
+        } else {
+          _focus?.focus(NgGlobalSearchKeys.start(index - 1));
+        }
+        return true;
+      case NgCardKey.right:
+        if (index + 1 < _started.length) _focus?.focus(NgGlobalSearchKeys.start(index + 1));
+        return true;
+      case NgCardKey.up:
+      case NgCardKey.down:
+        return true;
+      case NgCardKey.select:
+        widget.actions.open(context, _started[index]);
+        return true;
+      case NgCardKey.play:
+      case NgCardKey.menu:
+        return false;
+    }
+  }
+
+  void _revealStart(int index) {
+    if (!_startRow.hasClients) return;
+    final tokens = NgTokens.of(context);
+    final left = index * (tokens.posterSize.width + tokens.cardGap);
+    final right = left + tokens.posterSize.width + tokens.contentRightInset;
+    final position = _startRow.position;
+    var target = position.pixels;
+    if (right > target + position.viewportDimension) target = right - position.viewportDimension;
+    if (left < target) target = left;
+    _animate(_startRow, target, tokens.rowScroll);
+  }
+
+  /// Before the first letter: the hint, and a row of the newest movies to open straight away.
+  Widget _start(NgTokens tokens, String message) => ClipRect(
+    clipper: const _NgResultsClip(),
+    child: Column(
+      key: const ValueKey('ng-search-start'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(message, key: const ValueKey('ng-search-message'), style: tokens.body),
+        ),
+        const SizedBox(height: 22),
+        SizedBox(
+          height: _headerHeight,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Text(t.ng.justAddedMovies, maxLines: 1, style: tokens.rowTitle),
+          ),
+        ),
+        SizedBox(
+          height: tokens.posterSize.height + _captionRoom,
+          child: NgDimRow(
+            child: NgLookAhead(
+              child: SingleChildScrollView(
+                controller: _startRow,
+                scrollDirection: Axis.horizontal,
+                physics: PlatformDetector.isDesktopOS() ? null : const NeverScrollableScrollPhysics(),
+                clipBehavior: Clip.none,
+                padding: EdgeInsets.only(left: NgObsidian.leadInset, right: tokens.contentRightInset),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, item) in _started.indexed) ...[
+                      if (i > 0) SizedBox(width: tokens.cardGap),
+                      widget.actions.decorate(
+                        context,
+                        item,
+                        NgHomeCard(
+                          key: ValueKey('ng-search-start-${item.globalKey}'),
+                          item: item,
+                          shape: HomeCardShape.poster,
+                          size: tokens.posterSize,
+                          focusKey: NgGlobalSearchKeys.start(i),
+                          captionAlways: true,
+                          alignCaptionEnd: false,
+                          artwork: widget.actions.artworkFor(item),
+                          onKey: (key) => _onStartKey(i, key),
+                          onFocused: () => _revealStart(i),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   /// st-09-search-none.png, as far as the global search has it: the message and, with requests, the request tile.
   Widget _empty(NgTokens tokens, String message) => Stack(
@@ -1207,7 +1439,7 @@ class NgGlobalSearchScreenState extends State<NgGlobalSearchScreen>
   }
 
   Widget _rowCard(NgTokens tokens, NgSearchKind kind, int index, TitleGroup title) {
-    final item = title.watchItem(shared: widget.shareWatched);
+    final item = title.cardItem(shared: widget.shareWatched);
     if (kind == NgSearchKind.collections) {
       return widget.actions.decorate(context, item, _collectionTile(tokens, index, title, item));
     }

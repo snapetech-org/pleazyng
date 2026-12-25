@@ -1,6 +1,6 @@
 # ng-runner-policy: available-capacity-v1
 name: Pleazyng Release
-run-name: ${{ inputs.action == 'release' && inputs.recovery_source_sha != '' && format('action:release:pool:{0}:tag:v{1}:repair:{2}', inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha) || inputs.action == 'release' && inputs.runner_pool == 'hybrid' && inputs.include_webos_build && inputs.reuse_platform_run_id != '' && format('action:release:pool:{0}:tag:v{1}', inputs.runner_pool, inputs.build_version) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == format('qualification:{0}', inputs.reuse_platform_run_id) && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}{4}{5}{6}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id, inputs.reuse_android_run_id == '' && ':rebuild-android-bundle' || '', inputs.reuse_webos_run_id == '' && ':rebuild-webos' || '', startsWith(inputs.macos_compilation_job_id, 'retry-after:') && format(':{0}', inputs.macos_compilation_job_id) || '') || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.recovery_source_sha == '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format('{0}{1}', format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version), format(':whisper:{0}', inputs.subtitle_gpu_backend)) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool) }}
+run-name: ${{ inputs.action == 'release' && inputs.recovery_source_sha != '' && format('action:release:pool:{0}:tag:v{1}:repair:{2}', inputs.runner_pool, inputs.build_version, inputs.recovery_source_sha) || inputs.action == 'release' && inputs.runner_pool == 'hybrid' && inputs.include_webos_build && inputs.reuse_platform_run_id != '' && format('action:release:pool:{0}:tag:v{1}', inputs.runner_pool, inputs.build_version) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && contains(inputs.reuse_repaired_run_id, ':tizen-rebuild') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}{4}{5}{6}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id, inputs.reuse_android_run_id == '' && ':rebuild-android-bundle' || '', inputs.reuse_webos_run_id == '' && ':rebuild-webos' || '', inputs.rebuild_tvos && ':rebuild-tvos' || '') || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && startsWith(inputs.reuse_repaired_run_id, 'qualification:') && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}:rebuild-tvos', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_repaired_run_id == format('qualification:{0}', inputs.reuse_platform_run_id) && format('action:release:pool:{0}:tag:v{1}:assembly:source:{2}:{3}{4}{5}{6}', inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_repaired_run_id, inputs.reuse_android_run_id == '' && ':rebuild-android-bundle' || '', inputs.reuse_webos_run_id == '' && ':rebuild-webos' || '', startsWith(inputs.macos_compilation_job_id, 'retry-after:') && format(':{0}', inputs.macos_compilation_job_id) || '') || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.reuse_macos_package_run_id != '' && !inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:assembly:source:{3}:macos:{4}', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id, inputs.reuse_macos_package_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_macos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:macos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.rebuild_tvos && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tvos', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.action == 'release' && inputs.reuse_platform_run_id != '' && inputs.recovery_source_sha == '' && inputs.reuse_repaired_run_id == 'tizen-rebuild' && format('action:{0}:pool:{1}:tag:v{2}:recovery:source:{3}:tizen', inputs.action, inputs.runner_pool, inputs.build_version, inputs.reuse_platform_run_id) || inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.action == 'build' && format('action:{0}:pool:{1}:mode:{2}:version:{3}:runner-retry-of:{4}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.action == 'release' && inputs.mode == 'release' && inputs.reuse_platform_run_id == '' && inputs.reuse_repaired_run_id != '' && inputs.rebuild_tvos && inputs.candidate_ref != '' && format('action:release:pool:{0}:tag:v{1}:runner-retry-of:{2}', inputs.runner_pool, inputs.build_version, inputs.reuse_repaired_run_id) || inputs.action == 'release' && format('action:{0}:pool:{1}:tag:v{2}', inputs.action, inputs.runner_pool, inputs.build_version) || inputs.action == 'build' && (inputs.subtitle_gpu_backend == 'vulkan' || inputs.subtitle_gpu_backend == 'cuda') && format('{0}{1}', format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version), format(':whisper:{0}', inputs.subtitle_gpu_backend)) || inputs.action == 'build' && inputs.mode == 'release' && inputs.build_version != '' && format('action:{0}:pool:{1}:mode:{2}:version:{3}', inputs.action, inputs.runner_pool, inputs.mode, inputs.build_version) || format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool) }}
 
 on:
   workflow_dispatch:
@@ -48,7 +48,7 @@ on:
         required: false
         type: string
       tvos_runner_pool:
-        description: "Select available Apple capacity automatically, or require hosted/private for a signing environment"
+        description: "Select available Apple capacity automatically, or require a compatible hosted/private route"
         required: false
         type: choice
         options: [auto, hosted, private]
@@ -76,7 +76,7 @@ on:
         required: false
         default: false
       rebuild_tvos:
-        description: Build tvOS during verified recovery or a hosted runner-acquisition retry
+        description: Build tvOS during verified recovery or mark a full Apple runner-acquisition retry
         type: boolean
         required: false
         default: false
@@ -90,7 +90,7 @@ on:
         required: false
         type: string
       reuse_repaired_run_id:
-        description: Reuse signed Apple siblings, repaired Linux/Mac output, windows-rebuild, ios-developer:ID, qualification:ID, or qualification:ID:assembly:ID for exact candidate recovery
+        description: Reuse signed Apple siblings, repaired Linux/Mac output, windows-rebuild, ios-developer:ID, qualification:ID, or qualification:ID:assembly:ID for exact candidate recovery; a numeric ID can identify a full runner-acquisition retry
         required: false
         type: string
       reuse_platform_run_id:
@@ -337,8 +337,7 @@ jobs:
       runner_pool: ${{ inputs.runner_pool }}
       execution_profile: hybrid
       build_linux_packages: false
-      # Signed App Store releases explicitly reserve the Apple Silicon JIT for
-      # exact-source native qualification; unsigned and ordinary CI stay hosted.
+      # Use the selected Apple capacity independently of store signing.
       apple_runner_pool: ${{ inputs.private_apple_signing_unavailable && 'hosted' || vars.APPLE_NATIVE_CI_RUNNER_POOL == 'private' && 'private' || inputs.tvos_runner_pool }}
       # Reuse this run's validated Apple selection after source validation.
       release_apple_route: ${{ needs.select-runners.outputs.macos_arm64 }}
@@ -355,9 +354,10 @@ jobs:
       contents: read
 
   candidate-intel:
-    name: Candidate isolation / Intel macOS under Rosetta
+    name: Intel macOS isolation under Rosetta
     needs: [capture-candidate, select-runners]
-    runs-on: ${{ github.repository == 'snapetech-org/pleazyng' && github.actor == 'snapetech' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.runner_pool != 'public' && inputs.tvos_runner_pool != 'hosted' && !inputs.private_apple_signing_unavailable && needs.select-runners.outputs.intel_rosetta == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-intel-rosetta"]}}', github.run_id)) || 'macos-26' }}
+    if: ${{ needs.capture-candidate.result == 'success' && (inputs.action == 'build' || inputs.action == 'release') && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') }}
+    runs-on: ${{ github.repository == 'snapetech-org/pleazyng' && github.actor == 'snapetech' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.runner_pool != 'public' && inputs.tvos_runner_pool != 'hosted' && !inputs.private_apple_signing_unavailable && needs.select-runners.outputs.intel_rosetta == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-intel-rosetta"]}}', github.run_id)) || 'xcode-27' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -451,6 +451,7 @@ jobs:
           ANDROID_RUN: ${{ inputs.reuse_android_run_id }}
           WEBOS_RUN: ${{ inputs.reuse_webos_run_id }}
           REBUILD_TVOS: ${{ inputs.rebuild_tvos }}
+          REBUILD_TIZEN: ${{ contains(inputs.reuse_repaired_run_id, 'tizen-rebuild') }}
           VERSION: ${{ inputs.build_version }}
           FULL_RELEASE: ${{ inputs.subtitle_gpu_backend == 'cpu' && inputs.include_webos_build && !inputs.include_apple_store_build && !inputs.prepare_homebrew_cask && !inputs.rebuild_ios && !inputs.rebuild_macos && !inputs.rebuild_linux && inputs.recovery_source_sha == '' && inputs.recovery_product_sha == '' && inputs.reuse_macos_package_run_id == '' }}
         run: |
@@ -467,7 +468,7 @@ jobs:
               echo "Assembly continuation must reuse its prior tvOS package without rebuilding tvOS." >&2
               exit 1
             fi
-          elif [[ "$QUALIFICATION" =~ ^qualification:([1-9][0-9]*)$ ]]; then
+          elif [[ "$QUALIFICATION" =~ ^qualification:([1-9][0-9]*)(:tizen-rebuild)?$ ]]; then
             qualification_run=${BASH_REMATCH[1]}
           else
             echo "Supplemental qualification requires a typed qualification run identity." >&2
@@ -485,6 +486,7 @@ jobs:
             options+=(--qualification-assembly-run "$qualification_assembly_run")
           fi
           if [[ "$REBUILD_TVOS" == true ]]; then options+=(--rebuild-tvos); fi
+          if [[ "$REBUILD_TIZEN" == true ]]; then options+=(--rebuild-tizen); fi
           python3 scripts/recover_release_platforms.py "$SOURCE_RUN" --head-sha "$source_sha" "${options[@]}"
 
   validate-trusted-ref:
@@ -498,7 +500,6 @@ jobs:
       runner_pool: ${{ steps.request.outputs.runner_pool }}
       execution_profile: ${{ steps.request.outputs.execution_profile }}
       mode: ${{ steps.request.outputs.mode }}
-      qa_build_allowed: ${{ steps.request.outputs.qa_build_allowed }}
       play_billing_sandbox: ${{ steps.request.outputs.play_billing_sandbox }}
       release_tag: ${{ steps.request.outputs.release_tag }}
       release_commit: ${{ steps.release-tag.outputs.commit || github.sha }}
@@ -520,6 +521,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -583,15 +585,14 @@ jobs:
         shell: bash
         env:
           ACTION_INPUT: ${{ inputs.action }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          EVENT_NAME: ${{ github.event_name }}
-          ACTOR: ${{ github.actor }}
           RUNNER_POOL_INPUT: ${{ inputs.runner_pool }}
           EXECUTION_PROFILE_INPUT: ${{ inputs.execution_profile }}
           MODE_INPUT: ${{ inputs.mode }}
           BUILD_VERSION_INPUT: ${{ inputs.build_version }}
+          CANDIDATE_REF_INPUT: ${{ inputs.candidate_ref }}
           TVOS_RUNNER_POOL_INPUT: ${{ inputs.tvos_runner_pool }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
           INCLUDE_WEBOS_BUILD_INPUT: ${{ inputs.include_webos_build }}
           INCLUDE_APPLE_STORE_BUILD_INPUT: ${{ inputs.include_apple_store_build }}
           APPLE_STORE_IDENTITY_INPUT: ${{ inputs.apple_store_identity }}
@@ -604,15 +605,6 @@ jobs:
           REUSE_ANDROID: ${{ inputs.reuse_android_run_id }}
           MACOS_COMPILATION_JOB: ${{ inputs.macos_compilation_job_id }}
           MACOS_PACKAGE_RUN: ${{ inputs.reuse_macos_package_run_id }}
-          CANDIDATE_REF: ${{ inputs.candidate_ref }}
-          RECOVERY_SOURCE_SHA: ${{ inputs.recovery_source_sha }}
-          RECOVERY_PRODUCT_SHA: ${{ inputs.recovery_product_sha }}
-          REUSE_REPAIRED_RUN: ${{ inputs.reuse_repaired_run_id }}
-          REUSE_WEBOS: ${{ inputs.reuse_webos_run_id }}
-          REBUILD_MACOS: ${{ inputs.rebuild_macos }}
-          REBUILD_IOS: ${{ inputs.rebuild_ios }}
-          REBUILD_TVOS: ${{ inputs.rebuild_tvos }}
-          REBUILD_LINUX: ${{ inputs.rebuild_linux }}
         run: |
           set -euo pipefail
           if [[ -n "$REUSE_ANDROID" && -z "$REUSE_PLATFORMS" ]]; then
@@ -665,9 +657,20 @@ jobs:
             echo "Unsupported Apple package route: $TVOS_RUNNER_POOL_INPUT" >&2
             exit 1
           fi
-          if [[ -n "$RUNNER_ACQUISITION_RETRY_OF" ]] && { [[ ! "$RUNNER_ACQUISITION_RETRY_OF" =~ ^[1-9][0-9]*$ ]] || [[ "$MODE" != "release" || "$TVOS_RUNNER_POOL_INPUT" != "private" || -n "$REUSE_PLATFORMS" || ( "$INCLUDE_APPLE_STORE_BUILD" != "true" && "$PREPARE_HOMEBREW_CASK" != "true" ) ]]; }; then
-            echo "Private Apple runner recovery requires an exact failed run, release mode, and a requested signed Apple deliverable." >&2
-            exit 1
+          if [[ -n "$RUNNER_ACQUISITION_RETRY_OF" ]]; then
+            if [[ ! "$RUNNER_ACQUISITION_RETRY_OF" =~ ^[1-9][0-9]*$ || "$MODE" != "release" || -n "$REUSE_PLATFORMS" ]]; then
+              echo "Runner-acquisition retry requires one exact failed release run without platform reuse." >&2
+              exit 1
+            fi
+            if [[ "$ACTION" == "release" && ( "$TVOS_RUNNER_POOL_INPUT" == "auto" || "$TVOS_RUNNER_POOL_INPUT" == "hosted" ) ]]; then
+              if [[ -z "$CANDIDATE_REF_INPUT" || "$INCLUDE_WEBOS_BUILD_INPUT" != "true" ]]; then
+                echo "Hosted full-release retry requires the exact frozen candidate and complete platform matrix." >&2
+                exit 1
+              fi
+            elif [[ "$TVOS_RUNNER_POOL_INPUT" != "private" || ( "$INCLUDE_APPLE_STORE_BUILD" != "true" && "$PREPARE_HOMEBREW_CASK" != "true" ) ]]; then
+              echo "Private Apple runner recovery requires a requested signed Apple deliverable." >&2
+              exit 1
+            fi
           fi
           if [[ "$EXECUTION_PROFILE" != "hybrid" ]]; then
             echo "Unsupported execution profile: $EXECUTION_PROFILE" >&2
@@ -728,29 +731,8 @@ jobs:
             fi
             VERSION="$RELEASE_TAG"
           fi
-          QA_BUILD_ALLOWED=false
-          if [[ "$EVENT_NAME" == "workflow_dispatch" \
-            && "$ACTOR" == "snapetech" \
-            && "$REF_TYPE" == "branch" \
-            && "$REF_NAME" == qa/* \
-            && "$ACTION" == "build" \
-            && "$MODE" == "release" \
-            && "$RUNNER_POOL" == "public" \
-            && "$INCLUDE_WEBOS_BUILD" == "false" \
-            && "$INCLUDE_APPLE_STORE_BUILD" == "false" \
-            && "$PREPARE_HOMEBREW_CASK" == "false" \
-            && -z "$APPLE_STORE_IDENTITY_INPUT" \
-            && "$APPLE_STORE_CONFLICTING_INPUTS" == "false" \
-            && -z "$CANDIDATE_REF$REUSE_PLATFORMS$REUSE_ANDROID$REUSE_WEBOS$MACOS_COMPILATION_JOB$MACOS_PACKAGE_RUN" \
-            && -z "$RECOVERY_SOURCE_SHA$RECOVERY_PRODUCT_SHA$REUSE_REPAIRED_RUN" \
-            && "$REBUILD_MACOS" == "false" \
-            && "$REBUILD_IOS" == "false" \
-            && "$REBUILD_TVOS" == "false" \
-            && "$REBUILD_LINUX" == "false" ]]; then
-            QA_BUILD_ALLOWED=true
-          fi
-          if [[ ( "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ) && ( "$ACTION" != "release" || "$REF_TYPE" != "tag" || "$REF_NAME" != "$RELEASE_TAG" ) && "$QA_BUILD_ALLOWED" != "true" ]]; then
-            echo "The hybrid execution profile requires trusted main, the exact immutable release tag, or an owner-dispatched public QA build." >&2
+          if [[ ( "$REF_TYPE" != "branch" || "$REF_NAME" != "main" ) && ( "$ACTION" != "release" || "$REF_TYPE" != "tag" || "$REF_NAME" != "$RELEASE_TAG" ) ]]; then
+            echo "The hybrid execution profile requires trusted main or the exact immutable release tag." >&2
             exit 1
           fi
           if [[ "$MODE" == "release" && "$EXECUTION_PROFILE" != "hybrid" ]]; then
@@ -793,8 +775,6 @@ jobs:
             echo "::warning::Private Apple JIT is unavailable; store signatures and Homebrew notarization are omitted while unsigned Apple artifacts continue on hosted Macs."
             INCLUDE_APPLE_STORE_BUILD=false
             PREPARE_HOMEBREW_CASK=false
-          fi
-          if [[ "$PRIVATE_APPLE_SIGNING_UNAVAILABLE" == "true" || ( "$INCLUDE_APPLE_STORE_BUILD" != "true" && "$PREPARE_HOMEBREW_CASK" != "true" ) ]]; then
             TVOS_RUNNER_POOL_INPUT=hosted
           fi
           if [[ "$MODE" != "release" && "$MODE" != "ios-store" && "$MODE" != "tvos-store" && "$INCLUDE_APPLE_STORE_BUILD" == "true" ]]; then
@@ -831,13 +811,12 @@ jobs:
             echo "include_webos_build must be true or false." >&2
             exit 1
           fi
-          if [[ "$ACTION" == "release" && "$MODE" == "release" && ( "$INCLUDE_WEBOS_BUILD" != "true" || "$INCLUDE_WEBOS_RELEASE" != "true" || "$INCLUDE_TIZEN_BUILD" != "true" ) ]]; then
+          if [[ "$MODE" == "release" && ( "$INCLUDE_WEBOS_BUILD" != "true" || "$INCLUDE_WEBOS_RELEASE" != "true" || "$INCLUDE_TIZEN_BUILD" != "true" ) ]]; then
             echo "Complete versioned builds require webOS and Tizen packages and release inclusion." >&2
             exit 1
           fi
           {
             echo "action=$ACTION"
-            echo "qa_build_allowed=$QA_BUILD_ALLOWED"
             echo "runner_pool=$RUNNER_POOL"
             echo "execution_profile=$EXECUTION_PROFILE"
             echo "mode=$MODE"
@@ -855,41 +834,43 @@ jobs:
             echo "private_apple_signing_unavailable=$PRIVATE_APPLE_SIGNING_UNAVAILABLE"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Verify hosted tvOS runner-acquisition retry source
+      - name: Verify hosted Apple runner-acquisition retry source
         if: ${{ inputs.reuse_platform_run_id == '' && inputs.rebuild_tvos && inputs.reuse_repaired_run_id != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN: ${{ inputs.reuse_repaired_run_id }}
           SOURCE_SHA: ${{ github.sha }}
+          CANDIDATE_REF: ${{ inputs.candidate_ref }}
           VERSION: ${{ inputs.build_version }}
           ACTION: ${{ inputs.action }}
-        run: >-
-          python3 scripts/verify_tvos_runner_acquisition.py
-          --run-id "$SOURCE_RUN" --source-sha "$SOURCE_SHA"
-          --version "$VERSION" --action "$ACTION"
+        run: |
+          if [[ -n "$CANDIDATE_REF" ]]; then
+            python3 scripts/verify_tvos_runner_acquisition.py \
+              --run-id "$SOURCE_RUN" --candidate-ref "$CANDIDATE_REF" \
+              --version "$VERSION" --action "$ACTION"
+          else
+            python3 scripts/verify_tvos_runner_acquisition.py \
+              --run-id "$SOURCE_RUN" --source-sha "$SOURCE_SHA" \
+              --version "$VERSION" --action "$ACTION"
+          fi
 
       - name: Summarize runner execution profile
         env:
           EXECUTION_PROFILE: ${{ steps.request.outputs.execution_profile }}
           APPLE_RUNNER_ROUTE: ${{ steps.request.outputs.tvos_runner_pool }}
         run: |
-          echo "Execution profile: **$EXECUTION_PROFILE** (public GitHub-hosted runners by default)." >> "$GITHUB_STEP_SUMMARY"
-          echo "Apple package route: **$APPLE_RUNNER_ROUTE** (private Apple JIT is reserved for explicitly requested signing work)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Execution profile: **$EXECUTION_PROFILE** (compatible hosted/JIT capacity selected from a fresh receipt)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Apple package route: **$APPLE_RUNNER_ROUTE** (private capacity requires a fresh compatible slot; hosted fallback is retained)." >> "$GITHUB_STEP_SUMMARY"
           if [[ "$EXECUTION_PROFILE" == "hybrid" ]]; then
-            echo "Compatible Linux, Android, Tizen, Windows, and unsigned Apple jobs use the selected native runners. WebOS requires verified 60 GiB capacity; its selected route is recorded in the runner-selection artifact." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [[ "${{ steps.request.outputs.qa_build_allowed }}" == "true" ]]; then
-            echo "This is a nonpublishing, owner-dispatched QA build from the QA branch. It uses public runners only; webOS is excluded from this run and must be qualified separately on compatible 60 GiB capacity." >> "$GITHUB_STEP_SUMMARY"
+            echo "Linux x64 and Apple jobs use fresh admitted JIT capacity when hosted allowance is unknown or exhausted; compatible hosted runners remain the fallback. Windows and Linux ARM64 retain their native hosted routes. webOS uses its verified 60 GiB private storage lane." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Require an authorized build ref
+      - name: Require the main branch for builds
         if: ${{ inputs.action == 'build' }}
         shell: bash
-        env:
-          QA_BUILD_ALLOWED: ${{ steps.request.outputs.qa_build_allowed }}
         run: |
-          if [[ "$GITHUB_REF" != "refs/heads/main" && "$QA_BUILD_ALLOWED" != "true" ]]; then
-            echo "Build actions may run only from trusted main or the explicitly authorized public QA path." >&2
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Build actions may only run from refs/heads/main." >&2
             exit 1
           fi
 
@@ -959,6 +940,8 @@ jobs:
               # embedded in the immutable platform artifacts.
               content/visualizer-catalog.json)
                 ;;
+              scripts/packaging/release_size_policy.json|scripts/packaging/test_release_sizes.py|docs/maintainers/package-size-reduction.md)
+                ;;
               webos/CMakeLists.txt)
                 python3 scripts/verify_webos_link_patch.py "$release_commit" "$GITHUB_SHA"
                 ;;
@@ -1009,7 +992,7 @@ jobs:
             echo "macOS-only validation requires the build action." >&2
             exit 1
           fi
-          if [[ "$ACTION" == "release" && "${{ steps.request.outputs.include_webos_release }}" == "true" && "${{ steps.request.outputs.include_webos_build }}" != "true" ]]; then
+          if [[ "${{ steps.request.outputs.include_webos_release }}" == "true" && "${{ steps.request.outputs.include_webos_build }}" != "true" ]]; then
             echo "A public webOS release requires building the webOS candidate." >&2
             exit 1
           fi
@@ -1051,7 +1034,7 @@ jobs:
           REBUILD_WINDOWS: ${{ inputs.reuse_repaired_run_id == 'windows-rebuild' }}
           REBUILD_MACOS: ${{ inputs.rebuild_macos }}
           REBUILD_TVOS: ${{ inputs.rebuild_tvos }}
-          REBUILD_TIZEN: ${{ inputs.reuse_repaired_run_id == 'tizen-rebuild' }}
+          REBUILD_TIZEN: ${{ contains(inputs.reuse_repaired_run_id, 'tizen-rebuild') }}
           REBUILD_IOS: ${{ inputs.rebuild_ios }}
           REPAIRED_RUN: ${{ inputs.reuse_repaired_run_id }}
           WEBOS_RUN: ${{ inputs.reuse_webos_run_id }}
@@ -1089,7 +1072,7 @@ jobs:
           if [[ -z "$ANDROID_RUN" && "$REPAIRED_RUN" =~ ^qualification: ]]; then options+=(--rebuild-android); fi
           if [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*):assembly:([1-9][0-9]*)$ ]]; then
             options+=(--qualification-run "${BASH_REMATCH[1]}" --qualification-assembly-run "${BASH_REMATCH[2]}")
-          elif [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*)$ ]]; then
+          elif [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*)(:tizen-rebuild)?$ ]]; then
             options+=(--qualification-run "${BASH_REMATCH[1]}")
           elif [[ "$REPAIRED_RUN" =~ ^ios-developer:([1-9][0-9]*)$ ]]; then
             options+=(--ios-developer-run "${BASH_REMATCH[1]}")
@@ -1162,11 +1145,11 @@ jobs:
   android-variant:
     name: Android release (${{ matrix.variant }})
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
-    needs: validate-trusted-ref
+    needs: [validate-trusted-ref, select-runners]
     timeout-minutes: 360
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: "2"
-    runs-on: ubuntu-24.04
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-android-variant"]}}', github.run_id, strategy.job-index)) || 'ubuntu-24.04' }}
     permissions:
       id-token: write
       attestations: write
@@ -1176,6 +1159,13 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox' && '["play"]' || needs.validate-trusted-ref.outputs.mode == 'android-validation' && '["firetv","tablet","automotive"]' || '["developer","play","firetv","tablet","automotive"]') }}
     steps:
+      - name: Require available runner capacity
+        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        shell: bash
+        run: |
+          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.recovery_source_sha || needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}
@@ -1185,8 +1175,14 @@ jobs:
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
+
+      - name: Configure Java and Gradle for the private runner proxy
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: python3 scripts/prepare_android_sdk.py proxy
 
       - name: Restore Android FFmpeg source cache
         id: ffmpeg-source-cache
@@ -1200,9 +1196,9 @@ jobs:
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
         shell: bash
         env:
-          PLEZY_EXECUTION_PROFILE: ${{ needs.validate-trusted-ref.outputs.execution_profile }}
+          RUNNER_KIND: ${{ runner.environment }}
         run: |
-          if [[ "$PLEZY_EXECUTION_PROFILE" == "hybrid" ]]; then
+          if [[ "$RUNNER_KIND" == "github-hosted" ]]; then
             python3 scripts/prepare_android_ffmpeg_source.py --direct-egress "$RUNNER_TEMP/pleazyng-ffmpeg-source/ffmpeg-9.0.2.tar.xz"
           else
             python3 scripts/prepare_android_ffmpeg_source.py "$RUNNER_TEMP/pleazyng-ffmpeg-source/ffmpeg-9.0.2.tar.xz"
@@ -1222,13 +1218,43 @@ jobs:
           cmdline-tools-version: '15859902'
           log-accepted-android-sdk-licenses: false
 
-      - name: Install the pinned Android SDK, NDK, and CMake
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && needs.validate-trusted-ref.outputs.execution_profile != 'hybrid' }}
+      - name: Install all pinned Android module toolchains
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && runner.environment == 'self-hosted' }}
         run: python3 scripts/prepare_android_sdk.py install
 
-      - name: Install pinned Android SDK, NDK, and CMake with direct egress
-        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && needs.validate-trusted-ref.outputs.execution_profile == 'hybrid' }}
+      - name: Install pinned Android module toolchains with direct egress
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && runner.environment == 'github-hosted' }}
         run: python3 scripts/prepare_android_sdk.py install --direct-egress
+
+      - name: Install pinned Rust launcher for Android runtime staging
+        if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') && matrix.variant != 'automotive' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup_version=1.29.3
+          rustup_sha256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+          rustup_root="$RUNNER_TEMP/pleazyng-rustup-bootstrap"
+          cargo_home="$rustup_root/cargo"
+          rustup_home="$rustup_root/rustup"
+          installer="$rustup_root/rustup-init"
+          mkdir -p "$cargo_home" "$rustup_home"
+          curl --fail --show-error --silent --location --retry 3 \
+            "https://static.rust-lang.org/rustup/archive/$rustup_version/x86_64-unknown-linux-gnu/rustup-init" \
+            --output "$installer"
+          echo "$rustup_sha256  $installer" | sha256sum --check --status
+          chmod +x "$installer"
+          RUSTUP_HOME="$rustup_home" CARGO_HOME="$cargo_home" \
+            "$installer" -y --no-modify-path --profile minimal \
+              --default-toolchain none --default-host x86_64-unknown-linux-gnu
+          echo "$cargo_home/bin" >> "$GITHUB_PATH"
+          export PATH="$cargo_home/bin:$PATH"
+          RUSTUP_HOME="$rustup_home" rustup --version
+
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
 
       - name: Load pinned Flutter SDK
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
@@ -1237,7 +1263,7 @@ jobs:
 
       - name: Setup Flutter
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -1364,8 +1390,18 @@ jobs:
           ORG_GRADLE_PROJECT_pleazyngPlayAiPacks: "true"
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true') && steps.android-signing.outputs.configured == 'true' && matrix.variant == 'play' }}
         run: |
-          python3 scripts/run_android_build.py flutter --verbose build appbundle --release ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --obfuscate --split-debug-info=debug-info/android-play
+          TARGET_PLATFORM_ARGS=()
+          if [[ "${{ needs.validate-trusted-ref.outputs.play_billing_sandbox }}" == "true" ]]; then
+            # This qualification-only bundle keeps emulator and handset ABIs
+            # while avoiding a third concurrent Flutter AOT compiler on JIT guests.
+            TARGET_PLATFORM_ARGS+=(--target-platform=android-arm64,android-x64)
+            # Keep the MilkRust and native-library staging ABI set aligned with
+            # the same two-ABI qualification bundle.
+            export ORG_GRADLE_PROJECT_pleazyngMilkRustAbis="arm64-v8a,x86_64"
+          fi
+          python3 scripts/run_android_build.py flutter --verbose build appbundle --release "${TARGET_PLATFORM_ARGS[@]}" ${{ env.RELEASE_DART_DEFINES }} --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=SUPPORTER_MODE=iap --dart-define=REVIEW_ACCESS_PUBLIC_KEY="$REVIEW_ACCESS_PUBLIC_KEY" --obfuscate --split-debug-info=debug-info/android-play
           cp build/app/outputs/bundle/release/app-release.aab pleazyng-android-play.aab
+          python3 scripts/motion/verify_play_ai_packs.py pleazyng-android-play.aab
 
       - name: Analyze final Play DEX optimization
         if: ${{ (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.play_billing_sandbox == 'true') && matrix.variant == 'play' && steps.android-signing.outputs.configured == 'true' }}
@@ -1621,7 +1657,7 @@ jobs:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.android-variant.result == 'success' && inputs.reuse_android_run_id == '' && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'android-validation' || needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox') }}
     needs: [validate-trusted-ref, android-variant, select-runners]
     timeout-minutes: 30
-    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-build-android"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04' }}
+    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-build-android"]}}', github.run_id)) || 'ubuntu-24.04' }}
     permissions:
       id-token: write
       attestations: write
@@ -1768,18 +1804,6 @@ jobs:
           overwrite: true
           compression-level: 0
 
-  qualify-android-foldable:
-    name: Headless Android foldable launch
-    needs: [validate-trusted-ref, build-android]
-    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && ((inputs.action == 'release' && inputs.mode == 'release') || (inputs.action == 'build' && (inputs.mode == 'release' || inputs.mode == 'android-validation'))) && (needs.build-android.result == 'success' || (needs.build-android.result == 'skipped' && (inputs.reuse_android_run_id != '' || inputs.reuse_platform_run_id != ''))) }}
-    uses: ./.github/workflows/foldable-android.yml
-    with:
-      release_run: ${{ needs.build-android.result == 'success' && github.run_id || inputs.reuse_android_run_id != '' && inputs.reuse_android_run_id || inputs.reuse_platform_run_id }}
-      source_sha: ${{ needs.validate-trusted-ref.outputs.android_source_sha || inputs.recovery_source_sha || github.sha }}
-    permissions:
-      actions: read
-      contents: read
-
   prepare-webos-dav1d-source:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.mode == 'webos-validation' || (needs.validate-trusted-ref.outputs.mode == 'release' && needs.validate-trusted-ref.outputs.include_webos_build == 'true')) && inputs.reuse_webos_run_id == '' && inputs.reuse_macos_package_run_id == '' }}
     needs: validate-trusted-ref
@@ -1858,6 +1882,12 @@ jobs:
           ref: ${{ inputs.recovery_source_sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
 
       - name: Download verified WebOS dav1d source
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -2103,6 +2133,19 @@ jobs:
           overwrite: true
           retention-days: 90
 
+  build-ps5:
+    name: Build native PS5 packages
+    needs: validate-trusted-ref
+    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && needs.validate-trusted-ref.outputs.mode == 'release' && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-ps5.yml
+    with:
+      source: ${{ needs.validate-trusted-ref.outputs.reuse_source_sha || needs.validate-trusted-ref.outputs.release_commit }}
+      version: ${{ needs.validate-trusted-ref.outputs.version }}
+      release_tag: ${{ needs.validate-trusted-ref.outputs.release_tag }}
+      recovery_source: ${{ inputs.recovery_source_sha }}
+
   build-vega:
     name: Build Amazon Vega OS packages
     needs: validate-trusted-ref
@@ -2116,10 +2159,9 @@ jobs:
       source: ${{ needs.validate-trusted-ref.outputs.reuse_source_sha || github.sha }}
       release_tag: ${{ needs.validate-trusted-ref.outputs.release_tag }}
       recovery_source: ${{ inputs.recovery_source_sha }}
-      appstore_candidate: false
 
   build-tizen:
-    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && (inputs.reuse_platform_run_id == '' || inputs.reuse_repaired_run_id == 'tizen-rebuild') && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && needs.validate-trusted-ref.outputs.mode == 'release' && needs.validate-trusted-ref.outputs.include_tizen_build == 'true' }}
+    if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && (inputs.reuse_platform_run_id == '' || contains(inputs.reuse_repaired_run_id, 'tizen-rebuild')) && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && needs.validate-trusted-ref.outputs.mode == 'release' && needs.validate-trusted-ref.outputs.include_tizen_build == 'true' }}
     needs: validate-trusted-ref
     name: Build Samsung Tizen TV package (ARM)
     permissions:
@@ -2155,7 +2197,10 @@ jobs:
     timeout-minutes: 240
     outputs:
       ios_store_package_available: ${{ steps.ios-store-package.outcome == 'success' }}
-    runs-on: ${{ needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-build-ios"]}}', github.run_id)) || 'xcode-27' }}
+    concurrency:
+      group: xcode-hosted-${{ github.run_id }}-${{ inputs.action == 'release' && needs.select-runners.outputs.macos_arm64 != 'private' && 'hosted' || 'build-ios' }}
+      queue: max
+    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-build-ios"]}}', github.run_id)) || 'xcode-27' }}
     permissions:
       id-token: write
       attestations: write
@@ -2170,7 +2215,7 @@ jobs:
         --dart-define-from-file=.dart_tool/provider-release.json
     steps:
       - name: Require available runner capacity
-        if: ${{ needs.select-runners.outputs.macos_arm64 == 'unavailable' && needs.validate-trusted-ref.outputs.tvos_runner_pool != 'private' }}
+        if: ${{ needs.select-runners.outputs.macos_arm64 == 'unavailable' }}
         shell: bash
         run: |
           echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
@@ -2826,6 +2871,9 @@ jobs:
       tvos_store_package_available: ${{ steps.tvos-store-package.outcome == 'success' }}
     timeout-minutes: ${{ needs.validate-trusted-ref.outputs.include_apple_store_build == 'true' && 300 || 180 }}
     name: Build tvOS developer package (arm64)
+    concurrency:
+      group: xcode-hosted-${{ github.run_id }}-${{ inputs.action == 'release' && needs.select-runners.outputs.macos_arm64 != 'private' && 'hosted' || 'build-tvos' }}
+      queue: max
     runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-build-tvos"]}}', github.run_id)) || 'xcode-27' }}
     permissions:
       id-token: write
@@ -3288,6 +3336,9 @@ jobs:
     if: ${{ always() && !cancelled() && needs.validate-trusted-ref.result == 'success' && (inputs.reuse_platform_run_id == '' || inputs.rebuild_macos) && inputs.runner_pool != '' && (inputs.action == 'build' || inputs.action == 'release') && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && (needs.validate-trusted-ref.outputs.action == 'build' || needs.validate-trusted-ref.outputs.action == 'release') && (needs.validate-trusted-ref.outputs.mode == 'release' || needs.validate-trusted-ref.outputs.mode == 'macos-validation') }}
     needs: [validate-trusted-ref, select-runners]
     timeout-minutes: 240
+    concurrency:
+      group: xcode-hosted-${{ github.run_id }}-${{ inputs.action == 'release' && needs.select-runners.outputs.macos_arm64 != 'private' && 'hosted' || 'build-macos' }}
+      queue: max
     runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-build-macos"]}}', github.run_id)) || 'xcode-27' }}
     permissions:
       actions: read
@@ -4246,11 +4297,40 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
+      - name: Set up Windows ARM64 C compiler
+        id: arm64_msys
+        if: matrix.arch == 'arm64'
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        with:
+          msystem: CLANGARM64
+          install: mingw-w64-clang-aarch64-clang
+
+      - name: Expose ARM64 MinGW Clang to the Go asset hook
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        env:
+          MSYS_ROOT: ${{ steps.arm64_msys.outputs.msys2-location }}
+        run: |
+          $bin = Join-Path $env:MSYS_ROOT 'clangarm64\bin'
+          $target = & (Join-Path $bin 'clang.exe') -dumpmachine
+          if ($LASTEXITCODE -ne 0 -or $target -notmatch '^aarch64-.*(mingw|windows-gnu)') {
+            throw "Expected ARM64 MinGW Clang, got $target"
+          }
+          $bin >> $env:GITHUB_PATH
+
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
           architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}
 
       - name: Provision and verify pinned Windows build tools
@@ -4651,7 +4731,7 @@ jobs:
           VERSION: ${{ needs.validate-trusted-ref.outputs.version }}
         run: |
           set -euo pipefail
-          if [[ ! "$QUALIFICATION" =~ ^qualification:([1-9][0-9]*)$ || "$ANDROID_RUN" != "$SOURCE_RUN" || "$WEBOS_RUN" != "$SOURCE_RUN" ]]; then
+          if [[ ! "$QUALIFICATION" =~ ^qualification:([1-9][0-9]*)(:tizen-rebuild)?$ || "$ANDROID_RUN" != "$SOURCE_RUN" || "$WEBOS_RUN" != "$SOURCE_RUN" ]]; then
             echo "Windows packaging recovery requires the exact supplemental qualification assembly." >&2
             exit 1
           fi
@@ -5008,12 +5088,18 @@ jobs:
           ref: ${{ inputs.recovery_source_sha || github.sha }}
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: ${{ matrix.flutter_channel }}
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -5024,8 +5110,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
 
       - name: Cache Pub dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -5141,6 +5229,14 @@ jobs:
         with:
           path: ~/.cache/plezyng/dv-tools
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-dv-tools-${{ runner.arch }}-${{ hashFiles('tools/dv-engine/offline-runtime.lock.json') }}
+
+      - name: Ensure Rust launcher for MilkRust
+        shell: bash
+        run: |
+          if ! command -v rustup >/dev/null; then
+            sudo apt-get install -y --no-install-recommends rustup
+          fi
+          rustup --version
 
       - name: Build bundled MilkRust for Linux
         shell: bash
@@ -5444,12 +5540,25 @@ jobs:
         shell: bash
         run: cp assets/pleazyng.png "$BUNDLE_DIR/pleazyng.png"
 
+      - name: Include the PS5 Linux TV launcher
+        if: matrix.arch == 'x64' && matrix.format == 'portable'
+        shell: bash
+        run: |
+          test -x "$BUNDLE_DIR/pleazyng"
+          test -x "$BUNDLE_DIR/pleazyng.sh"
+          install -m755 linux/packaging/pleazyng-ps5.sh "$BUNDLE_DIR/pleazyng-ps5.sh"
+          bash -n "$BUNDLE_DIR/pleazyng-ps5.sh"
+          python3 linux/packaging/package-ps5-linux.py "$BUNDLE_DIR"
+
       - name: Create tarball
         if: matrix.format == 'portable'
         shell: bash
         run: |
           cd "$BUNDLE_DIR"
           tar -I "gzip -9n" -cf "$GITHUB_WORKSPACE/pleazyng-linux-${{ matrix.arch }}.tar.gz" *
+          if [[ "${{ matrix.arch }}" == x64 ]]; then
+            tar -xOzf "$GITHUB_WORKSPACE/pleazyng-linux-x64.tar.gz" pleazyng-ps5.sh | cmp - pleazyng-ps5.sh
+          fi
 
       - name: Build x64 AppImage
         if: ${{ (matrix.arch == 'x64') && (matrix.format == 'portable') }}
@@ -5480,6 +5589,7 @@ jobs:
           name: linux-format-${{ matrix.arch }}-portable
           path: |
             pleazyng-linux-${{ matrix.arch }}.tar.gz
+            pleazyng-ps5-linux-x64.tar.xz
           if-no-files-found: error
           overwrite: true
           compression-level: 0
@@ -5564,6 +5674,7 @@ jobs:
           test -s pleazyng-linux-${{ matrix.arch }}.flatpak
           test -s pleazyng-linux-${{ matrix.arch }}.snap
           test -s pleazyng-linux-${{ matrix.arch }}.tar.gz
+          if [[ "${{ matrix.arch }}" == x64 ]]; then test -s pleazyng-ps5-linux-x64.tar.xz; fi
 
       - name: Attest Linux ${{ matrix.arch }} artifacts
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
@@ -5576,6 +5687,12 @@ jobs:
             pleazyng-linux-${{ matrix.arch }}.flatpak
             pleazyng-linux-${{ matrix.arch }}.snap
 
+      - name: Attest x64 PS5 Linux archive
+        if: matrix.arch == 'x64'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: pleazyng-ps5-linux-x64.tar.xz
+
       - name: Upload Linux ${{ matrix.arch }} artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -5583,6 +5700,7 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: |
             pleazyng-linux-${{ matrix.arch }}.tar.gz
+            pleazyng-ps5-linux-x64.tar.xz
             pleazyng-linux-${{ matrix.arch }}.deb
             pleazyng-linux-${{ matrix.arch }}.rpm
             pleazyng-linux-${{ matrix.arch }}.pkg.tar.zst
@@ -5613,8 +5731,8 @@ jobs:
     steps: *build-linux-steps
 
   create-release:
-    needs: [freeze-qualified-source, validate-trusted-ref, build-android, qualify-android-foldable, build-webos, build-tizen, build-vega, build-ios, build-tvos, build-macos, finish-notarization, build-windows, package-windows, windows-msix, windows-chocolatey, build-linux, assemble-linux-arm64]
-    if: ${{ always() && (needs.freeze-qualified-source.result == 'success' || (inputs.candidate_ref == '' && inputs.reuse_platform_run_id == '' && needs.freeze-qualified-source.result == 'skipped' && needs.validate-trusted-ref.outputs.qualified_tag_commit != '' && needs.validate-trusted-ref.outputs.qualified_tag_commit == needs.validate-trusted-ref.outputs.release_commit) || (inputs.reuse_platform_run_id != '' && needs.validate-trusted-ref.outputs.reuse_source_sha != '' && needs.freeze-qualified-source.result == 'skipped')) && inputs.runner_pool != '' && inputs.action == 'release' && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && needs.validate-trusted-ref.outputs.action == 'release' && needs.validate-trusted-ref.outputs.mode == 'release' && needs.validate-trusted-ref.result == 'success' && needs.qualify-android-foldable.result == 'success' && (needs.build-android.result == 'success' || (inputs.reuse_android_run_id != '' && needs.validate-trusted-ref.outputs.android_source_sha != '' && needs.build-android.result == 'skipped')) && ((inputs.reuse_platform_run_id == '' && needs.build-ios.result == 'success' && needs.build-tvos.result == 'success' && needs.build-macos.result == 'success' && needs.build-windows.result == 'success' && needs.package-windows.result == 'success' && needs.build-linux.result == 'success' && (needs.build-webos.result == 'success' || (needs.validate-trusted-ref.outputs.include_webos_build != 'true' && needs.validate-trusted-ref.outputs.include_webos_release != 'true' && needs.build-webos.result == 'skipped')) && (needs.build-tizen.result == 'success' || (needs.validate-trusted-ref.outputs.include_tizen_build != 'true' && needs.build-tizen.result == 'skipped'))) || (inputs.reuse_platform_run_id != '' && needs.validate-trusted-ref.outputs.reuse_source_sha != '' && ((inputs.rebuild_ios && needs.build-ios.result == 'success') || (!inputs.rebuild_ios && needs.build-ios.result == 'skipped')) && ((inputs.rebuild_tvos && needs.build-tvos.result == 'success') || (!inputs.rebuild_tvos && needs.build-tvos.result == 'skipped')) && ((inputs.rebuild_macos && needs.build-macos.result == 'success') || (!inputs.rebuild_macos && needs.build-macos.result == 'skipped')) && ((inputs.reuse_repaired_run_id == 'windows-rebuild' && needs.build-windows.result == 'success' && needs.package-windows.result == 'success' && needs.windows-chocolatey.result == 'success') || (inputs.reuse_repaired_run_id != 'windows-rebuild' && needs.build-windows.result == 'skipped' && ((needs.validate-trusted-ref.outputs.repackage_windows == 'true' && needs.package-windows.result == 'success' && needs.windows-chocolatey.result == 'success') || (needs.validate-trusted-ref.outputs.repackage_windows != 'true' && needs.package-windows.result == 'skipped' && needs.windows-chocolatey.result == 'skipped')))) && ((inputs.rebuild_linux && needs.build-linux.result == 'success') || (!inputs.rebuild_linux && needs.build-linux.result == 'skipped')) && (needs.build-webos.result == 'success' || (inputs.reuse_webos_run_id != '' && needs.validate-trusted-ref.outputs.webos_source_sha != '' && needs.build-webos.result == 'skipped') || (inputs.reuse_macos_package_run_id != '' && needs.validate-trusted-ref.outputs.reuse_source_sha != '' && needs.build-webos.result == 'skipped') || (needs.validate-trusted-ref.outputs.include_webos_build != 'true' && needs.validate-trusted-ref.outputs.include_webos_release != 'true' && needs.build-webos.result == 'skipped')) && ((inputs.reuse_repaired_run_id == 'tizen-rebuild' && needs.build-tizen.result == 'success') || (inputs.reuse_repaired_run_id != 'tizen-rebuild' && needs.build-tizen.result == 'skipped')))) && (needs.build-macos.result == 'skipped' || needs.validate-trusted-ref.outputs.prepare_homebrew_cask != 'true' || needs.finish-notarization.result == 'success') && needs.assemble-linux-arm64.result == needs.build-linux.result && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    needs: [freeze-qualified-source, validate-trusted-ref, build-android, build-webos, build-tizen, build-vega, build-ps5, build-ios, build-tvos, build-macos, finish-notarization, build-windows, package-windows, windows-msix, windows-chocolatey, build-linux, assemble-linux-arm64]
+    if: ${{ always() && (needs.freeze-qualified-source.result == 'success' || (inputs.candidate_ref == '' && inputs.reuse_platform_run_id == '' && needs.freeze-qualified-source.result == 'skipped' && needs.validate-trusted-ref.outputs.qualified_tag_commit != '' && needs.validate-trusted-ref.outputs.qualified_tag_commit == needs.validate-trusted-ref.outputs.release_commit) || (inputs.reuse_platform_run_id != '' && needs.validate-trusted-ref.outputs.reuse_source_sha != '' && needs.freeze-qualified-source.result == 'skipped')) && inputs.runner_pool != '' && inputs.action == 'release' && (needs.validate-trusted-ref.outputs.runner_pool == 'public' || needs.validate-trusted-ref.outputs.runner_pool == 'private' || needs.validate-trusted-ref.outputs.runner_pool == 'hybrid') && needs.validate-trusted-ref.outputs.action == 'release' && needs.validate-trusted-ref.outputs.mode == 'release' && needs.validate-trusted-ref.result == 'success' && (needs.build-android.result == 'success' || (inputs.reuse_android_run_id != '' && needs.validate-trusted-ref.outputs.android_source_sha != '' && needs.build-android.result == 'skipped')) && ((inputs.reuse_platform_run_id == '' && needs.build-ios.result == 'success' && needs.build-tvos.result == 'success' && needs.build-macos.result == 'success' && needs.build-windows.result == 'success' && needs.package-windows.result == 'success' && needs.build-linux.result == 'success' && (needs.build-webos.result == 'success' || (needs.validate-trusted-ref.outputs.include_webos_build != 'true' && needs.validate-trusted-ref.outputs.include_webos_release != 'true' && needs.build-webos.result == 'skipped')) && (needs.build-tizen.result == 'success' || (needs.validate-trusted-ref.outputs.include_tizen_build != 'true' && needs.build-tizen.result == 'skipped'))) || (inputs.reuse_platform_run_id != '' && needs.validate-trusted-ref.outputs.reuse_source_sha != '' && ((inputs.rebuild_ios && needs.build-ios.result == 'success') || (!inputs.rebuild_ios && needs.build-ios.result == 'skipped')) && ((inputs.rebuild_tvos && needs.build-tvos.result == 'success') || (!inputs.rebuild_tvos && needs.build-tvos.result == 'skipped')) && ((inputs.rebuild_macos && needs.build-macos.result == 'success') || (!inputs.rebuild_macos && needs.build-macos.result == 'skipped')) && ((inputs.reuse_repaired_run_id == 'windows-rebuild' && needs.build-windows.result == 'success' && needs.package-windows.result == 'success' && needs.windows-chocolatey.result == 'success') || (inputs.reuse_repaired_run_id != 'windows-rebuild' && needs.build-windows.result == 'skipped' && ((needs.validate-trusted-ref.outputs.repackage_windows == 'true' && needs.package-windows.result == 'success' && needs.windows-chocolatey.result == 'success') || (needs.validate-trusted-ref.outputs.repackage_windows != 'true' && needs.package-windows.result == 'skipped' && needs.windows-chocolatey.result == 'skipped')))) && ((inputs.rebuild_linux && needs.build-linux.result == 'success') || (!inputs.rebuild_linux && needs.build-linux.result == 'skipped')) && (needs.build-webos.result == 'success' || (inputs.reuse_webos_run_id != '' && needs.validate-trusted-ref.outputs.webos_source_sha != '' && needs.build-webos.result == 'skipped') || (inputs.reuse_macos_package_run_id != '' && needs.validate-trusted-ref.outputs.reuse_source_sha != '' && needs.build-webos.result == 'skipped') || (needs.validate-trusted-ref.outputs.include_webos_build != 'true' && needs.validate-trusted-ref.outputs.include_webos_release != 'true' && needs.build-webos.result == 'skipped')) && ((contains(inputs.reuse_repaired_run_id, 'tizen-rebuild') && needs.build-tizen.result == 'success') || (!contains(inputs.reuse_repaired_run_id, 'tizen-rebuild') && needs.build-tizen.result == 'skipped')))) && (needs.build-macos.result == 'skipped' || needs.validate-trusted-ref.outputs.prepare_homebrew_cask != 'true' || needs.finish-notarization.result == 'success') && needs.build-ps5.result == 'success' && needs.assemble-linux-arm64.result == needs.build-linux.result && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     timeout-minutes: 75
     runs-on: ubuntu-24.04
     permissions:
@@ -5634,6 +5752,7 @@ jobs:
             games-native.lock.json
             pubspec.yaml
             scripts/**
+            ps5/**
             docs/games/MOONLIGHT_SOURCE.md
             assets/licenses/Moonlight_GPL_3.txt
             assets/licenses/Moonlight_NOTICE.txt
@@ -5815,7 +5934,7 @@ jobs:
           REBUILD_WINDOWS: ${{ inputs.reuse_repaired_run_id == 'windows-rebuild' }}
           REBUILD_MACOS: ${{ inputs.rebuild_macos }}
           REBUILD_TVOS: ${{ inputs.rebuild_tvos }}
-          REBUILD_TIZEN: ${{ inputs.reuse_repaired_run_id == 'tizen-rebuild' }}
+          REBUILD_TIZEN: ${{ contains(inputs.reuse_repaired_run_id, 'tizen-rebuild') }}
           REBUILD_IOS: ${{ inputs.rebuild_ios }}
           REPAIRED_RUN: ${{ inputs.reuse_repaired_run_id }}
           WEBOS_RUN: ${{ inputs.reuse_webos_run_id }}
@@ -5847,7 +5966,7 @@ jobs:
           elif [[ -n "$REPAIRED_RUN" ]]; then
             if [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*):assembly:([1-9][0-9]*)$ ]]; then
               options+=(--qualification-run "${BASH_REMATCH[1]}" --qualification-assembly-run "${BASH_REMATCH[2]}")
-            elif [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*)$ ]]; then
+            elif [[ "$REPAIRED_RUN" =~ ^qualification:([1-9][0-9]*)(:tizen-rebuild)?$ ]]; then
               options+=(--qualification-run "${BASH_REMATCH[1]}")
             elif [[ "$REPAIRED_RUN" =~ ^ios-developer:([1-9][0-9]*)$ ]]; then
               options+=(--ios-developer-run "${BASH_REMATCH[1]}")
@@ -5919,7 +6038,7 @@ jobs:
         run: mv artifacts/webos/SHA256SUMS.txt artifacts/webos/webos-SHA256SUMS.txt
 
       - name: Download Tizen ARM tester handoff
-        if: ${{ steps.release-mode.outputs.append_only != 'true' && (inputs.reuse_platform_run_id == '' || inputs.reuse_repaired_run_id == 'tizen-rebuild') }}
+        if: ${{ steps.release-mode.outputs.append_only != 'true' && (inputs.reuse_platform_run_id == '' || contains(inputs.reuse_repaired_run_id, 'tizen-rebuild')) }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: pleazyng-tizen-arm-experimental
@@ -6053,6 +6172,26 @@ jobs:
       - name: Verify Tizen handoff before publication
         if: ${{ steps.release-mode.outputs.append_only != 'true' }}
         run: test -s artifacts/tizen/pleazyng-tizen-arm-tester-handoff.zip
+
+      - name: Download native PS5 packages
+        if: ${{ steps.release-mode.outputs.append_only != 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ps5-native
+          path: artifacts/ps5
+
+      - name: Verify native PS5 packages
+        if: ${{ steps.release-mode.outputs.append_only != 'true' }}
+        env:
+          PRODUCT_SHA: ${{ needs.validate-trusted-ref.outputs.reuse_source_sha || needs.validate-trusted-ref.outputs.release_commit }}
+          PS5_VERSION: ${{ needs.validate-trusted-ref.outputs.version }}
+        run: python3 ps5/release.py verify artifacts/ps5 "$PS5_VERSION" "$PRODUCT_SHA"
+
+      - name: Attest native PS5 packages
+        if: ${{ steps.release-mode.outputs.append_only != 'true' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: artifacts/ps5/*
 
       - name: Download Vega packages
         if: ${{ steps.release-mode.outputs.append_only != 'true' }}
@@ -6217,6 +6356,7 @@ jobs:
               echo artifacts/android-apk/pleazyng-amazon-firetv-emulator-x86_64.apk
               echo artifacts/android-apk/pleazyng-amazon-firetv-emulator-provenance.json
             fi
+            echo 'artifacts/ps5/*'
             echo 'artifacts/vega/*'
             echo 'artifacts/linux-x64/*'
             echo 'artifacts/linux-arm64/*'
@@ -6319,7 +6459,7 @@ jobs:
 
       - name: Create Release
         if: ${{ steps.release-mode.outputs.append_only != 'true' }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: ${{ steps.release-files.outputs.files }}
           overwrite_files: false

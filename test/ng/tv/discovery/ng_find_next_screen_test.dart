@@ -338,6 +338,8 @@ void main() {
     expect(focusedNgKey(tester), NgFindNextKeys.tune);
     await pressKey(tester, LogicalKeyboardKey.select);
     expect(delegate.tuneScreenOpened, isTrue);
+    await tester.pumpAndSettle();
+    expect(focusedNgKey(tester), NgFindNextKeys.tune);
   });
 
   testWidgets('Back undoes the last skip first, then pops the pushed route', (tester) async {

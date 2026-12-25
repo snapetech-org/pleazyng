@@ -69,6 +69,18 @@ class ReleaseSizePolicyTests(unittest.TestCase):
         self.assertEqual(selected['maximum_archive_bytes'], 366315323)
         self.assertEqual(policy_for(name + '.zsync', self.policy)['kind'], 'metadata')
 
+    def test_required_private_connections_packages_fit_scoped_measured_headroom(self):
+        observed = (
+            ('pleazyng-automotive-play.aab', 352884325, 8),
+            ('pleazyng-tizen-arm-tester.tpk', 78853193, 8),
+            ('pleazyng-tvos-unsigned.ipa', 101423002, 5),
+        )
+        for name, measured_bytes, growth_percent in observed:
+            with self.subTest(name=name):
+                selected = policy_for(name, self.policy)
+                self.assertEqual(selected['growth_percent'], growth_percent)
+                self.assertGreaterEqual(selected['maximum_archive_bytes'], measured_bytes)
+
     def test_app_store_symbols_do_not_exhaust_runtime_budget(self):
         policy = {'schema_version': 1, 'profiles': [{'pattern': '*.ipa', 'maximum_payload_bytes': 4}],
                   'default_runtime_archive_ceiling': 10000}

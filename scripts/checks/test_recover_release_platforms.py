@@ -737,6 +737,9 @@ class SourceProofTests(unittest.TestCase):
             "scripts/checks/test_recover_release_platforms.py",
             "scripts/checks/test_release_ci_gate.py",
             "scripts/checks/test_release_signing_options.py",
+            "scripts/packaging/release_size_policy.json",
+            "scripts/packaging/test_release_sizes.py",
+            "docs/maintainers/package-size-reduction.md",
             "AGENTS.md",
             "scripts/tv_mpv/build.py",
             "scripts/checks/test_tv_mpv_build.py",
@@ -779,7 +782,8 @@ class SourceProofTests(unittest.TestCase):
         ])
         with patch.object(recovery, 'supplemental_ci_proof', return_value={'ci_run_id': 42}) as gate:
             proof = self.prove(head_sha=sha, qualification_run=84, freeze=True)
-        gate.assert_called_once_with(recovery.REPOSITORY, sha, '3.0.0', 42, 84, freeze=True)
+        gate.assert_called_once_with(recovery.REPOSITORY, sha, '3.0.0', 42, 84,
+                                     freeze=True, rebuild_tvos=False, rebuild_tizen=False)
         with patch.object(recovery, 'collection', return_value=self.jobs):
             assembled = recovery.compose_proof(proof, android_run=42, webos_run=42)
             self.assertEqual(assembled['rebuilt_jobs'], [])
@@ -984,6 +988,77 @@ class SourceProofTests(unittest.TestCase):
         with patch.object(recovery, 'supplemental_ci_proof', return_value={'ci_run_id': 42}), \
                 self.assertRaisesRegex(recovery.RecoveryError, 'cancelled before macos-26 runner acquisition'):
             self.prove(head_sha=sha, qualification_run=84, rebuild_tvos=True, freeze=True)
+
+    def test_failed_exact_capture_can_rebuild_failed_android_webos_tvos_and_tizen_together(self):
+        sha = self.source['head_sha']
+        self.source.update(id=42, status='completed', conclusion='failure', run_attempt=1)
+        self.compare.update(status='identical', files=[])
+        next(job for job in self.jobs if job['name'] == 'Build tvOS developer package (arm64)').update(
+            conclusion='failure', run_id=42, run_attempt=1, head_sha=sha)
+        next(job for job in self.jobs if job['name'] == recovery.TIZEN_PACKAGE_JOB)['conclusion'] = 'failure'
+        next(job for job in self.jobs if job['name'] == 'build-android').update(conclusion='skipped', id=101)
+        android_names = ('Android release (developer)', 'Android release (play)',
+                         'Android release (automotive)', 'Android release (firetv)')
+        self.jobs.extend([
+            {'id': index + 102, 'name': name, 'status': 'completed',
+             'conclusion': 'failure' if name == 'Android release (automotive)' else 'success'}
+            for index, name in enumerate(android_names)
+        ])
+        self.jobs.append({'id': 106, 'name': 'Build WebOS TV package (ARMv7)',
+                          'status': 'completed', 'conclusion': 'failure'})
+        failed = ['Android release (automotive)', 'Build WebOS TV package (ARMv7)',
+                  'Build tvOS developer package (arm64)', recovery.TIZEN_PACKAGE_JOB]
+        with patch.object(recovery, 'supplemental_ci_proof',
+                          return_value={'ci_run_id': 42, 'embedded_ci': {
+                              'recoverable_failed_platform_jobs': failed}}) as gate:
+            proof = self.prove(head_sha=sha, qualification_run=42,
+                               rebuild_tvos=True, rebuild_tizen=True, freeze=True)
+        gate.assert_called_once_with(recovery.REPOSITORY, sha, '3.0.0', 42, 42,
+                                     freeze=True, rebuild_tvos=True, rebuild_tizen=True)
+        with patch.object(recovery, 'collection', return_value=self.jobs):
+            assembled = recovery.compose_proof(proof, android_run=42, webos_run=42)
+        self.assertEqual(set(assembled['rebuilt_jobs']), {
+            'build-android', 'Build WebOS TV package (ARMv7)',
+            'Build tvOS developer package (arm64)', recovery.TIZEN_PACKAGE_JOB,
+        })
+        self.assertTrue(assembled['rebuild_android'])
+        self.assertTrue(assembled['rebuild_tvos'])
+        self.assertTrue(assembled['rebuild_tizen'])
+        self.assertNotIn('android_source', assembled)
+        self.assertNotIn('webos_source', assembled)
+
+    def test_failed_capture_requires_explicit_tvos_and_tizen_rebuilds(self):
+        sha = 'a' * 40
+        run = {'id': 42, 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure',
+               'html_url': 'https://example.invalid/release/42'}
+        jobs = [
+            {'id': 1, 'name': 'Validate captured source', 'status': 'completed', 'conclusion': 'success'},
+            {'id': 2, 'name': 'Record qualified source', 'status': 'completed', 'conclusion': 'skipped', 'steps': []},
+            {'id': 3, 'name': 'Freeze qualified source', 'status': 'completed', 'conclusion': 'skipped', 'steps': []},
+            {'id': 4, 'name': 'create-release', 'status': 'completed', 'conclusion': 'skipped', 'steps': []},
+            {'id': 5, 'name': 'Build tvOS developer package (arm64)', 'status': 'completed', 'conclusion': 'failure'},
+            {'id': 6, 'name': recovery.TIZEN_PACKAGE_JOB, 'status': 'completed', 'conclusion': 'failure'},
+        ]
+        manifest = json.dumps({'release': {'releaseGate': {'requiredJobs': []}}})
+        ancestry = {'status': 'ahead', 'base_commit': {'sha': sha}}
+        with patch.object(recovery, 'api', side_effect=[run, ancestry]), \
+                patch.object(recovery, 'collection', return_value=jobs), \
+                patch.object(recovery, 'immutable_content', return_value=manifest), \
+                patch('verify_embedded_release_ci.latest_attempt_jobs', return_value=jobs), \
+                patch('verify_embedded_release_ci.verify_jobs', return_value={'ci_run_id': 42}):
+            with self.assertRaisesRegex(recovery.RecoveryError, 'explicitly rebuilt tvOS/Tizen'):
+                recovery.embedded_source_ci(recovery.REPOSITORY, sha, 42, recover_failed_capture=True)
+
+        with patch.object(recovery, 'api', side_effect=[run, ancestry]), \
+                patch.object(recovery, 'collection', return_value=jobs), \
+                patch.object(recovery, 'immutable_content', return_value=manifest), \
+                patch('verify_embedded_release_ci.latest_attempt_jobs', return_value=jobs), \
+                patch('verify_embedded_release_ci.verify_jobs', return_value={'ci_run_id': 42}):
+            proof = recovery.embedded_source_ci(
+                recovery.REPOSITORY, sha, 42, recover_failed_capture=True,
+                recoverable_failed_platform_jobs={recovery.TVOS_PACKAGE_JOB, recovery.TIZEN_PACKAGE_JOB})
+        self.assertEqual(set(proof['embedded_ci']['recoverable_failed_platform_jobs']),
+                         {recovery.TVOS_PACKAGE_JOB, recovery.TIZEN_PACKAGE_JOB})
 
     def test_actual_public_candidate_run_shape_is_accepted_for_mac_rebuild(self):
         source_sha = "2388a06cc74d03e69ac7178fcd927a54460a5e3a"
@@ -2641,14 +2716,15 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(dispatch.call_args.kwargs['expected_title'], title)
         self.assertEqual(dispatch.call_args.args[3]['reuse_repaired_run_id'], 'qualification:84')
 
-    def test_supplemental_qualification_dispatches_distinct_hosted_tvos_rebuild(self):
+    def test_supplemental_qualification_dispatches_combined_tizen_and_tvos_rebuilds(self):
         product_sha, tooling_sha = 'a' * 40, 'b' * 40
         tvos_job = 'Build tvOS developer package (arm64)'
         title = ('action:release:pool:public:tag:v3.0.51:assembly:source:42:'
-                 'qualification:84:rebuild-tvos')
+                 'qualification:84:tizen-rebuild:rebuild-tvos')
         completed = {'databaseId': 86, 'status': 'completed', 'conclusion': 'success'}
         proof = {'source_sha': product_sha, 'version': '3.0.51', 'qualification_run_id': 84,
-                 'platforms_complete': True, 'rebuild_tvos': True, 'rebuilt_jobs': [tvos_job],
+                 'platforms_complete': True, 'rebuild_tvos': True, 'rebuild_tizen': True,
+                 'rebuilt_jobs': [tvos_job, recovery.TIZEN_PACKAGE_JOB],
                  'artifact_preflight': [{'name': 'ios-ipa', 'source_run_id': 42}]}
         with patch.object(controller, 'verify_platform_recovery', return_value=proof) as gate, \
              patch.object(recovery, 'github_token', return_value='fixture-token'), \
@@ -2662,20 +2738,21 @@ class ControllerTests(unittest.TestCase):
             result = controller.ensure_release(
                 'v3.0.51', product_sha, include_webos_release=True,
                 reuse_platform_run_id=42, reuse_webos_run_id=42,
-                reuse_repaired_run_id='qualification:84', rebuild_tvos=True,
+                reuse_repaired_run_id='qualification:84', rebuild_tvos=True, rebuild_tizen=True,
             )
         self.assertEqual(result, completed)
         gate.assert_called_once_with(42, product_sha, '3.0.51', qualification_run=84,
-                                     rebuild_tvos=True, webos_run=42, android_run=42)
+                                     rebuild_tvos=True, rebuild_tizen=True, webos_run=42, android_run=42)
         freeze.assert_called_once_with('fixture-token', 'v3.0.51', product_sha)
         self.assertEqual(dispatch.call_args.kwargs['expected_title'], title)
         self.assertEqual(dispatch.call_args.kwargs['expected_sha'], tooling_sha)
         fields = dispatch.call_args.args[3]
-        self.assertEqual(fields['reuse_repaired_run_id'], 'qualification:84')
+        self.assertEqual(fields['reuse_repaired_run_id'], 'qualification:84:tizen-rebuild')
         self.assertEqual(fields['reuse_platform_run_id'], '42')
         self.assertEqual(fields['reuse_android_run_id'], '42')
         self.assertEqual(fields['reuse_webos_run_id'], '42')
         self.assertEqual(fields['rebuild_tvos'], 'true')
+        self.assertIn('tizen-rebuild', fields['reuse_repaired_run_id'])
         self.assertEqual(fields['tvos_runner_pool'], 'hosted')
         self.assertEqual(
             {call.args[3] for call in successful_step.call_args_list},
@@ -2736,7 +2813,7 @@ class ControllerTests(unittest.TestCase):
             )
 
     @patch.object(controller, "verify_platform_recovery")
-    @patch.object(controller, "verify_unacquired_hosted_tvos_run", return_value={"run_id": 77})
+    @patch.object(controller, "verify_unacquired_hosted_apple_run", return_value={"run_id": 77})
     @patch.object(controller, "matching_run")
     @patch.object(controller, "ensure_remote_main_sha")
     @patch.object(controller, "dispatch", return_value={
@@ -2750,7 +2827,7 @@ class ControllerTests(unittest.TestCase):
             None,
         ]
 
-        with self.assertRaisesRegex(controller.ReleaseError, "never reroute to private JIT automatically"):
+        with self.assertRaisesRegex(controller.ReleaseError, "The failed run cannot change runner selection"):
             controller.ensure_release("v3.0.0", "b" * 40, include_webos_release=True)
 
         ensure_main.assert_not_called()

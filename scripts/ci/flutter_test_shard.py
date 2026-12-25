@@ -15,6 +15,10 @@ def partition(files, weights, count):
     return groups
 
 
+def build_test_command(selected):
+    return ['scripts/run_tests.sh', '-j', '1', '--timeout=120s', *selected]
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('shard', type=int, choices=range(1, 4))
@@ -24,4 +28,7 @@ if __name__ == '__main__':
     selected = partition(files, weights, 3)[args.shard - 1]
     if not selected:
         raise SystemExit('Empty Flutter test shard')
-    subprocess.run(['scripts/run_tests.sh', '-j', '2', '--timeout=120s', *selected], check=True)
+    # Each shard already has a large test set. Running two test files at once
+    # on a shared JIT worker starved SQLite migration and worker-lease tests,
+    # which hit their 120-second deadlines despite passing in isolation.
+    subprocess.run(build_test_command(selected), check=True)

@@ -40,7 +40,7 @@ def release_for(tag):
             or release['prerelease'] is not False or not release['published_at']):
         raise ValueError('Apple delivery requires a published stable GitHub release')
     names = {asset['name'] for asset in release['assets'] if asset['size'] > 0}
-    missing = missing_assets(names)
+    missing = missing_assets(names, published_tag=actual)
     if missing or 'SHA256SUMS.txt' not in names:
         raise ValueError(f'Apple delivery requires complete release assets ({", ".join(missing)})')
     return release, names

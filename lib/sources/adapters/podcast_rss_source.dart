@@ -14,7 +14,7 @@ import 'webdav_source.dart';
 
 class PodcastRssSourceAdapter extends SourceAdapter {
   // Directory-listed feeds can retain years of episode metadata. Keep an
-  // explicit ceiling while allowing legitimate catalogs larger than 6 MiB.
+  // explicit ceiling while allowing catalogs larger than 6 MiB.
   static const _feedDocumentLimitBytes = 24 * 1024 * 1024;
 
   PodcastRssSourceAdapter(

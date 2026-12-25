@@ -215,6 +215,7 @@ class AudiobookshelfSourceAdapter extends SourceAdapter {
             id: j['id'] as String,
             title: j['name'] as String? ?? '',
             kind: SourceItemKind.folder,
+            identifiers: {if (j['mediaType'] case final String type) 'absLibraryType': type},
           );
         }).toList(),
       );

@@ -197,7 +197,10 @@ class _ServicesSettingsScreenState extends State<ServicesSettingsScreen> {
             description: strings.podcasts,
             artwork: ConnectorArtwork.podcasts,
             action: strings.open,
-            status: sourceKinds.contains(FileSourceKind.podcastRss) ? ConnectorStatus.configured : null,
+            status:
+                sourceKinds.any((kind) => kind == FileSourceKind.podcastRss || kind == FileSourceKind.audiobookshelf)
+                ? ConnectorStatus.configured
+                : null,
             onOpen: () => _open(const PodcastsScreen()),
           ),
           if (profileId != null)

@@ -51,7 +51,7 @@ def validate_release(metadata: dict) -> dict[str, dict]:
         if name in assets:
             raise ValueError("Duplicate release asset")
         assets[name] = asset
-    missing = missing_assets(set(assets))
+    missing = missing_assets(set(assets), published_tag=metadata["tag_name"])
     if missing or "SHA256SUMS.txt" not in assets:
         raise ValueError("Nix metadata requires complete release coverage and final checksums")
     return assets
@@ -298,6 +298,11 @@ def verify_continuation_package_hashes(receipt: dict, manifest: str, tag: str) -
             raise ValueError("Continuation package hashes differ from the public checksum manifest: " + key)
 
 
+def supplemental_assembly_title_matches(expected: str, actual: str) -> bool:
+    """Accept only the workflow's optional retry marker on an exact title."""
+    return re.fullmatch(re.escape(expected) + r"(?::retry-after:[1-9][0-9]*)?", actual) is not None
+
+
 def verify_supplemental_recovery(receipt: dict, product_commit: str, tag: str, *,
                                  manifest: str | None = None, github=None) -> str:
     """Bind every reused package to the same candidate and exact-source qualification."""
@@ -308,7 +313,8 @@ def verify_supplemental_recovery(receipt: dict, product_commit: str, tag: str, *
     if (type(source_run) is not int or source_run < 1
             or type(qualification) is not int or qualification < 1
             or receipt.get("head_sha") != product_commit or receipt.get("source_sha") != product_commit
-            or receipt.get("version") != tag[1:] or receipt.get("platforms_complete") is not True):
+            or receipt.get("version") != tag[1:] or receipt.get("platforms_complete") is not True
+            or type(receipt.get("rebuild_android")) is not bool):
         raise ValueError("Invalid supplemental recovery source, version, or qualification")
     continuation = "qualification_assembly_run_id" in receipt
     continuation_fields = {"assembly_run_id", "actual_checkout_sha", "assembly_scope"}
@@ -340,7 +346,9 @@ def verify_supplemental_recovery(receipt: dict, product_commit: str, tag: str, *
                               current_main_sha=current_main_sha)
     proof = recovery.verify_source_run(source_run, product_commit, tag[1:], REPOSITORY,
                                        **source_options)
-    proof = recovery.compose_proof(proof, source_run, True, source_run)
+    android_run = None if receipt["rebuild_android"] else source_run
+    proof = recovery.compose_proof(
+        proof, android_run, True, source_run, rebuild_android=receipt["rebuild_android"])
     accepted_receipt_fields = set(proof) | {"artifacts"}
     if continuation:
         accepted_receipt_fields |= continuation_fields
@@ -367,6 +375,8 @@ def verify_supplemental_recovery(receipt: dict, product_commit: str, tag: str, *
     if receipt["artifacts"] != expected:
         raise ValueError("Supplemental recovery artifact IDs or digests differ from GitHub evidence")
     title = f"action:release:pool:public:tag:{tag}:assembly:source:{source_run}:qualification:{qualification}"
+    if receipt["rebuild_android"]:
+        title += ":rebuild-android-bundle"
     if continuation:
         title += f":assembly:{qualification_assembly}"
     return title
@@ -471,7 +481,8 @@ def prepare(root: Path, metadata: dict, commit: str, github) -> tuple[str | None
             matches = []
             for sha, run_id, attempt in manifest_invocations(verified, digest):
                 run = github(f"actions/runs/{run_id}/attempts/{attempt}")
-                if (run.get("display_title") == title and run.get("event") == "workflow_dispatch"
+                if (supplemental_assembly_title_matches(title, run.get("display_title", ""))
+                        and run.get("event") == "workflow_dispatch"
                         and run.get("head_branch") == "main" and run.get("head_sha") == sha
                         and run.get("head_repository", {}).get("full_name") == REPOSITORY):
                     matches.append((sha, run_id, attempt, run))

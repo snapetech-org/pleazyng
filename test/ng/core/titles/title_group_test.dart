@@ -8,6 +8,22 @@ import '../../../test_helpers/media_items.dart';
 
 void main() {
   group('TitleGroup', () {
+    test('resume stays on the longer cut in either order', () {
+      final short = testMediaItem(id: 'short', durationMs: 5400000);
+      final long = testMediaItem(id: 'long', durationMs: 7200000, viewOffsetMs: 6000000);
+      final copies = [
+        TitleCopy(item: short, role: NgLibraryRole.standard),
+        TitleCopy(item: long, role: NgLibraryRole.uhd),
+      ];
+      for (final order in [copies, copies.reversed.toList()]) {
+        final title = TitleGroup(order);
+        expect(title.cardItem(shared: true), short);
+        expect(title.watchItem(shared: false), short);
+        expect(title.watchItem(shared: true), long);
+        expect(title.watchItem(shared: true).hasActiveProgress, isTrue);
+        expect(title.progress, closeTo(5 / 6, 0.001));
+      }
+    });
     test('orders copies 4K, 1080p, 3D, computes format, watched, resume, and watchItem', () {
       final copy1080 = testMediaItem(
         id: 'av-1080',
@@ -65,7 +81,8 @@ void main() {
       expect(group.progress, closeTo(0.5, 0.0001));
 
       final sharedItem = group.watchItem(shared: true);
-      expect(sharedItem.globalKey, copy1080.globalKey);
+      expect(sharedItem.globalKey, copy4k.globalKey);
+      expect(group.cardItem(shared: true).globalKey, copy1080.globalKey);
       expect(sharedItem.isWatched, isTrue);
       expect(sharedItem.viewOffsetMs, 4860000);
       expect(sharedItem.lastViewedAt, 250);

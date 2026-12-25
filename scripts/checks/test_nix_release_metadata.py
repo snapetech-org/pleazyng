@@ -29,7 +29,8 @@ class NixMetadataTests(unittest.TestCase):
         self.raw = ("a" * 64 + "  pleazyng-linux-x64.tar.gz\n" +
                     "b" * 64 + "  pleazyng-linux-arm64.tar.gz\n").encode()
         self.digest = hashlib.sha256(self.raw).hexdigest()
-        names = {p.replace("*", "org.snapetech.pleazyng") for ps in REQUIRED.values() for p in ps}
+        names = {p.replace("*", "org.snapetech.pleazyng")
+                 for platform, patterns in REQUIRED.items() if platform != "PS5" for p in patterns}
         names.add("SHA256SUMS.txt")
         self.metadata = {"id": 1, "tag_name": "v3.0.33", "draft": False, "prerelease": False,
                          "published_at": "2026-11-11T00:00:00Z", "assets": [
@@ -208,16 +209,17 @@ class NixMetadataTests(unittest.TestCase):
     def test_supplemental_recovery_binds_receipt_to_verified_jobs_and_artifact_digests(self):
         proof = {"source_run_id": 99, "qualification_run_id": 100, "head_sha": self.commit,
                  "source_sha": self.commit, "version": "3.0.33", "platforms_complete": True,
-                 "rebuilt_jobs": []}
+                 "rebuild_android": False, "rebuilt_jobs": []}
         artifact = {"name": "linux-x64", "artifact_id": 200, "source_run_id": 99,
                     "source_sha": self.commit, "digest": "sha256:" + "a" * 64}
         receipt = {**proof, "artifacts": [{**artifact, "workflow_source_sha": self.commit}]}
         with patch("recover_release_platforms.verify_source_run", return_value=proof) as verify, \
-             patch("recover_release_platforms.compose_proof", return_value=proof), \
+             patch("recover_release_platforms.compose_proof", return_value=proof) as compose, \
              patch("recover_release_platforms.preflight_platform_artifacts", return_value=[artifact]):
             self.assertEqual(nix.verify_supplemental_recovery(receipt, self.commit, "v3.0.33"),
                              "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:100")
             verify.assert_called_once_with(99, self.commit, "3.0.33", nix.REPOSITORY, qualification_run=100)
+            compose.assert_called_once_with(proof, 99, True, 99, rebuild_android=False)
             with self.assertRaisesRegex(ValueError, "independently verified candidate"):
                 nix.verify_supplemental_recovery({**receipt, "rebuilt_jobs": ["build-ios"]},
                                                  self.commit, "v3.0.33")
@@ -225,10 +227,46 @@ class NixMetadataTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "IDs or digests"):
                 nix.verify_supplemental_recovery(receipt, self.commit, "v3.0.33")
 
+    def test_supplemental_recovery_preserves_android_rebuild_mode(self):
+        source_proof = {
+            "source_run_id": 99, "qualification_run_id": 100,
+            "head_sha": self.commit, "source_sha": self.commit,
+            "version": "3.0.33", "platforms_complete": True,
+        }
+        proof = {**source_proof, "rebuild_android": True,
+                 "rebuilt_jobs": ["build-android"]}
+        artifact = {"name": "android-apk", "artifact_id": 201, "source_run_id": 99,
+                    "source_sha": self.commit, "digest": "sha256:" + "a" * 64}
+        receipt = {**proof, "artifacts": [{**artifact, "workflow_source_sha": self.commit}]}
+        with patch("recover_release_platforms.verify_source_run", return_value=source_proof), \
+             patch("recover_release_platforms.compose_proof", return_value=proof) as compose, \
+             patch("recover_release_platforms.preflight_platform_artifacts", return_value=[artifact]):
+            self.assertEqual(
+                nix.verify_supplemental_recovery(receipt, self.commit, "v3.0.33"),
+                "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:100"
+                ":rebuild-android-bundle",
+            )
+        compose.assert_called_once_with(source_proof, None, True, 99, rebuild_android=True)
+        self.assertTrue(nix.supplemental_assembly_title_matches(
+            "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:100"
+            ":rebuild-android-bundle",
+            "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:100"
+            ":rebuild-android-bundle:retry-after:101",
+        ))
+        self.assertFalse(nix.supplemental_assembly_title_matches(
+            "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:100",
+            "action:release:pool:public:tag:v3.0.33:assembly:source:99:qualification:100"
+            ":retry-after:0",
+        ))
+        with self.assertRaisesRegex(ValueError, "Invalid supplemental recovery source"):
+            nix.verify_supplemental_recovery(
+                {**receipt, "rebuild_android": "true"}, self.commit, "v3.0.33")
+
     def test_same_run_qualification_reauthenticates_the_captured_release(self):
         proof = {"source_run_id": 99, "qualification_run_id": 99,
                  "head_sha": self.commit, "source_sha": self.commit,
-                 "version": "3.0.33", "platforms_complete": True}
+                 "version": "3.0.33", "platforms_complete": True,
+                 "rebuild_android": False}
         receipt = {**proof, "artifacts": []}
         with patch("recover_release_platforms.verify_source_run", return_value=proof) as verify, \
              patch("recover_release_platforms.compose_proof", return_value=proof), \
@@ -255,7 +293,7 @@ class NixMetadataTests(unittest.TestCase):
         proof = {
             "source_run_id": source_run, "source_sha": self.commit, "head_sha": self.commit,
             "version": "3.0.33", "qualification_run_id": qualification_run,
-            "platforms_complete": True,
+            "platforms_complete": True, "rebuild_android": False,
             "qualification_assembly_run_id": prior_assembly, "repackage_windows": False,
             "windows_repackaging": {"assembly_artifacts": windows_artifacts},
             "qualification_assembly_source": {

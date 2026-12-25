@@ -268,6 +268,17 @@ mixin _JellyfinClientInternals on MediaServerCacheMixin {
     return missing.isEmpty ? fields : '$fields,${missing.join(',')}';
   }
 
+  /// Authenticated Jellyfin item download endpoint used by the in-app
+  /// publication reader. The URL is transient and is not stored in catalogue
+  /// rows or progress records.
+  String buildItemDownloadUrl(String itemId) => _withApiKey('/Items/${_segment(itemId)}/Download');
+
+  /// Authenticated primary artwork URL for a publication. The caller keeps it
+  /// transient and stores only the downloaded image bytes in the local cover
+  /// cache.
+  String buildItemPrimaryImageUrl(String itemId) =>
+      _withApiKey('/Items/${_segment(itemId)}/Images/Primary?maxWidth=512');
+
   String get _browseFields => _withDialectRowFields(_baseBrowseFields);
   String get _hubRowFields => _withDialectRowFields(_baseHubRowFields);
   String get _episodeRowFields => _withDialectRowFields(_baseEpisodeRowFields);

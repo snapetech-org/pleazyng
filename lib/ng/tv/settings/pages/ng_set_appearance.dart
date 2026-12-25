@@ -41,6 +41,7 @@ class NgSetAppearance extends StatelessWidget {
       children: [
         NgPrefSwitch(pref: NgPrefs.titleLogosPref, label: a.titleLogos),
         NgPrefSwitch(pref: NgPrefs.qualityBadgesPref, label: a.qualityBadges),
+        NgPrefSwitch(pref: SettingsService.showUnwatchedCount, label: ngSentenceCase(t.settings.showUnwatchedCount)),
         NgPrefChoice<int>(
           pref: SettingsService.libraryDensity,
           label: a.posterSize,

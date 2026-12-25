@@ -1,3 +1,4 @@
+import '../../../utils/happy_eyeballs.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -27,6 +28,7 @@ class WebOSMediaProxy {
 
   final HttpServer _server;
   final HttpClient _client = HttpClient()
+    ..connectionFactory = happyEyeballsConnectionFactory
     ..connectionTimeout = const Duration(seconds: 20)
     ..idleTimeout = const Duration(seconds: 15)
     ..autoUncompress = false;

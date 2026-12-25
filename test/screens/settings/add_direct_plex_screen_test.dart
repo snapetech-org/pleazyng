@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:plezy/screens/settings/add_direct_plex_screen.dart';
+import 'package:plezy/utils/safe_http_redirects.dart';
 
 void main() {
   group('probePlexServer', () {
@@ -123,6 +124,75 @@ void main() {
       expect(info.serverName, 'SecuredTower');
       expect(info.requiresAuth, isFalse);
       expect(info.isAuthenticated, isTrue);
+    });
+
+    test('follows a same-origin redirect while probing with a token', () async {
+      final requests = <http.BaseRequest>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/') {
+          return http.Response('', 302, headers: {'location': '/moved'});
+        }
+        return http.Response(
+          jsonEncode({
+            'MediaContainer': {'friendlyName': 'SecuredTower', 'machineIdentifier': 'mach-secured-1'},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final info = await probePlexServer(
+        url: 'https://plex.example:32400',
+        clientIdentifier: 'plezy-client-1',
+        token: 'valid-secret-token',
+        client: client,
+      );
+
+      expect(info.serverName, 'SecuredTower');
+      expect(requests.map((r) => r.url.path), ['/', '/moved']);
+      expect(requests.every((r) => r.headers['X-Plex-Token'] == 'valid-secret-token'), isTrue);
+    });
+
+    test('rejects cross-origin token redirects without sending the token there', () async {
+      final requests = <http.BaseRequest>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response('', 302, headers: {'location': 'https://attacker.example/collect'});
+      });
+
+      await expectLater(
+        probePlexServer(
+          url: 'https://plex.example:32400',
+          clientIdentifier: 'plezy-client-1',
+          token: 'valid-secret-token',
+          client: client,
+        ),
+        throwsA(isA<UnsafeRedirectException>()),
+      );
+
+      expect(requests, hasLength(1));
+      expect(requests.single.url.host, 'plex.example');
+      expect(requests.single.headers['X-Plex-Token'], 'valid-secret-token');
+    });
+
+    test('fails a redirect loop at the configured hop limit', () async {
+      var requests = 0;
+      final client = MockClient((request) async {
+        requests++;
+        return http.Response('', 302, headers: {'location': '/loop'});
+      });
+
+      await expectLater(
+        probePlexServer(
+          url: 'https://plex.example:32400',
+          clientIdentifier: 'plezy-client-1',
+          token: 'valid-secret-token',
+          client: client,
+        ),
+        throwsA(isA<UnsafeRedirectException>()),
+      );
+      expect(requests, 6);
     });
 
     test('throws when token is invalid and server returns 401', () async {

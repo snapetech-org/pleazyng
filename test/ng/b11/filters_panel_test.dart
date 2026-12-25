@@ -117,6 +117,37 @@ void main() {
     expect(find.text('Genre'), findsOneWidget);
   });
 
+  testWidgets('Back restores a scrolled category even when Clear all appears', (tester) async {
+    await _open(tester, filters: [for (var i = 0; i < 30; i++) _f('title$i', 'string', 'Title $i'), _filters[1]]);
+    await tester.scrollUntilVisible(find.text('Genre'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Genre');
+    await _tap(tester, 'Action');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(Focus.of(tester.element(find.text('Genre'))).hasFocus, isTrue);
+  });
+
+  testWidgets('a late Genre response cannot replace another category after Back', (tester) async {
+    final gate = Completer<List<MediaFilterValue>>();
+    await _open(
+      tester,
+      filters: [
+        _filters[1],
+        _f('studio', 'string', 'Studio', key: '/x/studio'),
+      ],
+      loader: (filter) async => filter.filter == 'genre' ? gate.future : [MediaFilterValue(key: 'a', title: 'Acme')],
+    );
+    await _tap(tester, 'Genre');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Studio');
+    gate.complete(_values['genre']!);
+    await tester.pumpAndSettle();
+    expect(find.text('Acme'), findsOneWidget);
+    expect(find.text('Action'), findsNothing);
+  });
+
   testWidgets('a slow value load shows a row, a failed one offers Retry', (tester) async {
     var calls = 0;
     final gate = Completer<List<MediaFilterValue>>();

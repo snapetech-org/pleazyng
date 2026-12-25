@@ -1,0 +1,43 @@
+Pleazyng for PS5 | Snape Technologies | December 2026
+GPL-3.0-or-later. This is an independently modified native client.
+Based on EVO Player by sainsaji and contributors, based on ProsperoPlayer
+by KINGDKAK and contributors. PS5 Homebrew UI by BlackBearReloaded and
+contributors. Original notices and licensing are retained in this package.
+
+Changes include the Pleazyng home and controller navigation, direct server
+setup, source labelling, account and storage isolation, release update feed,
+application identity and packaging. See the versioned source and build scripts
+beside the binary at https://github.com/snapetech-org/pleazyng/releases.
+No affiliation with Sony or endorsement by the upstream authors.
+
+The ANVIL motion settings use ANVIL-S and ANVIL-M by NihilDigit. See ANVIL_MIT_LICENSE.txt.
+The source archive contains both ONNX graphs and PS5 weight packing tools.
+
+The comic reader uses libarchive 3.7.4 for RAR5 and libwebp 1.4.0 for WebP,
+as provided by the PS5 toolchain. See libarchive.txt and libwebp.txt.
+The comic reader links unarr 1.2.2 by the unarr contributors (LGPLv3).
+Pleazyng caps 7z SDK allocations at 128 MiB each. See unarr-AUTHORS and unarr-COPYING. The corresponding source package includes
+the decoder, build inputs and scripts to rebuild the app with a modified copy.
+
+Native PC streaming uses ProsperoLight's GameStream client, moonlight-common-c,
+mbed TLS, ENet, nanors and Opus, and Steam Link PS5's patched ihslib,
+POSIX threads, Steam HID report adapter and protobuf-c. Pleazyng supplies
+the session, input, media, storage, lifecycle and build integration.
+The same clients are available separately, alongside the optional gateway.
+ProsperoLight 1.000.380 by BlackBearReloaded and contributors and Steam Link
+PS5 v1.2.0 by jmelovich and contributors are GPL-3.0-or-later. See each
+client's license and third-party notices in this folder. Both clients use
+the packaged player runtime. Their separate sources are in streaming/ in
+the source archive. Component revisions and digests are in components.json.
+
+PDF pages use PDFium from @hyzyla/pdfium in the wasm3 interpreter.
+See pdfium-LICENSE.md, pdfium-THIRD_PARTY_NOTICES.md and wasm3-LICENSE.
+The pinned PDFium module, interpreter sources and host bindings are
+included in the source package. See components.json for revisions.
+
+Watch Together implements the OpenWatchParty protocol used by the Dart SDK
+in packages/openwatchparty. Each device plays its own authorized copy.
+
+The ANVIL compute shader is compiled with OpenAGC PSBC. Its accompanying
+reflection uses the OpenAGC shader ABI. See OpenAGC-LICENSE (Apache 2.0).
+The source archive includes the shader, compiler patch and pinned build scripts.

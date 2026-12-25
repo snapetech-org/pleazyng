@@ -3997,7 +3997,7 @@
     "localNetworkPermission": "Pleazyng se připojí k vašim mediálním serverům a přehrávačům na vaší místní síti.",
     "locationPermission": "Pleazyng používá přístup k místu, když iOS vyžaduje, aby detekovala vaši místní síť a připojila se k vašim mediálním serverům.",
     "photoLibraryPermission": "Vyberte si obrázky z vaší knihovny fotografií pro použití jako umělecké dílo.",
-    "cameraPermission": "Skenování QR kódů pro párování s Companion Remote."
+    "cameraPermission": "Naskenujte QR kód pro nastavení soukromého připojení nebo spárování ovladače Companion Remote."
   },
   "universalMedia": {
     "title": "Otevřené média",
@@ -6505,6 +6505,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

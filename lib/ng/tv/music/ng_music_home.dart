@@ -468,7 +468,22 @@ class NgMusicHomeScreenState extends State<NgMusicHomeScreen> with FocusableTab 
       }
       return Padding(
         padding: const EdgeInsets.only(top: 36),
-        child: NgStateBlock(icon: 'music', title: m.emptyTitle, body: m.emptyBody),
+        // Nothing played yet says nothing about the library: the albums are one press away.
+        child: NgStateBlock(
+          icon: 'music',
+          title: m.emptyTitle,
+          body: m.emptyBody,
+          actions: [
+            NgPill(
+              key: const ValueKey('music-empty-albums'),
+              label: m.tabAlbums,
+              onPressed: () {
+                setState(() => _tab = NgMusicTab.albums);
+                _tabNodes[NgMusicTab.albums]!.requestFocus();
+              },
+            ),
+          ],
+        ),
       );
     }
     return _rows(rows);

@@ -74,6 +74,8 @@ class _NgFiltersPanelState extends State<NgFiltersPanel> {
   static const int _searchThreshold = 15;
 
   MediaFilter? _current;
+  String? _returnField;
+  double _categoryOffset = 0;
   List<MediaFilterValue> _values = const [];
   bool _loading = false;
   String? _error;
@@ -136,6 +138,7 @@ class _NgFiltersPanelState extends State<NgFiltersPanel> {
 
   void _back() {
     _generation++;
+    _returnField = _current?.filter;
     setState(() {
       _current = null;
       _values = const [];
@@ -168,18 +171,31 @@ class _NgFiltersPanelState extends State<NgFiltersPanel> {
 
   // ---- Categories ----
 
-  Widget _categories() => NgSheetList(
-    children: [
-      if (_selection.isNotEmpty)
-        NgRow(
-          key: const ValueKey('ng-filters-clear-all'),
-          label: t.ng.b11.library.clearAll,
-          icon: 'x',
-          autofocus: true,
-          onPressed: () => _commit(const []),
-        ),
-      for (var i = 0; i < _sorted.length; i++) _categoryRow(_sorted[i], autofocus: _selection.isEmpty && i == 0),
-    ],
+  Widget _categories() => NotificationListener<ScrollNotification>(
+    onNotification: (event) {
+      if (event.depth == 0 && event.metrics.axis == Axis.vertical) {
+        _categoryOffset = event.metrics.pixels.clamp(0.0, event.metrics.maxScrollExtent);
+      }
+      return false;
+    },
+    child: NgSheetList(
+      initialOffset: _categoryOffset,
+      children: [
+        if (_selection.isNotEmpty)
+          NgRow(
+            key: const ValueKey('ng-filters-clear-all'),
+            label: t.ng.b11.library.clearAll,
+            icon: 'x',
+            autofocus: _returnField == null,
+            onPressed: () => _commit(const []),
+          ),
+        for (var i = 0; i < _sorted.length; i++)
+          _categoryRow(
+            _sorted[i],
+            autofocus: _returnField == null ? _selection.isEmpty && i == 0 : _sorted[i].filter == _returnField,
+          ),
+      ],
+    ),
   );
 
   Widget _categoryRow(MediaFilter filter, {required bool autofocus}) {

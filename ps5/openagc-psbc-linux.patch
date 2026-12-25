@@ -1,0 +1,43 @@
+diff --git a/Makefile b/Makefile
+index 7ff1f26..eeae6c3 100644
+--- a/Makefile
++++ b/Makefile
+@@ -382 +381,0 @@ MESA_SRCS_C = \
+-	src/util/blake3/blake3_neon.c \
+@@ -590,0 +590,4 @@ install: all
++
++src/util/blake3/blake3_dispatch.o: CPPFLAGS += -DBLAKE3_NO_AVX512 -DBLAKE3_NO_AVX2 -DBLAKE3_NO_SSE41 -DBLAKE3_NO_SSE2
++src/util/os_misc.o: CPPFLAGS += -DHAVE_SYSCONF=1
++src/util/u_thread.o: CPPFLAGS += -D_GNU_SOURCE
+diff --git a/cmd/psbc/cli.c b/cmd/psbc/cli.c
+index a6426c5..818bf01 100644
+--- a/cmd/psbc/cli.c
++++ b/cmd/psbc/cli.c
+@@ -239,2 +238,0 @@ static CliOptions parse_options(int argc, char **argv)
+-    options.pipeline.vertex_attributes = options.attributes;
+-    options.pipeline.descriptor_bindings = options.descriptor_bindings;
+@@ -320,0 +319,2 @@ int main(int argc, char **argv)
++    options.pipeline.vertex_attributes = options.attributes;
++    options.pipeline.descriptor_bindings = options.descriptor_bindings;
+diff --git a/src/amd/vulkan/radv_shader.c b/src/amd/vulkan/radv_shader.c
+index 74587b4..83d562b 100644
+--- a/src/amd/vulkan/radv_shader.c
++++ b/src/amd/vulkan/radv_shader.c
+@@ -1748 +1748 @@ radv_precompute_registers_hw_hs(struct radv_device *device, struct radv_shader *
+-   unsigned inst_pref_size = radv_get_inst_pref_size(&device->compiler_info, shader->exec_size);
++   unsigned inst_pref_size = radv_get_inst_pref_size(device->compiler_info, shader->exec_size);
+@@ -1831 +1831 @@ radv_precompute_registers_hw_ngg(struct radv_device *device, struct radv_shader
+-      unsigned inst_pref_size = radv_get_inst_pref_size(&device->compiler_info, shader->exec_size);
++      unsigned inst_pref_size = radv_get_inst_pref_size(device->compiler_info, shader->exec_size);
+@@ -1852 +1852 @@ radv_precompute_registers_hw_ngg(struct radv_device *device, struct radv_shader
+-         unsigned inst_pref_size = radv_get_inst_pref_size(&device->compiler_info, shader->exec_size);
++         unsigned inst_pref_size = radv_get_inst_pref_size(device->compiler_info, shader->exec_size);
+@@ -2003 +2003 @@ radv_precompute_registers_hw_fs(struct radv_device *device, struct radv_shader *
+-      unsigned inst_pref_size = radv_get_inst_pref_size(&device->compiler_info, shader->exec_size);
++      unsigned inst_pref_size = radv_get_inst_pref_size(device->compiler_info, shader->exec_size);
+@@ -2026 +2026 @@ radv_precompute_registers_hw_fs(struct radv_device *device, struct radv_shader *
+-         unsigned inst_pref_size = radv_get_inst_pref_size(&device->compiler_info, shader->exec_size);
++         unsigned inst_pref_size = radv_get_inst_pref_size(device->compiler_info, shader->exec_size);
+@@ -3202 +3202 @@ radv_shader_part_create(struct radv_device *device, struct radv_shader_part_bina
+-      shader_part->inst_pref_size = radv_get_inst_pref_size(&device->compiler_info, binary->exec_size);
++      shader_part->inst_pref_size = radv_get_inst_pref_size(device->compiler_info, binary->exec_size);

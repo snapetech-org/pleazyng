@@ -1,3 +1,4 @@
+import '../../../private_network/network.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -420,7 +421,9 @@ class PlayerSystem extends PlayerBase
       try {
         var uri = File(media.uri).isAbsolute ? File(media.uri).uri : Uri.parse(media.uri);
         if ((uri.scheme == 'http' || uri.scheme == 'https') &&
-            (media.mediaBrowserAuthentication || (media.headers?.isNotEmpty ?? false))) {
+            (PrivateNetworks.forUri(uri) != null ||
+                media.mediaBrowserAuthentication ||
+                (media.headers?.isNotEmpty ?? false))) {
           final proxy = _proxy = await WebOSMediaProxy.bind();
           uri = proxy.register(
             uri,

@@ -33,7 +33,9 @@ class NativePreparationOrderTests(unittest.TestCase):
     def test_linux_release_moonlight_suppresses_only_assertion_counter_warning(self):
         cmake = (ROOT / 'native/games/moonlight/CMakeLists.txt').read_text()
         self.assertIn(
-            'if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_C_COMPILER_ID STREQUAL "Clang")',
+            'if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND\n'
+            '   CMAKE_C_COMPILER_ID STREQUAL "Clang" AND\n'
+            '   CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "23")',
             cmake,
         )
         self.assertIn(
@@ -74,6 +76,27 @@ class NativePreparationOrderTests(unittest.TestCase):
         self.assertIn('libdrm-dev', dependencies)
         self.assertIn('libwayland-dev', dependencies)
 
+    def test_thread_sanitizer_uses_hosted_runner_and_qualifies_process_local_aslr(self):
+        workflow = WORKFLOW.read_text()
+        native_job = yaml.safe_load(workflow)['jobs']['linux-native-test']
+        self.assertIn("matrix.sanitizer == 'thread'", native_job['runs-on'])
+        self.assertIn("'ubuntu-24.04'", native_job['runs-on'])
+        self.assertIn("needs.select-runners.outputs.linux_x64 == 'private'", native_job['runs-on'])
+
+        body = job(workflow, 'linux-native-test')
+        qualification = step(body, 'Qualify ThreadSanitizer with process-local ASLR')
+        self.assertGreater(body.index(qualification), body.index('Install Linux native test dependencies'))
+        self.assertLess(body.index(qualification), body.index('Build Linux native reliability tests'))
+        self.assertIn('command -v setarch', qualification)
+        self.assertIn('c++ -std=c++17', qualification)
+        self.assertIn('-fsanitize=thread', qualification)
+        self.assertIn('setarch "$arch" -R "$RUNNER_TEMP/tsan-runner-probe"', qualification)
+        self.assertNotIn('sysctl -w', qualification)
+
+        tests = step(body, 'Run Linux native reliability tests')
+        self.assertIn('setarch "$(uname -m)" -R ctest --test-dir build/linux-native-thread', tests)
+        self.assertIn('ctest --test-dir build/linux-native-address', tests)
+
     def test_desktop_native_builds_use_the_current_application_target(self):
         workflow = WORKFLOW.read_text()
         for platform in ('linux', 'windows'):
@@ -84,6 +107,26 @@ class NativePreparationOrderTests(unittest.TestCase):
                 build = step(job(workflow, f'{platform}-native-test'),
                              f'Build {platform.title()} native reliability tests')
                 self.assertRegex(build, rf'(?m)^\s+{re.escape(binary[1])} [\\`]\s*$')
+
+    def test_linux_milkrust_jobs_provide_rustup(self):
+        for workflow, lane in (('ci', 'linux-native-test'), ('ci', 'linux-packages'), ('build', 'linux-bundle')):
+            body = job((WORKFLOW.parent / f'{workflow}.yml').read_text(), lane)
+            launcher = step(body, 'Ensure Rust launcher for MilkRust')
+            self.assertIn('if ! command -v rustup', launcher)
+            self.assertIn('apt-get install -y --no-install-recommends rustup', launcher)
+            self.assertLess(body.index(launcher), body.index('Build bundled MilkRust for Linux'))
+
+    def test_android_jvm_tests_provide_rustup_for_milkrust_asset_staging(self):
+        body = job(WORKFLOW.read_text(), 'android-test')
+        launcher = step(body, 'Install pinned Rust launcher for Android runtime staging')
+        self.assertIn('rustup_version=1.29.3', launcher)
+        self.assertIn('rustup_sha256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55', launcher)
+        self.assertIn('sha256sum --check --status', launcher)
+        self.assertIn('--default-toolchain none', launcher)
+        self.assertIn('>> "$GITHUB_PATH"', launcher)
+        self.assertNotIn('sudo', launcher)
+        self.assertIn('rustup --version', launcher)
+        self.assertLess(body.index(launcher), body.index('Run Android JVM unit tests'))
 
     def test_desktop_runtime_is_ready_before_flutter_and_cmake(self):
         text = WORKFLOW.read_text()
@@ -136,18 +179,29 @@ class NativePreparationOrderTests(unittest.TestCase):
         self.assertCountEqual([row['platform'] for row in apple['strategy']['matrix']['include']],
                               ['macOS', 'tvOS'])
         self.assertEqual(apple['name'], 'Apple native reliability (${{ matrix.platform }})')
+        hosted_apple_group = (
+            "xcode-hosted-${{ github.run_id }}-"
+            "${{ needs.select-runners.outputs.macos_arm64 == 'private' && matrix.slug || 'hosted' }}"
+        )
+        self.assertEqual(apple['concurrency']['group'], hosted_apple_group)
+        self.assertEqual(apple['concurrency']['queue'], 'max')
         suite = next(s for s in apple['steps'] if s.get('uses') == './.github/actions/apple-native-reliability')
         self.assertEqual(suite['with']['platform'], '${{ matrix.platform }}')
         self.assertEqual(suite['timeout-minutes'], 110)
         ios = jobs['apple-native-ios-suite']
         self.assertCountEqual([row['platform'] for row in ios['strategy']['matrix']['include']], ['iOS'])
         self.assertEqual(ios['name'], 'Apple native reliability (${{ matrix.platform }})')
+        self.assertEqual(ios['concurrency']['group'], hosted_apple_group)
+        self.assertEqual(ios['concurrency']['queue'], 'max')
         ios_suite = next(s for s in ios['steps'] if s.get('uses') == './.github/actions/apple-native-reliability')
         self.assertEqual(ios_suite['with']['platform'], '${{ matrix.platform }}')
         self.assertIn("runner.environment == 'github-hosted'", ios_suite['with']['defer-older-iphone-smoke'])
         self.assertIn('compatibility-artifact-id', ios['outputs']['ios-compatibility-artifact-id'])
         compatibility = jobs['apple-native-ios-compatibility']
         self.assertEqual(compatibility['needs'], 'apple-native-ios-suite')
+        self.assertEqual(compatibility['concurrency']['group'],
+                         'xcode-hosted-${{ github.run_id }}-hosted')
+        self.assertEqual(compatibility['concurrency']['queue'], 'max')
         self.assertEqual(compatibility['runs-on'], 'macos-26')
         self.assertIn('needs.apple-native-ios-suite.outputs.ios-compatibility-artifact-id', compatibility['if'])
         gate = jobs['apple-native-test']
@@ -158,7 +212,9 @@ class NativePreparationOrderTests(unittest.TestCase):
         self.assertEqual(gate['steps'][0]['env']['IOS_SUITE_RESULT'], '${{ needs.apple-native-ios-suite.result }}')
         self.assertIn('test "$IOS_COMPATIBILITY_RESULT" = success', gate['steps'][0]['run'])
         self.assertIn('test "$IOS_COMPATIBILITY_RESULT" = skipped', gate['steps'][0]['run'])
-        self.assertIn('gha-{0}-apple-native-test-{1}', apple['runs-on'])
+        for slug in ('macos', 'tvos', 'ios'):
+            suite = ios if slug == 'ios' else apple
+            self.assertIn('gha-{0}-apple-native-test-' + slug, suite['runs-on'])
 
     def test_motion_dispatch_uses_only_the_hosted_iphone_suite(self):
         jobs = yaml.safe_load(WORKFLOW.read_text())['jobs']
@@ -198,7 +254,8 @@ class NativePreparationOrderTests(unittest.TestCase):
             xcrun() { [[ "$*" == "--sdk $EXPECTED_SDK --show-sdk-version" ]] && echo "$SDK_VERSION"; }
             bash() { [[ "$1" == scripts/prepare_apple_jit_scratch.sh ]]; }
         """
-        for platform, sdk, slug in [('macOS', 'macosx', 'macos'),
+        for platform, sdk, slug in [('iOS', 'iphonesimulator', 'ios'),
+                                    ('macOS', 'macosx', 'macos'),
                                     ('tvOS', 'appletvsimulator', 'tvos')]:
             for runner, xcode, actual_sdk, ok in [
                 ('self-hosted', '27.0', '27.0', platform != 'iOS'),
@@ -267,7 +324,7 @@ class NativePreparationOrderTests(unittest.TestCase):
                 self.assertLess(action_steps.index(upload), action_steps.index(cleanup))
 
     def test_flutter_shards_cover_each_test_once_with_deterministic_assignment(self):
-        from ci.flutter_test_shard import partition
+        from scripts.ci.flutter_test_shard import partition
         files = ['test/slow_test.dart', 'test/other_test.dart', 'test/new_test.dart', 'test/fast_test.dart']
         groups = partition(files, {files[0]: 100}, 3)
         self.assertEqual([files[0]], groups[0])
@@ -279,6 +336,10 @@ class NativePreparationOrderTests(unittest.TestCase):
         analysis = job(workflow, 'analyze')
         unit = job(workflow, 'test-extras') + job(workflow, 'reader-browser')
         shards = job(workflow, 'test-shards')
+        self.assertGreaterEqual(
+            yaml.safe_load(workflow)['jobs']['test-shards']['timeout-minutes'],
+            150,
+        )
         self.assertNotRegex(analysis, r'flutter test\b|scripts/run_tests\.sh\b')
         self.assertIn('dart run scripts/checks/check_analyzer.dart', step(analysis, 'Analyze code'))
         self.assertEqual(workflow.count('scripts/ci/flutter_test_shard.py'), 1)
@@ -292,6 +353,27 @@ class NativePreparationOrderTests(unittest.TestCase):
             'Run the vendored desktop preference store tests',
         ):
             self.assertTrue(step(unit, name))
+
+    def test_analysis_provisions_script_guard_dependencies(self):
+        analysis = job(WORKFLOW.read_text(), 'analyze')
+        install = step(analysis, 'Install dependencies')
+        for package in ('ruby', 'jq', 'patchelf', 'pkg-config', 'zstd', 'openssl'):
+            self.assertIn(package, install.split())
+        self.assertLess(analysis.index(install), analysis.index('Verify workflow and script guards'))
+        node = step(analysis, 'Set up Node for packaging guard tests')
+        self.assertIn('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', node)
+        self.assertIn("node-version: '22'", node)
+        self.assertLess(analysis.index(node), analysis.index('Verify workflow and script guards'))
+
+    def test_roku_private_connection_package_test_runs_in_guard_suite(self):
+        guard_suite = (ROOT / 'scripts/ci_guard_checks.sh').read_text()
+        self.assertIn('python3 -B roku/tests/test_private_connection_package.py', guard_suite)
+
+    def test_reader_installs_chromium_system_libraries(self):
+        reader = job(WORKFLOW.read_text(), 'reader-browser')
+        install = step(reader, 'Install reader browser dependencies')
+        self.assertIn('playwright install --with-deps chromium', install)
+        self.assertIn('configure_hosted_apt.py', install)
 
     def test_required_runtime_receipts_are_not_bypassed(self):
         workflow = WORKFLOW.read_text()

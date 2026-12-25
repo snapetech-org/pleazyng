@@ -4005,7 +4005,7 @@
     "localNetworkPermission": "Pleazyng подключается к вашим медиа-серверам и устройствам для воспроизведения в вашей локальной сети.",
     "locationPermission": "Pleazyng использует доступ к геопозиции, когда iOS требует его для обнаружения локальной сети и подключения к вашим медиасерверам.",
     "photoLibraryPermission": "Выберите изображения из фототеки для обложек и иллюстраций медиафайлов.",
-    "cameraPermission": "Сканирование QR-кодов для пары Companion Remote."
+    "cameraPermission": "Отсканируйте QR-код для настройки частного подключения или сопряжения с пультом Companion Remote."
   },
   "universalMedia": {
     "title": "Открытые СМИ",
@@ -6544,6 +6544,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

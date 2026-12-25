@@ -389,6 +389,12 @@ game source and enter its invitation. Forward the `/roku/` paths with
 Authorization preserved and caching disabled. To control the running Roku session from a gamepad attached
 to a second device, open the gateway in a browser and choose **Control a Roku
 game** with the same gateway key. The gateway accepts only one companion.
+The browser keeps the invitation key in the URL fragment and sends a fresh,
+short-lived one-use HMAC proof in the WebSocket upgrade protocol header. The
+gateway verifies that proof before reserving a connection slot; it does not
+send the raw key in the WebSocket URL or message body. Redact
+`Sec-WebSocket-Protocol` from any reverse-proxy access logs that capture request
+headers.
 Deployment with an older Steam worker falls back to the codecs it advertises.
 
 The loopback tests exercise H.264 and HEVC WebRTC transport, the FFmpeg

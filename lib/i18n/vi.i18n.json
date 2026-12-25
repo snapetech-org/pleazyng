@@ -3940,7 +3940,7 @@
     "localNetworkPermission": "Pleazyng kết nối với máy chủ truyền thông và thiết bị phát lại trên mạng địa phương của bạn.",
     "locationPermission": "Pleazyng sử dụng quyền truy cập vị trí khi iOS yêu cầu nó để phát hiện mạng lưới địa phương của bạn và kết nối với máy chủ truyền thông của bạn.",
     "photoLibraryPermission": "Chọn hình ảnh từ thư viện ảnh của bạn để sử dụng như một công việc nghệ thuật phương tiện truyền thông.",
-    "cameraPermission": "Scan mã QR để kết hợp một Companion Remote."
+    "cameraPermission": "Quét mã QR để thiết lập kết nối riêng tư hoặc ghép đôi Companion Remote."
   },
   "universalMedia": {
     "title": "phương tiện truyền thông mở",
@@ -6430,6 +6430,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

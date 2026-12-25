@@ -1997,6 +1997,12 @@ class PlexClient
       queryParameters['identifier'] = 'home.continue,home.ondeck';
     }
 
+    // The provider's dedicated Continue Watching hub lists in-progress items only; the next episode of a show whose
+    // last episode was finished lives in On Deck. Fetch that hub alongside it (best-effort) so next episodes stay in
+    // Continue Watching, as they did with the legacy home.continue,home.ondeck query.
+    final onDeckFuture = continueWatchingHubKey == null
+        ? null
+        : _getOnDeckHubs(count: count, requireComplete: requireComplete);
     final response = await retryTransientMediaServerCall(
       operation: 'Plex continue watching hubs',
       deadline: MediaServerTimeouts.homeHubDeadline,
@@ -2011,7 +2017,8 @@ class PlexClient
     final sid = serverId;
     final sname = serverName;
     final data = response.data as Map<String, dynamic>;
-    final hubs = await tryIsolateRun(() => _processHubResponse(data, sid, sname, requireComplete: requireComplete));
+    var hubs = await tryIsolateRun(() => _processHubResponse(data, sid, sname, requireComplete: requireComplete));
+    if (onDeckFuture != null) hubs = [...hubs, ...await onDeckFuture];
     // Deduplicate across home.continue and home.ondeck hubs.
     // Like plex-web, episodes from the same show (same grandparentRatingKey)
     // are deduplicated, preferring the in-progress item (has viewOffset).
@@ -2032,6 +2039,25 @@ class PlexClient
       result.add(item);
     }
     return _backfillMissingLogos(result);
+  }
+
+  Future<List<PlexHubDto>> _getOnDeckHubs({int? count, bool requireComplete = false}) async {
+    try {
+      final response = await _getWithFailover(
+        '/hubs',
+        queryParameters: {'identifier': 'home.ondeck', 'count': ?count, 'includeGuids': 1},
+        timeout: const Duration(seconds: 8),
+        allowEndpointFailover: false,
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) return const [];
+      final sid = serverId;
+      final sname = serverName;
+      return await tryIsolateRun(() => _processHubResponse(data, sid, sname, requireComplete: requireComplete));
+    } catch (e) {
+      appLogger.w('Plex On Deck hub fetch failed; Continue Watching shows in-progress items only', error: e);
+      return const [];
+    }
   }
 
   /// Some PMS versions (before the ~1.43 hub refresh) omit the show's

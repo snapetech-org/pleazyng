@@ -53,6 +53,7 @@ RECOVERY_FILES = frozenset({
     ".github/workflows/build.yml", ".github/workflows/ci.yml", "CHANGELOG.md",
     "docs/maintainers/full-release-build.md", "docs/maintainers/apple-jit-runner.md",
     "docs/maintainers/release-channels.md", "docs/maintainers/tizen-tv.md",
+    "docs/maintainers/package-size-reduction.md",
     "scripts/launch_apple_jit_runner.sh",
     "scripts/prepare_apple_jit_scratch.sh",
     "scripts/cache_macos_flutter_sdk.py",
@@ -63,6 +64,7 @@ RECOVERY_FILES = frozenset({
     "scripts/checks/check_build_workflow.py",
     "scripts/checks/test_recover_release_platforms.py",
     "scripts/checks/test_release_ci_gate.py",
+    "scripts/packaging/release_size_policy.json", "scripts/packaging/test_release_sizes.py",
     "scripts/checks/test_release_signing_options.py",
     "AGENTS.md",
     "scripts/checks/test_tv_mpv_build.py",
@@ -83,12 +85,13 @@ RECOVERY_FILES = frozenset({
     "scripts/checks/test_macos_validation_request.py", "scripts/checks/test_macos_packaging_recovery.py",
 })
 REBUILT_JOBS = frozenset({"build-android", "Build WebOS TV package (ARMv7)"})
+TIZEN_PACKAGE_JOB = "Build Samsung Tizen TV package (ARM) / package"
+TVOS_PACKAGE_JOB = "Build tvOS developer package (arm64)"
 RECOVERABLE_CAPTURE_FAILURES = frozenset({
     "Android release (developer)", "Android release (play)",
     "Android release (automotive)", "Android release (firetv)",
-    "Build WebOS TV package (ARMv7)",
+    "Build WebOS TV package (ARMv7)", TVOS_PACKAGE_JOB, TIZEN_PACKAGE_JOB,
 })
-TIZEN_PACKAGE_JOB = "Build Samsung Tizen TV package (ARM) / package"
 REQUIRED_JOBS = (
     "Validate release request",
     "Build tvOS developer package (arm64)", "build-ios", "build-macos",
@@ -328,7 +331,7 @@ def unexecuted_assembly(job):
 
 def embedded_source_ci(repository, source_sha, source_run, *, supplemental_apple=None,
                        recover_completed_capture=False, recover_failed_capture=False,
-                       rebuild_apple_jobs=()):
+                       rebuild_apple_jobs=(), recoverable_failed_platform_jobs=()):
     """Verify qualification inside the original build, even if a platform failed."""
     from verify_embedded_release_ci import PREFIX, verify_jobs
     if repository != REPOSITORY or not str(source_run).isdigit():
@@ -400,8 +403,12 @@ def embedded_source_ci(repository, source_sha, source_run, *, supplemental_apple
         failures = {job.get("name") for job in jobs
                     if job.get("status") == "completed"
                     and job.get("conclusion") in {"failure", "cancelled", "timed_out"}}
-        if not failures or not failures <= RECOVERABLE_CAPTURE_FAILURES:
-            raise RecoveryError("Failed-capture recovery permits only Android and webOS jobs that will be rebuilt")
+        explicit_rebuilds = set(recoverable_failed_platform_jobs)
+        if not explicit_rebuilds <= {TVOS_PACKAGE_JOB, TIZEN_PACKAGE_JOB}:
+            raise RecoveryError("Failed-capture recovery has an unsupported explicit platform rebuild")
+        unapproved = failures - (RECOVERABLE_CAPTURE_FAILURES - {TVOS_PACKAGE_JOB, TIZEN_PACKAGE_JOB}) - explicit_rebuilds
+        if not failures or unapproved:
+            raise RecoveryError("Failed-capture recovery permits Android/webOS failures and explicitly rebuilt tvOS/Tizen jobs")
         options["require_candidate_guards"] = True
     proof = verify_jobs(run, jobs, source_sha, int(source_run), attempt,
                         manifest["release"]["releaseGate"]["requiredJobs"], **options)
@@ -432,7 +439,8 @@ def github_token():
     return token
 
 
-def supplemental_ci_proof(repository, source_sha, version, source_run, qualification_run, *, freeze):
+def supplemental_ci_proof(repository, source_sha, version, source_run, qualification_run, *, freeze,
+                          rebuild_tvos=False, rebuild_tizen=False):
     from verify_embedded_release_ci import resolve_ref, verify_candidate, verify_supplemental_apple_ci
 
     token = github_token()
@@ -445,7 +453,14 @@ def supplemental_ci_proof(repository, source_sha, version, source_run, qualifica
     if int(source_run) == qualification_run:
         captured = api(f"repos/{repository}/actions/runs/{source_run}")
         if captured.get("status") == "completed" and captured.get("conclusion") == "failure":
-            return embedded_source_ci(repository, source_sha, source_run, recover_failed_capture=True)
+            rebuilds = set()
+            if rebuild_tvos:
+                rebuilds.add(TVOS_PACKAGE_JOB)
+            if rebuild_tizen:
+                rebuilds.add(TIZEN_PACKAGE_JOB)
+            return embedded_source_ci(repository, source_sha, source_run,
+                                      recover_failed_capture=True,
+                                      recoverable_failed_platform_jobs=rebuilds)
         return embedded_source_ci(repository, source_sha, source_run, recover_completed_capture=True)
     supplemental = verify_supplemental_apple_ci(repository, source_sha, int(source_run), qualification_run, token)
     return embedded_source_ci(repository, source_sha, source_run, supplemental_apple=supplemental)
@@ -1117,10 +1132,12 @@ def original_tvos_execution_attempt(repository, run_id, job):
 
 def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow_pending=False, rebuild_linux=False, rebuild_windows=False, rebuild_macos=False, rebuild_tvos=False, rebuild_ios=False, rebuild_tizen=False, repaired_run=None, require_homebrew_cask=False, packaging_source_sha=None, workflow_source_sha=None, include_apple_store_build=False, tvos_run=None, ios_run=None, ios_developer_run=None, built_tvos_run=None, append_apple_only=False, qualification_run=None, qualification_assembly_run=None, current_main_sha=None, freeze=False):
     if qualification_run is not None and any((
-            rebuild_linux, rebuild_windows, rebuild_macos, rebuild_ios, rebuild_tizen, repaired_run,
+            rebuild_linux, rebuild_windows, rebuild_macos, rebuild_ios, repaired_run,
             require_homebrew_cask, packaging_source_sha, workflow_source_sha, include_apple_store_build,
             tvos_run, ios_run, ios_developer_run, built_tvos_run, append_apple_only)):
         raise RecoveryError("Supplemental qualification requires assembly of the original unsigned release assets except the guarded tvOS acquisition rebuild")
+    if rebuild_tizen and qualification_run is not None and str(qualification_run) != str(run_id):
+        raise RecoveryError("Tizen rebuild during supplemental qualification must use the failed exact-source capture")
     if qualification_assembly_run is not None and (
             qualification_run is None or rebuild_tvos or rebuild_linux or rebuild_windows or rebuild_macos or rebuild_ios
             or rebuild_tizen or repaired_run or require_homebrew_cask or packaging_source_sha
@@ -1203,14 +1220,14 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
         raise RecoveryError("Source must be a trusted-main release run for this version, completed before reuse.")
     qualification = None
     qualified_apple_jobs = set()
-    if qualification_run is not None and str(qualification_run) == str(run_id) and (
-            rebuild_tvos or qualification_assembly_run is not None):
-        raise RecoveryError("Completed captured release recovery reuses every original platform package")
+    if qualification_run is not None and str(qualification_run) == str(run_id) and qualification_assembly_run is not None:
+        raise RecoveryError("Completed captured release recovery cannot substitute a prior assembly")
     if qualification_run is not None:
         if source_sha != head_sha:
             raise RecoveryError("Supplemental qualification cannot assemble a different product revision")
         qualification = supplemental_ci_proof(repository, source_sha, version, run_id, qualification_run,
-                                              freeze=freeze)
+                                              freeze=freeze, rebuild_tvos=rebuild_tvos,
+                                              rebuild_tizen=rebuild_tizen)
         qualified_apple_jobs = {"Release CI / Apple native reliability"}
         qualified_apple_jobs.update(f"Release CI / Apple native reliability ({os})" for os in ("iOS", "macOS", "tvOS"))
     frozen_repair_requested = bool(packaging_source_sha or workflow_source_sha)
@@ -1265,6 +1282,14 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
         raise RecoveryError("Do not rebuild Linux/Mac while explicitly reusing their repaired outputs")
     repaired = verify_repaired_run(repaired_run, head_sha, version, repository, allow_pending=allow_pending, require_homebrew_cask=require_homebrew_cask) if repaired_run else None
     jobs = collection(f"repos/{repository}/actions/runs/{run_id}/jobs", "jobs")
+    if qualification_run is not None and str(qualification_run) == str(run_id):
+        for should_rebuild, name in ((rebuild_tvos, TVOS_PACKAGE_JOB),
+                                     (rebuild_tizen, TIZEN_PACKAGE_JOB)):
+            if not should_rebuild:
+                continue
+            matches = [job for job in jobs if job.get("name") == name]
+            if len(matches) != 1 or matches[0].get("status") != "completed" or matches[0].get("conclusion") != "failure":
+                raise RecoveryError(f"Failed-capture recovery can rebuild only the failed exact-source platform job: {name}")
     windows_repackaging = None
     package_jobs = [job for job in jobs if job.get("name") == "package-windows"]
     if not rebuild_windows and qualification_run is not None and len(package_jobs) == 1 and package_jobs[0].get("conclusion") == "skipped":
@@ -1292,19 +1317,29 @@ def verify_source_run(run_id, head_sha, version, repository=REPOSITORY, *, allow
         if len(tvos_jobs) != 1:
             raise RecoveryError("Supplemental tvOS rebuild requires exactly one original tvOS package job")
         tvos_job = tvos_jobs[0]
-        labels = tvos_job.get("labels")
-        if (source.get("status") != "completed"
-                or tvos_job.get("status") != "completed"
-                or tvos_job.get("conclusion") != "cancelled"
-                or not isinstance(labels, list) or "macos-26" not in labels
-                or tvos_job.get("runner_id") not in (None, 0)
-                or tvos_job.get("runner_name") not in (None, "")
-                or not isinstance(tvos_job.get("steps"), list) or tvos_job["steps"]
-                or tvos_job.get("run_id") != int(run_id)
-                or tvos_job.get("run_attempt") != source.get("run_attempt")
-                or tvos_job.get("head_sha") != source_sha):
-            raise RecoveryError(
-                "Supplemental tvOS reuse only accepts the original exact-source package cancelled before macos-26 runner acquisition")
+        failed_capture_rebuild = (rebuild_tvos and str(qualification_run) == str(run_id)
+                                  and source.get("status") == "completed"
+                                  and source.get("conclusion") == "failure")
+        if failed_capture_rebuild:
+            if (tvos_job.get("status") != "completed" or tvos_job.get("conclusion") != "failure"
+                    or tvos_job.get("run_id") != int(run_id)
+                    or tvos_job.get("run_attempt") != source.get("run_attempt")
+                    or tvos_job.get("head_sha") != source_sha):
+                raise RecoveryError("Failed-capture tvOS rebuild requires the failed exact-source package job")
+        else:
+            labels = tvos_job.get("labels")
+            if (source.get("status") != "completed"
+                    or tvos_job.get("status") != "completed"
+                    or tvos_job.get("conclusion") != "cancelled"
+                    or not isinstance(labels, list) or "macos-26" not in labels
+                    or tvos_job.get("runner_id") not in (None, 0)
+                    or tvos_job.get("runner_name") not in (None, "")
+                    or not isinstance(tvos_job.get("steps"), list) or tvos_job["steps"]
+                    or tvos_job.get("run_id") != int(run_id)
+                    or tvos_job.get("run_attempt") != source.get("run_attempt")
+                    or tvos_job.get("head_sha") != source_sha):
+                raise RecoveryError(
+                    "Supplemental tvOS reuse only accepts the original exact-source package cancelled before macos-26 runner acquisition")
     for name in required_jobs:
         matches = [job for job in jobs if job.get("name") == name]
         if len(matches) == 1 and pending and matches[0].get("status") in {"queued", "in_progress", "waiting", "pending", "requested"} and not matches[0].get("conclusion"):
@@ -1716,6 +1751,8 @@ def compose_proof(proof, android_run=None, include_webos_build=True, webos_run=N
             expected_rebuilt.add('Build WebOS TV package (ARMv7)')
         if proof.get('rebuild_tvos'):
             expected_rebuilt.add('Build tvOS developer package (arm64)')
+        if proof.get('rebuild_tizen'):
+            expected_rebuilt.add(TIZEN_PACKAGE_JOB)
         if rebuilt != expected_rebuilt:
             raise RecoveryError('Supplemental qualification contains an unexpected package rebuild')
         return {**proof, **aliases, 'rebuild_android': android_rebuild,
@@ -2368,7 +2405,13 @@ def verify_windows_repackaging_assembly(proof, assembly_run_id, repository=REPOS
         raise RecoveryError('Windows repackaging requires the exact qualified assembly run')
     assembly = api(f'repos/{repository}/actions/runs/{assembly_run_id}')
     source_run_id = proof['source_run_id']
-    suffix = ':rebuild-tvos' if proof.get('rebuild_tvos') else ''
+    suffix = ':tizen-rebuild' if proof.get('rebuild_tizen') else ''
+    if proof.get('rebuild_android'):
+        suffix += ':rebuild-android-bundle'
+    if 'Build WebOS TV package (ARMv7)' in proof.get('rebuilt_jobs', []):
+        suffix += ':rebuild-webos'
+    if proof.get('rebuild_tvos'):
+        suffix += ':rebuild-tvos'
     title = (f'action:release:pool:public:tag:v{proof["version"]}:assembly:source:'
              f'{source_run_id}:qualification:{proof["qualification_run_id"]}{suffix}')
     if assembly.get('display_title') not in {title, 'apple-signing-unavailable:' + title}:
@@ -2934,8 +2977,8 @@ def main():
     if args.rebuild_tizen and (args.macos_run or args.repaired_run or args.rebuild_linux or args.rebuild_windows
                                or (not apple_packaging_repair and
                                    (args.packaging_source_sha or args.rebuild_macos
-                                    or args.rebuild_tvos or args.rebuild_ios))):
-        parser.error('Tizen recovery may accompany only a verified Apple Store packaging repair')
+                                    or args.rebuild_ios))):
+        parser.error('Tizen recovery requires ordinary platform recovery or verified Apple Store packaging repair')
     if args.rebuild_android and (args.qualification_run is None or args.android_run is not None):
         parser.error('--rebuild-android requires supplemental qualification and no reused Android run')
     if args.tvos_run and (not args.packaging_source_sha or args.repaired_run or args.macos_run or args.rebuild_tvos or args.rebuild_windows):

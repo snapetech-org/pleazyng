@@ -1,7 +1,7 @@
 name: plezy
 description: "Media player for Plex, Jellyfin, Emby and local files with a built-in ebook reader"
 publish_to: "none"
-version: 3.0.61+222
+version: 3.0.64+225
 
 environment:
   # Dart floor stays 3.12: freezed 3.x emits `final` constructor parameters,
@@ -44,6 +44,7 @@ dependencies:
   flex_color_picker: ^3.8.0
   record: 7.1.2
   qr_flutter: ^4.1.0
+  camera: ^0.12.2
   slang: ^4.14.0
   slang_flutter: ^4.14.0
   duration: ^4.0.3
@@ -118,6 +119,9 @@ dependencies:
     path: packages/universal_gamepad
   drift: ^2.31.0
   crypto: ^3.0.7
+  ffi: ^2.2.0
+  hooks: any
+  code_assets: any
   pointycastle: ^4.0.0
   dartssh2: ^4.1.0
   cryptography: ^2.9.0
@@ -225,8 +229,6 @@ dev_dependencies:
   freezed: ^3.2.5
   analyzer: 10.2.0
 
-  code_assets: any
-  hooks: any
 dependency_overrides:
   permission_handler_windows:
     path: packages/permission_handler_windows

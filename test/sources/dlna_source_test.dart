@@ -1,11 +1,54 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:plezy/sources/dlna_discovery.dart';
 import 'package:plezy/sources/adapters/dlna_source.dart';
 import 'package:plezy/sources/source_models.dart';
 import 'package:plezy/sources/source_transport.dart';
 
 void main() {
+  test('SSDP description connects only to the verified responder and preserves hostname', () async {
+    final responder = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final alternateAddress = InternetAddress('127.0.0.2');
+    final alternate = await HttpServer.bind(alternateAddress, responder.port);
+    var responderRequests = 0;
+    var alternateRequests = 0;
+    String? hostHeader;
+    final responderSubscription = responder.listen((request) async {
+      responderRequests++;
+      hostHeader = request.headers.value(HttpHeaders.hostHeader);
+      request.response.write('''
+<root><friendlyName>Pinned NAS</friendlyName><serviceList><service>
+  <serviceType>urn:schemas-upnp-org:service:ContentDirectory:1</serviceType>
+</service></serviceList></root>''');
+      await request.response.close();
+    });
+    final alternateSubscription = alternate.listen((request) async {
+      alternateRequests++;
+      request.response.write('<root/>');
+      await request.response.close();
+    });
+    addTearDown(() async {
+      await responderSubscription.cancel();
+      await alternateSubscription.cancel();
+      await responder.close(force: true);
+      await alternate.close(force: true);
+    });
+
+    final discovery = DlnaDiscovery(lookup: (_) async => [alternateAddress, responder.address]);
+    final device = await discovery.describeLocation(
+      Uri.parse('http://nas.example:${responder.port}/description.xml'),
+      responder.address.address,
+    );
+
+    expect(device?.name, 'Pinned NAS');
+    expect(responderRequests, 1);
+    expect(alternateRequests, 0);
+    expect(hostHeader, 'nas.example:${responder.port}');
+  });
+
   test('DLNA resolves same-host ContentDirectory metadata and paginates safely', () async {
     final requests = <http.Request>[];
     const didl = '''

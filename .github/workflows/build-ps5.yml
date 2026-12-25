@@ -1,0 +1,118 @@
+# ng-runner-policy: available-capacity-v1
+name: Build Pleazyng for PS5
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      release_tag:
+        type: string
+      recovery_source:
+        type: string
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ps5/**'
+      - 'assets/motion_models/desktop/*.onnx'
+      - 'assets/motion_models/manifest.json'
+      - 'assets/licenses/ANVIL_MIT_LICENSE.txt'
+      - 'lib/navigation/navigation_tabs.dart'
+      - 'lib/ng/tv/theme/ng_obsidian.dart'
+      - 'lib/ng/tv/theme/ng_tokens.dart'
+      - 'lib/ng/tv/shell/ng_rail_entries.dart'
+      - 'lib/ng/tv/library/ng_library_view.dart'
+      - '.github/workflows/build-ps5.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'snapetech-org/pleazyng' && (github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && inputs.source != '' && github.ref_name == inputs.release_tag))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PRODUCT_SHA: ${{ inputs.source || github.sha }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.PRODUCT_SHA }}
+          persist-credentials: false
+          sparse-checkout: |
+            ps5
+            assets/branding
+            assets/licenses
+            assets/motion_models
+            lib/navigation
+            lib/ng/tv/theme
+            lib/ng/tv/shell
+            lib/ng/tv/library
+            server/cmd/steam-player
+            scripts
+      - name: Check for append-only recovery
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          PACKAGING_SOURCE_SHA: ${{ inputs.recovery_source }}
+        run: python3 scripts/release_assembly_mode.py
+      - name: Validate launcher, navigation and packaging
+        if: steps.mode.outputs.append_only != 'true'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT_SHA"
+          if [[ -z "$VERSION" ]]; then
+            version=$(python3 scripts/pubspec_version.py pubspec.yaml)
+            echo "VERSION=${version%%+*}" >> "$GITHUB_ENV"
+          fi
+          if ! pkg-config --exists libarchive libwebp libxml-2.0 zlib libavformat libavcodec libswscale libswresample libavutil || ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
+            sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y --no-install-recommends libarchive-dev libwebp-dev libxml2-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev ffmpeg
+          fi
+          bash ps5/test.sh
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        if: steps.mode.outputs.append_only != 'true'
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Verify Steam and Moonlight video, audio and controller support
+        if: steps.mode.outputs.append_only != 'true'
+        working-directory: server
+        run: |
+          set -euo pipefail
+          ffmpeg -version
+          go test -v -count=1 -run '^Test(Roku|ConsoleAnalogPad)' ./cmd/steam-player
+      - name: Prepare the hosted toolchain
+        if: steps.mode.outputs.append_only != 'true'
+        run: |
+          set -euo pipefail
+          docker info > /dev/null
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y --no-install-recommends \
+            imagemagick glslang-tools spirv-tools python3-mako python3-yaml
+          /usr/bin/python3 -c 'import mako, yaml'
+      - name: Build native PS5 and PS5 Pro app, image and corresponding source
+        if: steps.mode.outputs.append_only != 'true'
+        run: bash ps5/build.sh "$VERSION" "$RUNNER_TEMP/pleazyng-ps5"
+      - name: Verify staged release
+        if: steps.mode.outputs.append_only != 'true'
+        run: |
+          set -euo pipefail
+          python3 ps5/release.py verify "$RUNNER_TEMP/pleazyng-ps5" "$VERSION" "$PRODUCT_SHA"
+          python3 scripts/packaging/release_sizes.py "$RUNNER_TEMP"/pleazyng-ps5/* --enforce --output "$RUNNER_TEMP/ps5-size.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.mode.outputs.append_only != 'true'
+        with:
+          name: ps5-native
+          path: ${{ runner.temp }}/pleazyng-ps5/
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14

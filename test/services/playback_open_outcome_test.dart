@@ -74,7 +74,7 @@ void main() {
   setUp(() => player = _StreamPlayer());
   tearDown(() => player.close());
 
-  test('slow server transcodes get longer to produce the first HLS segment', () {
+  test('server transcodes get longer to produce their first HLS segment', () {
     expect(playbackOpenDeadlineFor(isTranscoding: false), const Duration(seconds: 30));
     expect(playbackOpenDeadlineFor(isTranscoding: true), const Duration(seconds: 90));
   });
@@ -391,7 +391,7 @@ void main() {
     });
   });
 
-  test('a resolved server transcode can extend the deadline before MPV starts its file', () {
+  test('a resolved server transcode can extend the deadline before the load starts', () {
     fakeAsync((async) {
       var deadlines = 0;
       final outcome = PlaybackOpenOutcome.armForTesting(
@@ -403,15 +403,30 @@ void main() {
 
       player.started.add(null);
       async.flushMicrotasks();
-      async.elapse(const Duration(seconds: 60));
-      expect(outcome.isAborted, isFalse);
-      expect(deadlines, 0);
-
-      async.elapse(const Duration(seconds: 29));
+      async.elapse(const Duration(seconds: 89));
       expect(outcome.isAborted, isFalse);
       async.elapse(const Duration(seconds: 1));
       expect(outcome.isAborted, isTrue);
       expect(deadlines, 1);
+    });
+  });
+
+  test('clearing a deadline cancels an active no-progress timer', () {
+    fakeAsync((async) {
+      var deadlines = 0;
+      final outcome = PlaybackOpenOutcome.armForTesting(
+        player,
+        deadline: const Duration(seconds: 30),
+        onDeadline: () => deadlines++,
+      );
+      player.started.add(null);
+      async.flushMicrotasks();
+      outcome.setDeadline(null);
+
+      async.elapse(const Duration(minutes: 2));
+
+      expect(outcome.isAborted, isFalse);
+      expect(deadlines, 0);
     });
   });
 

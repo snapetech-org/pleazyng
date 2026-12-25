@@ -37,7 +37,7 @@ from pathlib import Path
 import launch_queued_apple_jit_jobs as apple_queue
 import recover_hosted_capacity as hosted_capacity
 from release_job_inventory import inventory as release_inventory
-from verify_tvos_runner_acquisition import RunnerAcquisitionError, verify_unacquired_hosted_tvos_run
+from verify_tvos_runner_acquisition import RunnerAcquisitionError, verify_unacquired_hosted_apple_run
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,6 +132,7 @@ RELEASE_TAG_REUSE_ALLOWLIST = frozenset({
     "docs/maintainers/dv-platform-buildout.md",
     "docs/maintainers/full-release-build.md",
     "docs/maintainers/release-channels.md",
+    "docs/maintainers/package-size-reduction.md",
     "docs/maintainers/tizen-tv.md",
     "docs/maintainers/store-listing-copy.md",
     "docs/plezyng/subtitles/PLAN.md",
@@ -154,6 +155,7 @@ RELEASE_TAG_REUSE_ALLOWLIST = frozenset({
     "scripts/checks/check_build_workflow.py",
     "scripts/checks/test_recover_release_platforms.py",
     "scripts/checks/test_release_ci_gate.py",
+    "scripts/packaging/release_size_policy.json", "scripts/packaging/test_release_sizes.py",
     "scripts/checks/test_apple_jit_process_tree.py",
     "scripts/checks/test_apple_packaging_repair_controller.py",
     "scripts/copy_apple_jit_sources.py",
@@ -253,8 +255,20 @@ def failed_release_preflight_without_build(run: dict) -> bool:
     if len(failures) != 1 or failures[0].get("name") != "Validate release request" \
             or failures[0].get("conclusion") != "failure":
         return False
+    failed_steps = [
+        step for step in failures[0].get("steps", [])
+        if isinstance(step, dict) and step.get("conclusion") == "failure"
+    ]
+    if (len(failed_steps) != 1
+            or failed_steps[0].get("name") != "Validate immutable release tag against trusted main"):
+        return False
+    allowed_successes = {"Select available compatible runners"}
+    successes = [job for job in jobs if job is not failures[0] and job.get("conclusion") == "success"]
+    if (len(successes) > len(allowed_successes)
+            or any(job.get("name") not in allowed_successes for job in successes)):
+        return False
     return all(
-        job is failures[0] or job.get("conclusion") == "skipped"
+        job is failures[0] or job in successes or job.get("conclusion") == "skipped"
         for job in jobs
     )
 
@@ -295,6 +309,44 @@ def matching_run(
     ]
     matches.sort(key=lambda run: run.get("createdAt", ""), reverse=True)
     return matches[0] if matches else None
+
+
+def matching_candidate_build(
+    repo: str,
+    workflow: str,
+    sha: str,
+    *,
+    ref: str | None = None,
+    expected_title: str | tuple[str, ...] | None = None,
+) -> dict | None:
+    """Find the newest real candidate run, skipping validation-only rejects.
+
+    A malformed workflow dispatch can share the normal candidate title while
+    failing before any build job starts. It must not hide an older active
+    candidate or cause the controller to dispatch a duplicate build.
+    """
+    runs = workflow_runs(repo, workflow, ref=ref)
+    if isinstance(expected_title, tuple):
+        titles = set(expected_title)
+    else:
+        titles = {expected_title} if expected_title is not None else None
+    matches = [
+        run for run in runs
+        if run.get("headSha") == sha
+        and run.get("event") == "workflow_dispatch"
+        and (titles is None or run.get("displayTitle") in titles)
+    ]
+    matches.sort(key=lambda run: run.get("createdAt", ""), reverse=True)
+    for run in matches:
+        if failed_release_preflight_without_build(run):
+            print(
+                f"Ignoring candidate run {run['databaseId']}: release-request validation failed "
+                "and every build job was skipped; no platform outputs were produced.",
+                flush=True,
+            )
+            continue
+        return run
+    return None
 
 
 def packaging_repair_was_validation_only(run: dict) -> bool:
@@ -398,11 +450,11 @@ def parse_repaired_run_reference(value):
     match = re.fullmatch(r"assembly-tvos:([1-9][0-9]*)", value)
     if match:
         return f"assembly-tvos:{int(match.group(1))}"
-    if re.fullmatch(r"ios-developer:[1-9][0-9]*|qualification:[1-9][0-9]*(?::assembly:[1-9][0-9]*)?", value):
+    if re.fullmatch(r"ios-developer:[1-9][0-9]*|qualification:[1-9][0-9]*(?::tizen-rebuild|:assembly:[1-9][0-9]*)?", value):
         return value
     raise ReleaseError(
         "Use a positive run ID, assembly-tvos:<ID>, ios-developer:<ID>, "
-        "qualification:<ID>, or qualification:<ID>:assembly:<ID>."
+        "qualification:<ID>, qualification:<ID>:tizen-rebuild, or qualification:<ID>:assembly:<ID>."
     )
 
 
@@ -872,9 +924,16 @@ def dispatch(repo: str, workflow: str, ref: str, fields: dict[str, str], purpose
                              or fields.get("macos_runner_pool") == "private"
                              or apple_route in {"private", "private-ios", "split"}
                              or (repo == PLEZY_REPO and captured_release_uses_private_ci(
-                                 fields.get("candidate_ref"),
+                                 fields.get("candidate_ref"), apple_route,
                                  signing_unavailable=fields.get("private_apple_signing_unavailable") == "true",
                              )))
+            # The shared broker owns all unsigned release jobs, even with an
+            # explicit Mac selection. A second launcher races the same labels.
+            if (repo == PLEZY_REPO and workflow == RELEASE_WORKFLOW
+                    and fields.get("action") == "release" and fields.get("execution_profile") == "hybrid"
+                    and fields.get("include_apple_store_build") == "false"
+                    and fields.get("prepare_homebrew_cask") == "false"):
+                private_apple = False
             return wait_for_run(repo, run, purpose, private_apple=private_apple,
                                 allow_failure=allow_failure)
         time.sleep(5)
@@ -896,9 +955,18 @@ def select_apple_runner_pool(requested: str) -> str:
     return requested
 
 
-def captured_release_uses_private_ci(candidate_ref: str | None, *, signing_unavailable: bool) -> bool:
-    """Watch captured main releases for the capacity-selected Rosetta job too."""
-    return bool(candidate_ref) and not signing_unavailable
+def captured_release_uses_private_ci(
+    candidate_ref: str | None, apple_route: str | None, *, signing_unavailable: bool,
+) -> bool:
+    """Only explicitly private Apple CI needs the local JIT launcher.
+
+    The shared broker owns automatic Rosetta jobs. Starting a second launcher
+    races its scoped assignment and requires unnecessary org runner access.
+    """
+    if not candidate_ref or signing_unavailable or apple_route == "hosted":
+        return False
+    return (apple_route != "auto"
+            or configured_repo_variables().get("APPLE_NATIVE_CI_RUNNER_POOL") == "private")
 
 
 def private_apple_host_reachable() -> bool:
@@ -1591,7 +1659,7 @@ def ensure_candidate_build(
             fields["rebuild_tvos"] = "true"
         return fields
 
-    source = matching_run(
+    source = matching_candidate_build(
         PLEZY_REPO, RELEASE_WORKFLOW, commit_sha, ref="main",
         expected_title=(
             candidate_build_title(
@@ -1613,12 +1681,12 @@ def ensure_candidate_build(
         if not allow_private_apple_retry:
             raise ReleaseError(
                 f"Candidate run {source['databaseId']} concluded {source.get('conclusion')}; "
-                "hosted failures never reroute to private JIT automatically. Repair the failed lane "
-                "explicitly before dispatching a separate recovery."
+                "the failed run cannot change runner selection. Refresh capacity and dispatch a "
+                "separate recovery from the selected runner class."
             )
         else:
             try:
-                verify_unacquired_hosted_tvos_run(
+                verify_unacquired_hosted_apple_run(
                     source["databaseId"], commit_sha, version, action="build"
                 )
             except RunnerAcquisitionError as error:
@@ -1629,7 +1697,7 @@ def ensure_candidate_build(
                 ) from error
             retry_of = source["databaseId"]
             print(
-                f"GitHub canceled tvOS before assigning a runner in candidate run {retry_of}; "
+                f"GitHub canceled an Apple job before assigning a runner in candidate run {retry_of}; "
                 "retrying the exact source with the private Apple JIT route.", flush=True
             )
 
@@ -1657,8 +1725,8 @@ def ensure_candidate_build(
             if not allow_private_apple_retry:
                 raise ReleaseError(
                     f"Release-mode candidate run {existing['databaseId']} concluded "
-                    f"{existing.get('conclusion')}; hosted failures never reroute to private JIT "
-                    "automatically. Repair the failed lane explicitly before dispatching a separate recovery."
+                    f"{existing.get('conclusion')}; the failed run cannot change runner selection. "
+                    "Refresh capacity and dispatch a separate recovery from the selected runner class."
                 )
             if retry_of is not None or source is None or existing.get("databaseId") != source.get("databaseId"):
                 raise ReleaseError(
@@ -1666,7 +1734,7 @@ def ensure_candidate_build(
                     f"{existing.get('conclusion')}; refusing to tag an unvalidated commit."
                 )
             try:
-                verify_unacquired_hosted_tvos_run(
+                verify_unacquired_hosted_apple_run(
                     source["databaseId"], commit_sha, version, action="build"
                 )
             except RunnerAcquisitionError as error:
@@ -1677,7 +1745,7 @@ def ensure_candidate_build(
                 ) from error
             retry_of = source["databaseId"]
             print(
-                f"GitHub canceled tvOS before assigning a runner in candidate run {retry_of}; "
+                f"GitHub canceled an Apple job before assigning a runner in candidate run {retry_of}; "
                 "retrying the exact source with the private Apple JIT route.", flush=True
             )
             tvos_runner_pool = "private"
@@ -1723,23 +1791,23 @@ def ensure_candidate_build(
         )
     if retry_of is not None:
         raise ReleaseError(
-            f"Private tvOS retry {result.get('databaseId')} concluded "
+            f"Private Apple retry {result.get('databaseId')} concluded "
             f"{result.get('conclusion')}; inspect its runner and build evidence."
         )
     if not allow_private_apple_retry:
         raise ReleaseError(
             f"Release-mode candidate run {result.get('databaseId')} concluded "
-            f"{result.get('conclusion')}; hosted failures never reroute to private JIT automatically. "
-            "Repair the failed lane explicitly before dispatching a separate recovery."
+            f"{result.get('conclusion')}; the failed run cannot change runner selection. "
+            "Refresh capacity and dispatch a separate recovery from the selected runner class."
         )
     try:
-        verify_unacquired_hosted_tvos_run(
+        verify_unacquired_hosted_apple_run(
             result["databaseId"], commit_sha, version, action="build"
         )
     except RunnerAcquisitionError as error:
         raise ReleaseError(
             f"Release-mode candidate run {result.get('databaseId')} concluded "
-            f"{result.get('conclusion')}; it was not a verified hosted tvOS runner-acquisition "
+            f"{result.get('conclusion')}; it was not a verified hosted Apple runner-acquisition "
             f"failure ({error})."
         ) from error
     return ensure_candidate_build(
@@ -1986,9 +2054,9 @@ def ensure_release(
     run_title = f"action:release:pool:hybrid:tag:{tag}"
     if private_apple_signing_unavailable:
         run_title = f"apple-signing-unavailable:{run_title}"
-    # Use private capacity only when this dispatch actually builds webOS or an
-    # explicitly selected private Apple lane. Artifact reuse and hosted-only
-    # Apple recovery stay on the public runner identity.
+    # A release that builds webOS or selects Apple capacity needs the admitted
+    # hybrid route. The workflow selector chooses private Apple/Linux capacity
+    # only from a fresh receipt and keeps compatible hosted fallback.
     requires_private_capacity = bool(
         rebuild_webos
         or (include_webos_build and not reuse_webos_run_id)
@@ -2004,20 +2072,21 @@ def ensure_release(
         if (not reuse_platform_run_id or reuse_android_run_id != expected_android_run
                 or reuse_webos_run_id != expected_webos_run or repair or candidate_ref
                 or not include_webos_build or include_apple_store_build or prepare_homebrew_cask
-                or any((rebuild_ios, rebuild_macos, rebuild_linux, rebuild_tizen,
+                or any((rebuild_ios, rebuild_macos, rebuild_linux,
                         reuse_macos_run_id, reuse_tvos_run_id, reuse_ios_run_id,
                         reuse_ios_developer_run_id, private_apple_signing_unavailable))
                 or (qualification_assembly_run and (rebuild_tvos or rebuild_android
                     or qualification_assembly_run in {reuse_platform_run_id, qualification_run}))
                 or (rebuild_tvos and (not reuse_platform_run_id
-                                      or rebuild_android or rebuild_webos
-                                      or reuse_android_run_id != reuse_platform_run_id
-                                      or reuse_webos_run_id != reuse_platform_run_id))):
+                                      or (not rebuild_android and reuse_android_run_id != reuse_platform_run_id)
+                                      or (not rebuild_webos and reuse_webos_run_id != reuse_platform_run_id)))):
             raise ReleaseError(
                 "Supplemental qualification requires original outputs and only permits a verified "
                 "tvOS acquisition rebuild or explicitly proven failed Android/webOS rebuilds."
             )
         run_title += f":assembly:source:{reuse_platform_run_id}:qualification:{qualification_run}"
+        if rebuild_tizen:
+            run_title += ":tizen-rebuild"
         if failed_android_rebuild:
             run_title += ":rebuild-android-bundle"
         if failed_webos_rebuild:
@@ -2031,20 +2100,36 @@ def ensure_release(
         if (repair or reuse_platform_run_id or reuse_repaired_run_id is not None
                 or type(runner_acquisition_retry_of) is not int or runner_acquisition_retry_of < 1):
             raise ReleaseError("A full runner-acquisition retry requires one exact failed release run.")
+        if not candidate_ref:
+            raise ReleaseError("A full runner-acquisition retry requires the exact frozen release candidate.")
+        try:
+            verify_unacquired_hosted_apple_run(
+                runner_acquisition_retry_of, commit_sha, tag.removeprefix("v"),
+                action="release", candidate_ref=candidate_ref,
+            )
+        except RunnerAcquisitionError as error:
+            raise ReleaseError(f"The selected retry source is not a verified unacquired Apple run: {error}") from error
         run_title += f":runner-retry-of:{runner_acquisition_retry_of}"
-        tvos_runner_pool = "private"
     elif not repair and reuse_platform_run_id and rebuild_macos:
         run_title += f":recovery:source:{reuse_platform_run_id}:macos"
     elif not repair and reuse_platform_run_id and reuse_macos_run_id:
         run_title += f":assembly:source:{reuse_platform_run_id}:macos:{reuse_macos_run_id}"
     elif not qualification_run and not repair and reuse_platform_run_id and rebuild_tvos:
         run_title += f":recovery:source:{reuse_platform_run_id}:tvos"
-    elif not repair and reuse_platform_run_id and rebuild_tizen:
+    elif not qualification_run and not repair and reuse_platform_run_id and rebuild_tizen:
         run_title += f":recovery:source:{reuse_platform_run_id}:tizen"
     if reuse_tvos_run_id and (not repair or rebuild_tvos or reuse_repaired_run_id):
         raise ReleaseError('Signed TV reuse requires approved Apple packaging recovery without another repair source.')
     if reuse_ios_run_id and (not reuse_tvos_run_id or rebuild_ios or reuse_ios_run_id == reuse_tvos_run_id):
         raise ReleaseError('Signed iOS reuse requires two distinct approved Apple sibling sources.')
+    runner_retry_workflow_sha = commit_sha
+    if runner_acquisition_retry_of is not None:
+        runner_retry_workflow_sha = (
+            workflow_source_sha
+            or gh_json("api", f"repos/{PLEZY_REPO}/branches/main")["commit"]["sha"]
+        )
+        if re.fullmatch(r"[0-9a-f]{40}", runner_retry_workflow_sha) is None:
+            raise ReleaseError("The full runner-acquisition retry has no exact current workflow SHA.")
     existing = None
     if repair:
         if (packaging_source_sha != commit_sha or not reuse_platform_run_id or candidate_ref
@@ -2061,7 +2146,7 @@ def ensure_release(
         existing = matching_run(
             PLEZY_REPO,
             RELEASE_WORKFLOW,
-            commit_sha,
+            runner_retry_workflow_sha,
             ref="main",
             expected_title=(run_title, run_title.replace("pool:hybrid", "pool:private"), run_title.replace("pool:hybrid", "pool:public")),
         )
@@ -2104,27 +2189,27 @@ def ensure_release(
         detail = ", ".join(failed_jobs) if failed_jobs else "no completed failing jobs were reported"
         return f"Release build run {run_id or 'unknown'} concluded {conclusion}; failed job(s): {detail}"
 
-    def retry_after_unassigned_tvos(failed_run: dict) -> dict:
+    def retry_after_unassigned_apple(failed_run: dict) -> dict:
         failure = failed_run_summary(failed_run)
         if not allow_private_apple_retry:
             raise ReleaseError(
-                f"{failure}. Private Apple recovery is disabled by policy; "
-                "hosted failures never reroute to private JIT automatically. "
-                "repair the failed lane explicitly before dispatching a separate signed recovery."
+                f"{failure}. The failed run cannot change runner selection. "
+                "Refresh capacity and dispatch a separate recovery from the selected runner class, "
+                "reusing verified outputs."
             )
         source_run_id = failed_run.get("databaseId")
         try:
-            verify_unacquired_hosted_tvos_run(
+            acquisition_proof = verify_unacquired_hosted_apple_run(
                 source_run_id, commit_sha, tag.removeprefix("v"), action="release"
             )
         except RunnerAcquisitionError as error:
             raise ReleaseError(
-                f"{failure}. GitHub evidence does not prove a tvOS runner-acquisition "
+                f"{failure}. GitHub evidence does not prove an Apple hosted runner-acquisition "
                 f"cancellation ({error}); no private recovery was started."
             ) from error
         print(
-            f"GitHub canceled tvOS before assigning a runner in release run {source_run_id}; "
-            "starting a private Apple recovery from verified platform outputs.", flush=True
+            f"GitHub canceled an Apple job before assigning a runner in release run {source_run_id}; "
+            "starting a fresh Apple recovery from the frozen source.", flush=True
         )
         common = {
             "include_webos_release": include_webos_release,
@@ -2140,9 +2225,16 @@ def ensure_release(
             "macos_runner_pool": macos_runner_pool,
             "ios_runner_pool": "private",
         }
-        if include_apple_store_build:
-            # The signed Apple recovery gate requires a frozen packaging approval.
-            # Rebuild all platforms in the retry instead of reusing unsigned checkpoints.
+        if (acquisition_proof.get("apple_job_name") != "Build tvOS developer package (arm64)"
+                or acquisition_proof.get("requires_full_matrix_retry")):
+            if not candidate_ref:
+                raise ReleaseError(
+                    "An Apple qualification or package runner-acquisition retry requires the exact frozen candidate."
+                )
+            # Rerun all platforms when another Apple gate was incomplete in
+            # the canceled root. Reusing its partial output would preserve a
+            # missing native qualification or package gate.
+            common["macos_runner_pool"] = "private"
             return ensure_release(
                 tag, commit_sha, **common,
                 runner_acquisition_retry_of=int(source_run_id),
@@ -2161,7 +2253,7 @@ def ensure_release(
             and existing.get("conclusion") != "success"
             and not repair and not reuse_platform_run_id
             and runner_acquisition_retry_of is None):
-        return retry_after_unassigned_tvos(existing)
+        return retry_after_unassigned_apple(existing)
 
     if reuse_platform_run_id:
         if execution_profile != "hybrid" or (include_apple_store_build and not (repair or rebuild_tizen)):
@@ -2340,17 +2432,19 @@ def ensure_release(
             if start_only:
                 return existing
             existing = wait_for_run(PLEZY_REPO, existing, f"Pleazyng {tag} all-platform release build",
-                                    private_apple=(tvos_runner_pool == "private"
+                                    private_apple=(include_apple_store_build or prepare_homebrew_cask)
+                                                  and (tvos_runner_pool == "private"
                                                    or macos_runner_pool == "private"
                                                    or ios_runner_pool == "private"
                                                    or captured_release_uses_private_ci(
                                                        candidate_ref,
+                                                       apple_workflow_route(tvos_runner_pool, macos_runner_pool, ios_runner_pool),
                                                        signing_unavailable=private_apple_signing_unavailable,
                                                    )),
                                     allow_failure=True)
             if (existing.get("conclusion") != "success" and not repair
                     and not reuse_platform_run_id and runner_acquisition_retry_of is None):
-                return retry_after_unassigned_tvos(existing)
+                return retry_after_unassigned_apple(existing)
             if existing.get("conclusion") != "success":
                 raise ReleaseError(
                     f"Release build run {existing['databaseId']} concluded "
@@ -2405,7 +2499,7 @@ def ensure_release(
         )
     dispatch_sha = (workflow_source_sha if repair else
                     gh_json("api", f"repos/{PLEZY_REPO}/branches/main")["commit"]["sha"]
-                    if qualification_run else commit_sha)
+                    if qualification_run else runner_retry_workflow_sha)
     ensure_remote_main_sha(dispatch_sha, f"dispatching the {tag} release build")
     fields = {
         "action": "release",
@@ -2434,14 +2528,17 @@ def ensure_release(
         fields["rebuild_macos"] = "true"
     if rebuild_tvos:
         fields["rebuild_tvos"] = "true"
-    if rebuild_tizen:
-        # Preserve GitHub's 25-input ceiling by using the existing typed
-        # recovery slot for this mutually exclusive Tizen-only mode.
-        fields["reuse_repaired_run_id"] = "tizen-rebuild"
     if rebuild_ios:
         fields["rebuild_ios"] = "true"
     if reuse_repaired_run_id is not None:
-        fields["reuse_repaired_run_id"] = str(reuse_repaired_run_id)
+        fields["reuse_repaired_run_id"] = (
+            f"qualification:{qualification_run}:tizen-rebuild"
+            if rebuild_tizen and qualification_run is not None else str(reuse_repaired_run_id)
+        )
+    elif rebuild_tizen:
+        # Preserve GitHub's 25-input ceiling by using the existing typed
+        # recovery slot for this mutually exclusive Tizen-only mode.
+        fields["reuse_repaired_run_id"] = "tizen-rebuild"
     if reuse_tvos_run_id:
         # The existing dispatch slot carries the two independently verified
         # signed Apple siblings without exceeding GitHub's 25-input limit.
@@ -2474,7 +2571,7 @@ def ensure_release(
         **({"allow_failure": True} if allow_failure else {}),
     )
     if allow_failure and result.get("conclusion") != "success":
-        return retry_after_unassigned_tvos(result)
+        return retry_after_unassigned_apple(result)
     if repair and not start_only:
         required_steps = []
         if include_apple_store_build:
@@ -2523,9 +2620,9 @@ def verify_platform_recovery(run_id: int, commit_sha: str, version: str, *,
         packaging_source_sha and workflow_source_sha and include_apple_store_build
     )
     if rebuild_tizen and (rebuild_linux or (not apple_packaging_repair and
-                          (rebuild_macos or rebuild_tvos or rebuild_ios
+                          (rebuild_macos or rebuild_ios
                            or packaging_source_sha or workflow_source_sha))):
-        raise ReleaseError("Tizen recovery may accompany only a verified Apple Store packaging repair")
+        raise ReleaseError("Tizen recovery requires ordinary platform recovery or approved Apple Store packaging repair")
     if built_tvos_run is not None:
         if (not packaging_source_sha or not workflow_source_sha or not include_apple_store_build
                 or rebuild_tvos or rebuild_ios or rebuild_linux or rebuild_macos
@@ -2599,7 +2696,7 @@ def validate_packaging_repair_proof(proof: dict, tag: str, packaging_sha: str, w
 
 
 def verify_append_only_apple_core_baseline(source_proof: dict, receipt: dict,
-                                          baseline: dict, prior: dict[str, str]) -> None:
+                                          baseline: dict, prior: dict[str, str], *, published_tag: str = "") -> None:
     if (source_proof.get("append_apple_only") is not True
             or source_proof.get("reused_release_assets") != ["SHA256SUMS.txt", "pleazyng-macos.dmg"]
             or receipt.get("schema_version") != 2
@@ -2607,7 +2704,7 @@ def verify_append_only_apple_core_baseline(source_proof: dict, receipt: dict,
             or receipt.get("assembly_scope") != "apple-store-append-only"
             or "linux_archive_sha256" in receipt
             or not isinstance(baseline, dict)
-            or missing_assets(set(prior))
+            or missing_assets(set(prior), published_tag=published_tag)
             or baseline.get("asset_count") != len(prior)):
         raise ReleaseError("Apple-only append provenance does not identify a complete preserved core release.")
     digests = {
@@ -2849,7 +2946,7 @@ def verify_packaging_repair_assembly(scratch: Path, tag: str, source_proof: dict
         raise ReleaseError("The original release checksums or platform provenance were not preserved.")
     if source_proof.get("append_apple_only") is True:
         verify_append_only_apple_core_baseline(
-            source_proof, receipt, proof.get("original_core_baseline"), prior)
+            source_proof, receipt, proof.get("original_core_baseline"), prior, published_tag=tag)
     else:
         if receipt.get("append_apple_only") is True:
             raise ReleaseError("Apple-only append receipt cannot qualify a full platform recovery.")
@@ -3121,7 +3218,7 @@ def validate_release_outputs(
     if execution_profile == "hybrid":
         required.add("pleazyng-windows-arm64-portable.zip")
 
-    missing_platforms = missing_assets(assets)
+    missing_platforms = missing_assets(assets, published_tag=tag)
     if missing_platforms:
         raise ReleaseError("Required public platform assets are missing: " + "; ".join(missing_platforms))
 
@@ -3195,12 +3292,17 @@ def microsoft_store_status(settings: dict[str, str], assets: set[str | None]) ->
 
 
 def play_publication_settings(settings: dict[str, str]) -> tuple[str, str]:
-    track = settings.get("GOOGLE_PLAY_TRACK", "internal")
-    status = settings.get("GOOGLE_PLAY_RELEASE_STATUS", "draft")
+    automatic = settings.get("GOOGLE_PLAY_AUTOMATIC_RELEASES") == "true"
+    if automatic:
+        track = settings.get("GOOGLE_PLAY_AUTO_TRACK", "production")
+        if track != "production":
+            raise ReleaseError("Automatic Google Play updates must target Production.")
+        return track, "completed"
+
+    track = settings.get("GOOGLE_PLAY_TRACK", "production")
+    status = settings.get("GOOGLE_PLAY_RELEASE_STATUS", "completed" if track == "production" else "draft")
     if track not in {"internal", "alpha", "beta", "production"}:
         raise ReleaseError("Google Play publication requires a recognized track.")
-    if track == "production" and settings.get("GOOGLE_PLAY_AUTOMATIC_RELEASES") != "false":
-        raise ReleaseError("Production delivery requires the scheduled testing controller to be disabled.")
     if status not in {"draft", "completed"}:
         raise ReleaseError("Google Play status must be draft or completed.")
     return track, status
@@ -3286,11 +3388,15 @@ def publish_configured_channels(
     except ReleaseError as error:
         play_error = str(error)
         play_track, play_status = "internal", "draft"
+    play_readiness_flag = (
+        "GOOGLE_PLAY_PRODUCTION_READY" if play_track == "production"
+        else "GOOGLE_PLAY_BOOTSTRAP_COMPLETE"
+    )
 
     specs = [
         {
             "name": f"Google Play {play_track} {play_status}",
-            "readiness_flag": "GOOGLE_PLAY_BOOTSTRAP_COMPLETE",
+            "readiness_flag": play_readiness_flag,
             "workflow": "publish-app-stores.yml",
             "title": f"action:publish-app-stores:pool:public:tag:{tag}:channel:google-play:track:{play_track}:status:{play_status}",
             "fields": {"action": "publish-app-stores", "runner_pool": "public", "release_tag": tag,
@@ -3444,7 +3550,7 @@ def publish_configured_channels(
     eligible = []
     for spec in specs:
         if spec["fields"].get("channel") == "google-play" and publication_settings.get("GOOGLE_PLAY_AUTOMATIC_RELEASES") == "true":
-            skipped.append({"channel": spec["name"], "reason": "Handled by the automatic Google Play release controller and its configured test track."})
+            skipped.append({"channel": spec["name"], "reason": "Handled by the automatic Google Play Production release controller."})
             continue
         candidate_asset = spec.get("optional_candidate_asset")
         if candidate_asset and candidate_asset not in assets:
@@ -3571,15 +3677,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--apple-arm-runner-pool", "--macos-runner-pool", dest="macos_runner_pool",
         choices=("auto", "hosted", "private"), default="auto",
-        help="Select available macOS capacity or require a specific compatible signing environment.",
+        help="Select compatible macOS capacity from a fresh receipt, or require hosted/private.",
     )
     parser.add_argument(
         "--tvos-runner-pool", choices=("auto", "hosted", "private"), default="auto",
-        help="Select the iOS/tvOS package route; auto uses hosted Macs unless signing was requested.",
+        help="Select iOS/tvOS capacity from a fresh receipt, with compatible hosted fallback.",
     )
     parser.add_argument(
         "--ios-runner-pool", choices=("auto", "hosted", "private"), default="auto",
-        help="Select available iOS build capacity or require a specific compatible signing environment.",
+        help="Select compatible iOS capacity from a fresh receipt, or require hosted/private.",
     )
     parser.add_argument(
         "--reuse-platform-run", type=int,
@@ -3591,6 +3697,8 @@ def parse_args() -> argparse.Namespace:
                         help="Rebuild Android from the frozen source when its signed release artifact is incomplete")
     parser.add_argument("--retry-failed-run", type=int,
                         help="Retry with a distinct identity only after verifying the failed run stopped before release assembly")
+    parser.add_argument("--retry-runner-acquisition-of", type=int,
+                        help="Start one full release from the frozen candidate after verifying an Apple job never acquired a hosted runner.")
     parser.add_argument("--reuse-webos-run", type=int, help="Reuse a verified webOS package and wait locally for completed source outputs before assembly")
     parser.add_argument("--reuse-repaired-run", type=str,
                         help="Reuse repaired Linux/Mac outputs by ID, a signed tvOS package as assembly-tvos:<ID>, "
@@ -3615,7 +3723,7 @@ def parse_args() -> argparse.Namespace:
         "--execution-profile",
         choices=("hybrid",),
         default=None,
-        help="Use public GitHub-hosted runners for compatible jobs; the verified webOS storage lane remains private.",
+        help="Select compatible hosted/JIT capacity; the verified webOS storage lane remains private.",
     )
     parser.add_argument(
         "--include-apple-store-build", action="store_true",
@@ -3695,7 +3803,7 @@ def main() -> int:
                 or args.reuse_android_run not in (None, args.reuse_platform_run)
                 or args.reuse_webos_run not in (None, args.reuse_platform_run)
                 or any((args.include_apple_store_build, args.prepare_homebrew_cask, args.rebuild_ios,
-                        args.rebuild_macos, args.rebuild_linux, args.rebuild_tizen,
+                        args.rebuild_macos, args.rebuild_linux,
                         args.rebuild_webos, args.reuse_macos_run, args.reuse_tvos_run,
                         args.reuse_ios_run, args.reuse_ios_developer_run))
                 or (qualification_assembly_run and (args.rebuild_tvos or args.rebuild_android
@@ -3768,7 +3876,7 @@ def main() -> int:
     if args.rebuild_tizen and (not args.reuse_platform_run or args.reuse_macos_run or args.reuse_repaired_run
                                or (packaging_repair and not args.include_apple_store_build)
                                or args.rebuild_linux
-                               or ((args.rebuild_macos or args.rebuild_tvos or args.rebuild_ios or args.rebuild_webos)
+                               or ((args.rebuild_macos or args.rebuild_ios)
                                    and not (packaging_repair and args.include_apple_store_build))
                                or args.reuse_tvos_run or args.reuse_ios_run or args.reuse_ios_developer_run):
         raise ReleaseError("Tizen rebuilding requires verified recovery, and frozen packaging requires signed Apple Store builds")
@@ -3975,8 +4083,8 @@ def main() -> int:
         ios_pool = getattr(args, "ios_runner_pool", "auto")
         signing_requested = args.include_apple_store_build or args.prepare_homebrew_cask
         if signing_requested:
-            # Auto selects private JIT only for the requested signed lane. A
-            # caller may explicitly choose hosted signing if that route fits.
+            # Signed lanes prefer the approved private Apple route. Unsigned
+            # work independently follows the fresh capacity selector.
             if args.include_apple_store_build:
                 if tvos_pool == "auto":
                     tvos_pool = "private"
@@ -4003,7 +4111,10 @@ def main() -> int:
             args.include_apple_store_build = False
             args.prepare_homebrew_cask = False
         elif not signing_requested:
-            print("Apple builds are unsigned; all Apple jobs use public GitHub-hosted Macs.", flush=True)
+            print(
+                "Apple builds are unsigned; the runner selector uses fresh compatible capacity "
+                "and does not require the signing service.", flush=True
+            )
         progress["private_apple_signing_unavailable"] = private_apple_signing_unavailable
         progress["apple_signing_status"] = (
             "unavailable_private_jit" if private_apple_signing_unavailable else "available_or_hosted"
@@ -4013,15 +4124,16 @@ def main() -> int:
         save_progress()
         if frozen:
             # One main workflow captures the source for reusable CI and every
-            # platform. Compatible jobs use public hosted runners; only the
-            # requested Apple signing lane and webOS capacity overflow use JIT.
+            # platform. Compatible hosted and admitted JIT routes are selected
+            # from fresh capacity; the webOS storage lane remains private.
             captured = ensure_release(tag, pin_sha, include_webos_release=args.include_webos_release,
                 execution_profile=args.execution_profile, include_apple_store_build=args.include_apple_store_build,
                 apple_store_version=args.apple_store_version, apple_store_build_number=args.apple_store_build_number,
                 prepare_homebrew_cask=args.prepare_homebrew_cask, candidate_ref=candidate_ref,
                 tvos_runner_pool=tvos_pool, macos_runner_pool=apple_pool, ios_runner_pool=ios_pool,
                 private_apple_signing_unavailable=private_apple_signing_unavailable,
-                allow_private_apple_retry=False)
+                allow_private_apple_retry=False,
+                runner_acquisition_retry_of=args.retry_runner_acquisition_of)
             ci = {"databaseId": captured["databaseId"]}
             progress["release_run"] = captured["databaseId"]
             progress["ci_mode"] = "embedded"
@@ -4082,6 +4194,7 @@ def main() -> int:
             private_apple_signing_unavailable=private_apple_signing_unavailable,
             allow_private_apple_retry=False,
             retry_failed_run=args.retry_failed_run,
+            runner_acquisition_retry_of=args.retry_runner_acquisition_of,
             **({"rebuild_linux": True} if args.rebuild_linux else {}),
             **({"rebuild_webos": True} if args.rebuild_webos else {}),
             **({"rebuild_android": True} if rebuild_failed_android else {}),

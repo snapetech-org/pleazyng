@@ -1801,7 +1801,7 @@ func (s *Server) handleGetLogs(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="plezyng-diagnostic.log"`)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	response := &logResponseWriter{ResponseWriter: w}
-	http.ServeContent(response, r, "plezyng-diagnostic.log", time.Time{}, bytes.NewReader(lookup.data))
+	http.ServeContent(response, r, "pleazyng-diagnostic.log", time.Time{}, bytes.NewReader(lookup.data))
 	if response.writeErr != nil {
 		log.Printf("logs: response write failed")
 	}
@@ -1813,6 +1813,8 @@ type logResponseWriter struct {
 }
 
 func (w *logResponseWriter) Write(p []byte) (int, error) {
+	// This endpoint serves diagnostic logs as a nosniff octet-stream attachment.
+	// codeql[go/reflected-xss]
 	n, err := w.ResponseWriter.Write(p)
 	if err != nil {
 		w.writeErr = err

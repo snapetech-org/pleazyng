@@ -29,6 +29,7 @@ MediaVersion boardVersion({
   required int channels,
   String? audioTitle,
   bool hdr = false,
+  MediaHdrType? hdrType,
   bool dolbyVision = false,
   String file = 'movie.mkv',
   int sizeGb10 = 0,
@@ -37,7 +38,14 @@ MediaVersion boardVersion({
   int audioTracks = 1,
 }) {
   final streams = <MediaStream>[
-    MediaStream(id: '$id-v', kind: MediaStreamKind.video, codec: videoCodec, hdr: hdr, dolbyVision: dolbyVision),
+    MediaStream(
+      id: '$id-v',
+      kind: MediaStreamKind.video,
+      codec: videoCodec,
+      hdr: hdr || hdrType != null,
+      hdrType: hdrType,
+      dolbyVision: dolbyVision,
+    ),
     for (var i = 0; i < audioTracks; i++)
       MediaStream(
         id: '$id-a$i',
@@ -466,7 +474,7 @@ List<MediaRole> get cameron => [MediaRole(id: 'p-jc', tag: 'James Cameron', thum
       audioCodec: 'truehd',
       channels: 8,
       audioTitle: 'TrueHD Atmos 7.1',
-      hdr: true,
+      hdrType: MediaHdrType.hdr10,
       file: 'Avatar (2009) Remux-2160p.mkv',
       sizeGb10: 765,
       bitrateKbps: 63000,
@@ -559,7 +567,7 @@ List<MediaRole> get cameron => [MediaRole(id: 'p-jc', tag: 'James Cameron', thum
       audioCodec: 'truehd',
       channels: 8,
       audioTitle: 'TrueHD Atmos 7.1',
-      hdr: true,
+      hdrType: MediaHdrType.hdr10,
       file: 'Alien Romulus (2024) Remux-2160p.mkv',
     ),
   );
@@ -573,7 +581,7 @@ List<MediaRole> get cameron => [MediaRole(id: 'p-jc', tag: 'James Cameron', thum
       audioCodec: 'truehd',
       channels: 6,
       audioTitle: 'Atmos',
-      hdr: true,
+      hdrType: MediaHdrType.hdr10,
       file: 'Alien Romulus (2024) WEBDL-2160p.mkv',
     ),
     played: 72,
@@ -630,7 +638,7 @@ List<MediaRole> get cameron => [MediaRole(id: 'p-jc', tag: 'James Cameron', thum
       audioCodec: 'truehd',
       channels: 8,
       audioTitle: 'TrueHD Atmos 7.1',
-      hdr: true,
+      hdrType: MediaHdrType.hdr10,
       file: 'Avatar The Way of Water (2022) Remux-2160p.mkv',
     ),
   );
@@ -644,7 +652,7 @@ List<MediaRole> get cameron => [MediaRole(id: 'p-jc', tag: 'James Cameron', thum
       audioCodec: 'truehd',
       channels: 6,
       audioTitle: 'Atmos',
-      hdr: true,
+      hdrType: MediaHdrType.hdr10,
       file: 'Avatar The Way of Water (2022) WEBDL-2160p.mkv',
     ),
   );

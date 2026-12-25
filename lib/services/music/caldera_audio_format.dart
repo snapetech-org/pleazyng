@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'caldera_group.dart';
 
 /// Native mesh 1.0 reports no channel capabilities. Its Companion preference
@@ -8,7 +9,7 @@ import 'caldera_group.dart';
 class CalderaAudioFormat {
   static Future<({int channels, bool negotiated})> read(CalderaNode node, {required bool Function() current}) async {
     if (!current() || !CalderaNode.privateAddress(node.address)) throw StateError('Native format scope changed');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+    final client = createCalderaLanHttpClient(connectionTimeout: const Duration(seconds: 3));
     final deadline = Timer(const Duration(seconds: 3), () => client.close(force: true));
     HttpClientRequest? request;
     try {

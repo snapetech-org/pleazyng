@@ -38,28 +38,34 @@ class _Log {
   final autoPlay = ValueNotifier<bool>(true);
   final sleep = SleepTimerService();
 
-  NgMoreConfig config({bool rate = true, bool zoom = true, bool startOnAdvanced = false, bool ambient = false}) =>
-      NgMoreConfig(
-        startOnAdvanced: startOnAdvanced,
-        title: 'Avatar',
-        speed: rate ? 1.0 : null,
-        onSpeed: rate ? (r) async => calls.add('speed $r') : null,
-        zoom: zoom ? 1.0 : null,
-        onZoom: zoom ? (z) => calls.add('zoom $z') : null,
-        autoPlayNext: autoPlay,
-        onAutoPlayNext: (on) {
-          calls.add('autoplay $on');
-          autoPlay.value = on;
-        },
-        sleepTimer: sleep,
-        subtitleTiming: '0.0 s',
-        openSubtitleTiming: (_) => calls.add('subTiming'),
-        ambient: ambient ? false : null,
-        onAmbient: ambient ? () => calls.add('ambient') : null,
-        audioTiming: '0 ms',
-        openAudioTiming: (_) => calls.add('audioTiming'),
-        openAdvanced: (_) => calls.add('advanced'),
-      );
+  NgMoreConfig config({
+    bool rate = true,
+    bool zoom = true,
+    bool startOnAdvanced = false,
+    bool ambient = false,
+    bool film = false,
+  }) => NgMoreConfig(
+    showAutoPlayNext: !film,
+    startOnAdvanced: startOnAdvanced,
+    title: 'Avatar',
+    speed: rate ? 1.0 : null,
+    onSpeed: rate ? (r) async => calls.add('speed $r') : null,
+    zoom: zoom ? 1.0 : null,
+    onZoom: zoom ? (z) => calls.add('zoom $z') : null,
+    autoPlayNext: autoPlay,
+    onAutoPlayNext: (on) {
+      calls.add('autoplay $on');
+      autoPlay.value = on;
+    },
+    sleepTimer: sleep,
+    subtitleTiming: '0.0 s',
+    openSubtitleTiming: (_) => calls.add('subTiming'),
+    ambient: ambient ? false : null,
+    onAmbient: ambient ? () => calls.add('ambient') : null,
+    audioTiming: '0 ms',
+    openAudioTiming: (_) => calls.add('audioTiming'),
+    openAdvanced: (_) => calls.add('advanced'),
+  );
 }
 
 Future<_Log> _pump(
@@ -69,13 +75,14 @@ Future<_Log> _pump(
   bool rate = true,
   bool startOnAdvanced = false,
   bool ambient = false,
+  bool film = false,
 }) async {
   final log = _Log();
   await BoardArt.prepare(tester, [avatarArt]);
   await pumpCanvas(
     tester,
     _Host(
-      config: log.config(rate: rate, startOnAdvanced: startOnAdvanced, ambient: ambient),
+      config: log.config(rate: rate, startOnAdvanced: startOnAdvanced, ambient: ambient, film: film),
     ),
     canvas: canvas,
     golden: golden,
@@ -277,6 +284,13 @@ void main() {
           expect(_inside(FocusManager.instance.primaryFocus!.context!, key), isTrue, reason: '$key system=$system');
         }
       }
+    });
+
+    testWidgets('a film with nothing queued after it has no next-episode switch; the other rows stay', (tester) async {
+      await _pump(tester, film: true);
+      expect(find.byKey(const ValueKey('ng-more-autoplay')), findsNothing);
+      expect(find.text(t.ng.s3c.player.more.autoPlayNext), findsNothing);
+      expect(find.byKey(const ValueKey('ng-more-speed')), findsOneWidget);
     });
 
     testWidgets('a live stream has no speed row; the menu opens on Sleep timer', (tester) async {

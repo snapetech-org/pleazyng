@@ -1,7 +1,6 @@
 import importlib.util
 import hashlib
 import json
-import re
 from pathlib import Path
 import stat
 import subprocess
@@ -282,6 +281,15 @@ class AndroidSdkTests(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         self.assertEqual(run.call_args.args[0][-2:], ["--install", "ndk;29.0.14206865"])
 
+    def test_android_ci_exports_proxy_to_java_only_on_private_workers(self):
+        source = (MODULE.ROOT / ".github/workflows/ci.yml").read_text()
+        job = source.split("\n  android-test:\n", 1)[1].split("\n  native-format:", 1)[0]
+        proxy = job.index("python3 scripts/prepare_android_sdk.py proxy")
+        self.assertIn("runner.environment == 'self-hosted'", job[:proxy].rsplit("- name:", 1)[1])
+        self.assertLess(proxy, job.index("uses: android-actions/setup-android@"))
+        self.assertLess(proxy, job.index("./gradlew"))
+        self.assertLess(job.index("go-version-file: native/private_network/go.mod"), job.index("./gradlew"))
+
     def test_ci_release_and_games_install_after_android_setup(self):
         for filename in ("ci.yml", "build.yml", "games-native.yml"):
             source = (MODULE.ROOT / ".github/workflows" / filename).read_text()
@@ -304,31 +312,15 @@ class AndroidSdkTests(unittest.TestCase):
         self.assertLess(sdkmanager, launch)
         self.assertIn("cmdline-tools-version: '15859902'", source[setup:sdkmanager])
 
-    def test_full_android_build_gates_release_on_foldable_runtime_qualification(self):
+    def test_foldable_interactive_qa_dispatch_is_independent_of_release(self):
         foldable = (MODULE.ROOT / ".github/workflows/foldable-android.yml").read_text()
         self.assertRegex(foldable, r"(?m)^  workflow_call:\n")
+        self.assertRegex(foldable, r"(?m)^  workflow_dispatch:\n")
         self.assertIn("release_run:", foldable)
 
         release = (MODULE.ROOT / ".github/workflows/build.yml").read_text()
-        gate = re.search(
-            r"(?ms)^  qualify-android-foldable:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
-            release,
-        )
-        self.assertIsNotNone(gate)
-        self.assertIn("uses: ./.github/workflows/foldable-android.yml", gate.group(1))
-        needs = re.search(r"(?m)^\s*needs:\s*\[([^\]]+)\]", gate.group(1))
-        self.assertIsNotNone(needs)
-        self.assertIn("build-android", needs.group(1))
-        self.assertIn("validate-trusted-ref", needs.group(1))
-        self.assertIn("inputs.mode == 'release'", gate.group(1))
-
-        assembly = re.search(
-            r"(?ms)^  create-release:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
-            release,
-        )
-        self.assertIsNotNone(assembly)
-        self.assertIn("qualify-android-foldable", assembly.group(1))
-        self.assertIn("needs.qualify-android-foldable.result == 'success'", assembly.group(1))
+        self.assertNotIn("foldable-android.yml", release)
+        self.assertNotIn("qualify-android-foldable", release)
 
     def test_foldable_workflow_dispatches_the_reusable_firetv_ui_lane(self):
         foldable = (MODULE.ROOT / ".github/workflows/foldable-android.yml").read_text()

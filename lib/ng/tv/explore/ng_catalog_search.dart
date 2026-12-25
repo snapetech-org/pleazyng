@@ -280,6 +280,7 @@ class _NgCatalogSearchScreenState extends State<NgCatalogSearchScreen> with NgSe
                   text: _text,
                   recents: recentQueries,
                   onType: _type,
+                  onEdit: _setText,
                   onDelete: _delete,
                   onManageHistory: () => unawaited(manageSearchHistory((q) => _setText(q, immediate: true))),
                   onClear: () => _setText(''),

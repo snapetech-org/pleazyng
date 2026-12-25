@@ -1,3 +1,5 @@
+import '../../private_network/labels.dart';
+import '../../private_network/screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -137,6 +139,11 @@ class AddConnectionScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
+              ListTile(
+                leading: const AppIcon(Symbols.lock_rounded),
+                title: Text(privateLabel(context, PrivateLabel.title)),
+                onTap: () => showPrivateConnections(context),
+              ),
               for (var i = 0; i < options.length; i++) ...[
                 if (i > 0) SizedBox(height: tokensRef.groupGap),
                 _BackendCard(

@@ -23,11 +23,13 @@ import (
 
 func TestRokuGameRoundTrip(t *testing.T) {
 	for _, source := range []string{"steam", "moonlight"} {
-		t.Run(source, func(t *testing.T) { rokuGameRoundTrip(t, source) })
+		t.Run(source, func(t *testing.T) { rokuGameRoundTrip(t, source, 360) })
+		t.Run(source+"-ps5-avc", func(t *testing.T) { rokuGameRoundTrip(t, source, 0) })
+		t.Run(source+"-ps5", func(t *testing.T) { rokuGameRoundTrip(t, source, 720) })
 	}
 }
 
-func rokuGameRoundTrip(t *testing.T, source string) {
+func rokuGameRoundTrip(t *testing.T, source string, size int) {
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		t.Skip("FFmpeg is required for the Roku codec fixture")
@@ -45,6 +47,12 @@ func rokuGameRoundTrip(t *testing.T, source string) {
 		req := httptest.NewRequest(http.MethodPost, p.origin+path, strings.NewReader(json))
 		req.Header.Set("Authorization", "Bearer "+key)
 		req.Header.Set("Origin", origin)
+		if size == 0 {
+			req.Header.Set("X-Pleazyng-Codec", "h264")
+		}
+		if size == 720 || size == 0 {
+			req.Header.Set("X-Pleazyng-Video", "720p")
+		}
 		res := httptest.NewRecorder()
 		p.ServeHTTP(res, req)
 		return res
@@ -71,7 +79,10 @@ func rokuGameRoundTrip(t *testing.T, source string) {
 	check(send("/roku/start", strings.Repeat("0", 64), "", "{}"), http.StatusUnauthorized)
 	started := send("/roku/start", key, "", options)
 	check(started, http.StatusOK)
-	var reply struct{ Session string }
+	var reply struct {
+		Session string
+		AVC     bool `json:"h264"`
+	}
 	if json.Unmarshal(started.Body.Bytes(), &reply) != nil || len(reply.Session) != 64 || reply.Session == key {
 		t.Fatal("missing a distinct session key")
 	}
@@ -87,9 +98,30 @@ func rokuGameRoundTrip(t *testing.T, source string) {
 		}
 	}
 	check(frame, http.StatusOK)
-	picture, err := jpeg.Decode(bytes.NewReader(frame.Body.Bytes()))
-	if err != nil || picture.Bounds().Dx() != 360 || picture.Bounds().Dy() != 360 {
-		t.Fatalf("invalid FFmpeg JPEG: %v", err)
+	if reply.AVC != (size == 0) {
+		t.Fatal("unexpected game transport")
+	}
+	if reply.AVC {
+		buf := frame.Body.Bytes()
+		if len(buf) < 9 || frame.Header().Get("Content-Type") != "application/octet-stream" {
+			t.Fatal("missing H.264 access unit")
+		}
+		for len(buf) > 0 {
+			if len(buf) < 4 {
+				t.Fatal("truncated unit size")
+			}
+			n := int(binary.LittleEndian.Uint32(buf))
+			buf = buf[4:]
+			if n < 4 || n > len(buf) || !(bytes.HasPrefix(buf, []byte{0, 0, 1}) || bytes.HasPrefix(buf, []byte{0, 0, 0, 1})) {
+				t.Fatal("invalid Annex B access unit")
+			}
+			buf = buf[n:]
+		}
+	} else {
+		picture, err := jpeg.Decode(bytes.NewReader(frame.Body.Bytes()))
+		if err != nil || picture.Bounds().Dx() != size || picture.Bounds().Dy() != size {
+			t.Fatalf("invalid FFmpeg JPEG: %v", err)
+		}
 	}
 	sequence, err := strconv.ParseUint(frame.Header().Get("X-Frame-Sequence"), 10, 64)
 	if err != nil || sequence == 0 {
@@ -166,6 +198,31 @@ func TestRokuInputWhileWaitingForVideo(t *testing.T) {
 	}
 	if code := send("/roku/input", `{}`); code != http.StatusBadRequest {
 		t.Fatalf("missing controller mask accepted: %d", code)
+	}
+}
+
+func TestConsoleAnalogPad(t *testing.T) {
+	s := &rokuSession{ctx: context.Background(), controls: make(chan request, 1)}
+	send := func(body string) int {
+		rec := httptest.NewRecorder()
+		s.input(rec, httptest.NewRequest(http.MethodPost, "/roku/input", strings.NewReader(body)))
+		return rec.Code
+	}
+	for _, body := range []string{
+		`{"mask":1,"axes":[0,0,0,0,0]}`,
+		`{"mask":1,"axes":[0,0,0,0,-1,0]}`,
+		`{"mask":1,"axes":[32768,0,0,0,0,0]}`,
+	} {
+		if send(body) != http.StatusBadRequest || len(s.controls) != 0 {
+			t.Fatal("invalid controller state accepted")
+		}
+	}
+	if send(`{"mask":1025,"axes":[-32767,32767,0,1,8192,32767]}`) != http.StatusNoContent {
+		t.Fatal("controller update rejected")
+	}
+	got := <-s.controls
+	if got.Type != "pad" || got.Mask != 1025 || len(got.Axes) != 6 || got.Axes[0] != -32767 || got.Axes[4] != 8192 {
+		t.Fatalf("incorrect controller state: %+v", got)
 	}
 }
 
@@ -293,15 +350,20 @@ func TestRokuCompanionLease(t *testing.T) {
 	p.roku = &rokuPlayer{current: s}
 	server := httptest.NewServer(p)
 	defer server.Close()
+	attempt := uint64(0)
 	connect := func() (*websocket.Conn, string) {
 		t.Helper()
+		attempt++
+		nonce := make([]byte, 16)
+		binary.LittleEndian.PutUint64(nonce, attempt)
+		proof := handshakeProof(p, nonce, time.Now())
 		socket, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/play",
-			http.Header{"Origin": {p.origin}, "Host": {p.host}})
+			playerSocketHeaders(p, proof))
 		if err != nil {
 			t.Fatal(err)
 		}
 		_ = socket.SetReadDeadline(time.Now().Add(2 * time.Second))
-		if err := socket.WriteJSON(request{Type: "roku-controller", Key: hex.EncodeToString(p.key[:])}); err != nil {
+		if err := socket.WriteJSON(request{Type: "roku-controller"}); err != nil {
 			t.Fatal(err)
 		}
 		var reply request
@@ -354,5 +416,33 @@ func TestRokuCompanionLease(t *testing.T) {
 	p.ServeHTTP(res, remote)
 	if res.Code != http.StatusNoContent || next().Mask != 2048 {
 		t.Fatal("remote control did not resume")
+	}
+}
+
+func TestRokuConsoleWindow(t *testing.T) {
+	s := &rokuSession{ctx: context.Background(), avc: &consoleQueue{}, wake: make(chan struct{})}
+	unit := encoded{}
+	unit.sample.Data = []byte{0, 0, 0, 1, 0x65}
+	for i := uint32(1); i <= consoleFrames; i++ {
+		unit.id = i
+		if err := s.queueAVC(unit); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.queueAVC(unit) == nil || s.ackAVC(1) {
+		t.Fatal("accepted overflow or acknowledgement of an unsent unit")
+	}
+	req := httptest.NewRequest(http.MethodPost, "/roku/frame", nil)
+	out := httptest.NewRecorder()
+	s.consoleFrame(out, req, 0)
+	if out.Header().Get("X-Frame-Sequence") != "6" || out.Body.Len() != 6*9 {
+		t.Fatal("invalid H.264 batch")
+	}
+	if s.ackAVC(7) || !s.ackAVC(6) || s.avc.bytes != (consoleFrames-6)*5 {
+		t.Fatal("incorrect acknowledgement window")
+	}
+	s.acked = 6
+	if s.ackAVC(2) || s.queueAVC(unit) != nil {
+		t.Fatal("invalid replay or failed to recycle acknowledged slots")
 	}
 }

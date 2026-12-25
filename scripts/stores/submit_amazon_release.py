@@ -140,12 +140,25 @@ def device_profile(name):
     return None
 
 
-def target_binary(store, edit, apk, profile, receipt):
+def target_binary(store, edit, apk, profile, receipt, retained_legacy_device_ids=()):
+    retained_legacy_device_ids = set(retained_legacy_device_ids)
+    if any(not isinstance(device_id, str) or not device_id for device_id in retained_legacy_device_ids):
+        raise ValueError("Amazon returned an invalid retained legacy device ID")
     path = edit + "/apks" + resource_path(apk) + "/targeting"
     targeting, etag = store.call(f"read {profile} targeting", "GET", path)
     if not isinstance(targeting, dict) or not isinstance(targeting.get("amazonDevices"), list):
         raise ValueError(f"Amazon returned invalid targeting for the {profile} APK")
     updated = json.loads(json.dumps(targeting))
+    available_device_ids = {
+        device.get("id") for device in updated["amazonDevices"]
+        if isinstance(device, dict) and device.get("status") != "DISABLED"
+    }
+    missing_legacy_ids = retained_legacy_device_ids - available_device_ids
+    if missing_legacy_ids:
+        raise RuntimeError(
+            f"Amazon no longer offers {len(missing_legacy_ids)} previously targeted legacy "
+            f"device(s) for the {profile} APK; refusing to drop compatibility"
+        )
     selected = 0
     class_counts = {key: 0 for key in EXPECTED_AMAZON_MODEL_COUNTS}
     for device in updated["amazonDevices"]:
@@ -156,7 +169,8 @@ def target_binary(store, edit, apk, profile, receipt):
         category = device_profile(device["name"])
         if category in class_counts:
             class_counts[category] += 1
-        if category == profile and device["status"] != "DISABLED":
+        if (category == profile or (category is None and device["id"] in retained_legacy_device_ids)) \
+                and device["status"] != "DISABLED":
             device["status"] = "TARGETING"
             selected += 1
         elif device["status"] != "DISABLED":
@@ -226,6 +240,77 @@ def replace_binary(store, edit, old, apk, code):
     return updated
 
 
+def remove_binary_from_draft(store, edit, apk):
+    binary = edit + "/apks" + resource_path(apk)
+    _, etag = store.call("read superseded APK", "GET", binary)
+    store.call("remove superseded APK from draft", "DELETE", binary, etag=require_etag(etag))
+
+
+def existing_profile_targeting(store, edit, apk, profile):
+    path = edit + "/apks" + resource_path(apk) + "/targeting"
+    targeting, _ = store.call("read existing targeting", "GET", path)
+    if not isinstance(targeting, dict) or not isinstance(targeting.get("amazonDevices"), list):
+        raise ValueError(f"Amazon returned invalid targeting for an existing {profile} APK")
+
+    counts = {key: 0 for key in EXPECTED_AMAZON_MODEL_COUNTS}
+    catalog = {}
+    targeted = set()
+    legacy_targeted = set()
+    for device in targeting["amazonDevices"]:
+        if not isinstance(device, dict) or not isinstance(device.get("id"), str) \
+                or not isinstance(device.get("name"), str) \
+                or device.get("status") not in {"TARGETING", "NOT_TARGETING", "DISABLED"}:
+            raise ValueError(f"Amazon returned invalid device targeting for an existing {profile} APK")
+        device_id = device["id"]
+        if device_id in catalog:
+            raise ValueError("Amazon returned a duplicate device ID in APK targeting")
+        category = device_profile(device["name"])
+        catalog[device_id] = (category, device["status"] == "DISABLED")
+        if category in counts:
+            counts[category] += 1
+        if device["status"] == "TARGETING":
+            if category not in counts:
+                legacy_targeted.add(device_id)
+            else:
+                targeted.add(device_id)
+
+    for category, expected in EXPECTED_AMAZON_MODEL_COUNTS.items():
+        if counts[category] != expected:
+            raise ValueError(
+                f"Amazon's current {category} model catalog changed: expected {expected}, "
+                f"found {counts[category]}; review device names before changing targeting"
+            )
+    for device in targeting.get("nonAmazonDevices", []):
+        if not isinstance(device, dict) or device.get("status") not in {"TARGETING", "NOT_TARGETING", "DISABLED"}:
+            raise ValueError(f"Amazon returned invalid non-Amazon targeting for the existing {profile} APK")
+    if targeting.get("otherAndroidDevices") not in {"TARGETING", "NOT_TARGETING", "DISABLED"}:
+        raise ValueError(f"Amazon returned invalid other-device targeting for the existing {profile} APK")
+    return catalog, targeted, legacy_targeted
+
+
+def validate_profile_variants(store, edit, variants, profile):
+    catalogs = []
+    covered = set()
+    retained_legacy_device_ids = set()
+    for apk in variants:
+        catalog, targeted, legacy_targeted = existing_profile_targeting(store, edit, apk, profile)
+        all_targeted = targeted | legacy_targeted
+        if covered.intersection(all_targeted):
+            raise RuntimeError(
+                f"Amazon's existing {profile} APKs overlap device targeting; refusing ambiguous consolidation"
+            )
+        covered.update(all_targeted)
+        retained_legacy_device_ids.update(legacy_targeted)
+        catalogs.append(catalog)
+    if any(catalog != catalogs[0] for catalog in catalogs[1:]):
+        raise RuntimeError(f"Amazon returned inconsistent device catalogs across existing {profile} APKs")
+    # Older releases can target a mix of device classes from one APK. Every
+    # current release has a verified artifact for each class. Known devices are
+    # retargeted to their matching profile, while unknown legacy device IDs stay
+    # with the profile that already served them.
+    return retained_legacy_device_ids
+
+
 def upload_binary(store, edit, apk, code, profile, receipt):
     if apk.stat().st_size <= LARGE_APK_BYTES:
         uploaded, _ = store.call("upload new APK", "POST", edit + "/apks/upload", apk=apk)
@@ -281,12 +366,16 @@ def submit(store, packages, tag, receipt):
         existing, _ = store.call("list copied APKs", "GET", edit + "/apks")
         if not isinstance(existing, list) or not existing:
             raise RuntimeError("Amazon returned no existing APKs for the application")
-        old_by_profile = {}
+        variants_by_profile = {}
         for old in existing:
             profile = profile_for_version_code(old.get("versionCode"))
-            if profile in old_by_profile:
-                raise RuntimeError(f"Amazon has multiple existing {profile} APKs; refusing ambiguous targeting")
-            old_by_profile[profile] = old
+            variants_by_profile.setdefault(profile, []).append(old)
+        old_by_profile = {}
+        for profile, variants in variants_by_profile.items():
+            codes = [item.get("versionCode") for item in variants]
+            if len(set(codes)) != len(codes):
+                raise RuntimeError(f"Amazon has duplicate version codes among existing {profile} APKs")
+            old_by_profile[profile] = max(variants, key=lambda item: item["versionCode"])
         receipt["previous_version_codes"] = {
             profile: item["versionCode"] for profile, item in old_by_profile.items()
         }
@@ -302,8 +391,20 @@ def submit(store, packages, tag, receipt):
                 current_code = old["versionCode"]
                 if current_code >= item["version_code"]:
                     raise RuntimeError(f"Amazon {profile} APK is already at or ahead of the requested version")
+                variants = variants_by_profile[profile]
+                retained_legacy_device_ids = validate_profile_variants(store, edit, variants, profile)
+                if len(variants) > 1:
+                    receipt.setdefault("superseded_version_codes", {})[profile] = sorted(
+                        apk["versionCode"] for apk in variants if apk["id"] != old["id"]
+                    )
                 updated_apk = replace_binary(store, edit, old, item["apk"], item["version_code"])
-                target_binary(store, edit, updated_apk, profile, receipt)
+                for superseded in variants_by_profile[profile]:
+                    if superseded["id"] != old["id"]:
+                        remove_binary_from_draft(store, edit, superseded)
+                target_binary(
+                    store, edit, updated_apk, profile, receipt,
+                    retained_legacy_device_ids=retained_legacy_device_ids,
+                )
             else:
                 upload_binary(store, edit, item["apk"], item["version_code"], profile, receipt)
         versions, _ = store.call("verify draft APKs", "GET", edit + "/apks")

@@ -68,3 +68,39 @@ test("direct Plex only plays local library parts", async t => {
   assert.equal(page.items.length,1);
   assert.equal(client.stream(page.items[0]), "https://host/library/parts/1/2/file.mp4?X-Plex-Token=example");
 });
+
+test("private route carries sign-in, library and playback without direct fallback", async t => {
+  const calls = mockServer(t, login, {
+    Items: [{Id:"movie-1", Name:"Movie"}], TotalRecordCount:1,
+  });
+  const route = "http://127.0.0.1:43123/abcdefghijklmnopqrstuvwxyz/";
+  const client = await connect("Jellyfin", "https://media.example.test/jf", "alice", "pw", route);
+  await client.videos();
+  assert.equal(calls[0].url, route + "jf/Users/AuthenticateByName");
+  assert.equal(calls[1].url, route + "jf/Items?UserId=user-1&Recursive=true&IncludeItemTypes=Movie,Episode,Video&SortBy=SortName&StartIndex=0&Limit=40");
+  assert.equal(client.stream({path:"/Videos/movie-1/stream?Static=true&api_key="}),
+    route + "jf/Videos/movie-1/stream?Static=true&api_key=session-token");
+  assert.equal(calls.some(call => call.url.includes("media.example.test")), false);
+});
+
+test("HTTP media servers stay on the private route and retain their base path", async t => {
+  const calls = mockServer(t, login, {Items: [], TotalRecordCount: 0});
+  const route = "http://127.0.0.1:43123/abcdefghijklmnopqrstuvwxyz/";
+  const client = await connect("Jellyfin", "http://media.example.test:8096/jf", "alice", "pw", route);
+  await client.videos();
+  assert.equal(calls[0].url, route + "jf/Users/AuthenticateByName");
+  assert.equal(calls[1].url, route + "jf/Items?UserId=user-1&Recursive=true&IncludeItemTypes=Movie,Episode,Video&SortBy=SortName&StartIndex=0&Limit=40");
+  assert.equal(calls.some(call => call.url.includes("media.example.test")), false);
+});
+
+test("private route accepts only the native loopback capability URL", async t => {
+  const calls = mockServer(t);
+  for (const route of [
+    "https://127.0.0.1:43123/abcdefghijklmnopqrstuvwxyz/",
+    "http://localhost:43123/abcdefghijklmnopqrstuvwxyz/",
+    "http://127.0.0.1:43123/short/",
+    "http://127.0.0.1:43123/abcdefghijklmnopqrstuvwxyz/?to=https://evil.test",
+    "http://user@127.0.0.1:43123/abcdefghijklmnopqrstuvwxyz/",
+  ]) await assert.rejects(connect("Jellyfin", "https://media.example.test", "alice", "pw", route));
+  assert.equal(calls.length, 0);
+});

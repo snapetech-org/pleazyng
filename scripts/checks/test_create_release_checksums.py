@@ -18,6 +18,7 @@ class ReleaseChecksumTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             names = ('platform-reuse-provenance.json', 'appcast-macos-arm64.xml', 'appcast-macos-x86_64.xml',
+                     'pleazyng-ps5-PPSA98637.ffpfsc', 'pleazyng-ps5-provenance.json',
                      'pleazyng-amazon-firetv-provenance.json',
                      'pleazyng-amazon-firetv-emulator-provenance.json',
                      'pleazyng-tizen-arm-tester.tpk.json',

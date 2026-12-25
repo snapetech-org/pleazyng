@@ -50,7 +50,7 @@ on:
       play_track:
         description: Google Play track (used only for google-play)
         required: true
-        default: internal
+        default: production
         type: choice
         options:
           - internal
@@ -58,9 +58,9 @@ on:
           - beta
           - production
       play_release_status:
-        description: Play release status; draft keeps it out of distribution until reviewed in Play Console
+        description: Play release status; completed submits Production for Google review and rollout
         required: true
-        default: draft
+        default: completed
         type: choice
         options:
           - draft

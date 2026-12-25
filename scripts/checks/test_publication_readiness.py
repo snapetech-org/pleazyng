@@ -36,7 +36,7 @@ class PublicationReadinessTests(unittest.TestCase):
     def test_unbootstrapped_stores_skip_even_when_secrets_and_assets_exist(self):
         calls, (_, skipped, _) = self.run_channels({})
         self.assertFalse(any(x[0] == 'publish-app-stores.yml' for x in calls))
-        self.assertTrue(any('GOOGLE_PLAY_BOOTSTRAP_COMPLETE' in x['reason'] for x in skipped))
+        self.assertTrue(any('GOOGLE_PLAY_PRODUCTION_READY' in x['reason'] for x in skipped))
         for platform in ('IOS', 'TVOS'):
             self.assertTrue(any(f'APPLE_{platform}_STORE_UPLOAD_READY' in x['reason'] for x in skipped))
 
@@ -110,7 +110,7 @@ class PublicationReadinessTests(unittest.TestCase):
 
     def test_explicit_production_delivery_skips_the_testing_controller(self):
         calls, _ = self.run_channels({
-            'GOOGLE_PLAY_BOOTSTRAP_COMPLETE': 'true',
+            'GOOGLE_PLAY_PRODUCTION_READY': 'true',
             'GOOGLE_PLAY_AUTOMATIC_RELEASES': 'false',
             'GOOGLE_PLAY_TRACK': 'production',
             'GOOGLE_PLAY_RELEASE_STATUS': 'completed',
@@ -119,8 +119,19 @@ class PublicationReadinessTests(unittest.TestCase):
         self.assertEqual(play['play_track'], 'production')
         self.assertEqual(play['play_release_status'], 'completed')
 
-    def test_production_and_unrecognized_settings_are_rejected(self):
-        for settings in [{'GOOGLE_PLAY_TRACK': 'production'}, {'GOOGLE_PLAY_RELEASE_STATUS': 'inProgress'}]:
+    def test_automatic_google_play_is_production_only(self):
+        self.assertEqual(release.play_publication_settings({
+            'GOOGLE_PLAY_AUTOMATIC_RELEASES': 'true',
+            'GOOGLE_PLAY_AUTO_TRACK': 'production',
+        }), ('production', 'completed'))
+        with self.assertRaisesRegex(release.ReleaseError, 'must target Production'):
+            release.play_publication_settings({
+                'GOOGLE_PLAY_AUTOMATIC_RELEASES': 'true',
+                'GOOGLE_PLAY_AUTO_TRACK': 'internal',
+            })
+
+    def test_unrecognized_or_unfinished_settings_are_rejected(self):
+        for settings in [{'GOOGLE_PLAY_TRACK': 'staging'}, {'GOOGLE_PLAY_RELEASE_STATUS': 'inProgress'}]:
             with self.assertRaises(release.ReleaseError):
                 release.play_publication_settings(settings)
 

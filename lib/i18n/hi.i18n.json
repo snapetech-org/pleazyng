@@ -3961,7 +3961,7 @@
     "localNetworkPermission": "Pleazyng आपके स्थानीय नेटवर्क पर आपके मीडिया सर्वर और प्लेबैक उपकरणों से कनेक्ट करता है।",
     "locationPermission": "Pleazyng स्थान एक्सेस का उपयोग करता है जब iOS इसे अपने स्थानीय नेटवर्क का पता लगाने और अपने मीडिया सर्वर से कनेक्ट करने के लिए आवश्यक है।",
     "photoLibraryPermission": "मीडिया कला के रूप में उपयोग करने के लिए अपनी फोटो लाइब्रेरी से छवियों का चयन करें।",
-    "cameraPermission": "QR कोड स्कैन करने के लिए एक साथी दूरस्थ जोड़ने के लिए।"
+    "cameraPermission": "निजी कनेक्शन सेट अप करने या Companion Remote को जोड़ने के लिए QR कोड स्कैन करें।"
   },
   "universalMedia": {
     "title": "खुले मीडिया",
@@ -6457,6 +6457,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

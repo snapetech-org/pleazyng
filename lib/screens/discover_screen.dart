@@ -5,6 +5,7 @@ import '../media/ids.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:plezy/widgets/app_icon.dart';
 
 import '../widgets/server_activities_button.dart';
@@ -104,6 +105,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   bool _switchingProfile = false;
   final PageController _heroController = PageController();
   final ScrollController _scrollController = ScrollController();
+
+  /// True once Home has scrolled: the toolbar over the page fills in (rows passed under its title and buttons).
+  final ValueNotifier<bool> _toolbarFilled = ValueNotifier(false);
+
+  void _onToolbarScroll() {
+    _toolbarFilled.value = _scrollController.hasClients && _scrollController.offset > 12;
+  }
+
   final ValueNotifier<int> _heroIndex = ValueNotifier<int>(0);
   Timer? _autoScrollTimer;
   Timer? _indicatorTimer;
@@ -430,6 +439,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _heroFocusNode = FocusNode(debugLabel: 'hero_section');
+    _scrollController.addListener(_onToolbarScroll);
     _heroFocusNode.addListener(_onHeroFocusChanged);
     _discover = context.read<DiscoverProvider>();
     _seenLoadGeneration = _discover.loadGeneration;
@@ -613,6 +623,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     _heroIndex.dispose();
     _heroController.dispose();
     _scrollController.dispose();
+    _toolbarFilled.dispose();
     _heroFocusNode.removeListener(_onHeroFocusChanged);
     _heroFocusNode.dispose();
     _tvRetryFocusNode.dispose();
@@ -950,6 +961,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final colorScheme = Theme.of(context).colorScheme;
     final foregroundColor = colorScheme.onSurface;
     return ToolbarScrim(
+      // The TV layout keeps its rows below the toolbar, so only the layouts that scroll under it fill in.
+      solid: PlatformDetector.isTV() ? null : _toolbarFilled,
       child: Row(
         children: [
           if (!PlatformDetector.isTV())
@@ -1462,7 +1475,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   return _buildHeroItem(_onDeck[index]);
                 },
               ),
-              if (_onDeck.length > 1)
+              // A phone or tablet pages the carousel by swiping, so the arrows are for a pointer: they stay off a
+              // touch-only handheld and come back as soon as a mouse is connected.
+              if (_onDeck.length > 1 &&
+                  (!PlatformDetector.isMobile(context) || RendererBinding.instance.mouseTracker.mouseIsConnected))
                 PositionedDirectional(
                   start: 12,
                   end: 12,

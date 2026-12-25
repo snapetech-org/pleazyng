@@ -3,10 +3,44 @@ import 'package:plezy/media/media_part.dart';
 import 'package:plezy/media/media_stream.dart';
 import 'package:plezy/media/media_version.dart';
 import 'package:plezy/ng/core/media/ng_format.dart';
+import 'package:plezy/ng/core/detail/ng_versions.dart';
 
 import '../../../test_helpers/media_items.dart';
 
 void main() {
+  test('picture labels preserve explicit source information', () {
+    String? label({String? range, String? transfer, bool dv = false, bool hdr = true}) {
+      final version = MediaVersion(
+        id: 'v',
+        parts: [
+          MediaPart(
+            id: 'p',
+            streams: [
+              MediaStream(
+                id: 's',
+                kind: MediaStreamKind.video,
+                hdr: hdr,
+                dolbyVision: dv,
+                hdrType: MediaHdrType.fromTags(range, transfer),
+              ),
+            ],
+          ),
+        ],
+      );
+      return ngRangeWord(NgCopyFormat.of(version), version);
+    }
+
+    expect(label(), 'HDR');
+    expect(label(transfer: 'arib-std-b67'), 'HLG');
+    expect(label(range: 'HLG'), 'HLG');
+    expect(label(transfer: 'smpte2084'), 'PQ');
+    expect(label(range: 'HDR10', transfer: 'smpte2084'), 'HDR10');
+    expect(label(range: 'HDR10Plus'), 'HDR10+');
+    expect(label(range: 'HDR10', dv: true), 'Dolby Vision');
+    expect(label(hdr: false), 'SDR');
+    expect(ngRangeWord(const NgCopyFormat(), const MediaVersion(id: 'none')), isNull);
+  });
+
   group('ngResolutionOf', () {
     test('classifies standard, scope, named 4k, and unknown dimensions', () {
       expect(ngResolutionOf(const MediaVersion(id: 'v1', width: 3840, height: 2160)), NgResolution.uhd);

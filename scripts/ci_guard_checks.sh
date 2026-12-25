@@ -18,6 +18,9 @@ else
   exit 1
 fi
 
+PYTHONPATH="$ROOT_DIR:$ROOT_DIR/scripts${PYTHONPATH:+:$PYTHONPATH}" \
+  python3 -B roku/tests/test_private_connection_package.py
+
 for checker in \
   scripts/checks/check_rebrand.py \
   scripts/checks/check_deep_link_schemes.py \

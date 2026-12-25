@@ -60,12 +60,14 @@ class AddJellyfinScreen extends StatefulWidget {
   /// profile (typical for the global Connections screen entry point).
   final Profile? targetProfile;
   final MediaBrowserDialect dialect;
+  final String? privateUrl;
   final FutureOr<JellyfinConnectionAuthService> Function()? _authServiceFactory;
   final FutureOr<List<DiscoveredJellyfinServer>> Function()? _localDiscoveryFactory;
 
   const AddJellyfinScreen({
     super.key,
     this.targetProfile,
+    this.privateUrl,
     this.dialect = MediaBrowserDialect.jellyfin,
     @visibleForTesting this._authServiceFactory,
     @visibleForTesting this._localDiscoveryFactory,
@@ -104,7 +106,12 @@ class _AddJellyfinScreenState extends State<AddJellyfinScreen>
   @override
   void initState() {
     super.initState();
-    unawaited(_discoverLocalServers());
+    if (widget.privateUrl != null) {
+      _urlController.text = widget.privateUrl!;
+      _isDiscoveringLocalServers = false;
+    } else {
+      unawaited(_discoverLocalServers());
+    }
   }
 
   @override

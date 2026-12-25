@@ -369,14 +369,14 @@ class WatchTogetherProvider extends ChangeNotifier {
   }
 
   /// Logs why a create or join failed, from setting up the party to the
-  /// relay's answer: the user sees only the code's text.
+  /// relay's answer: logs keep only the stable protocol code.
   Future<T> _logFailure<T>(String action, Future<T> Function() attempt) async {
     try {
       return await attempt();
     } on owp.PartyException catch (error) {
       if (error.code != owp.ErrorCode.cancelled) {
         final relays = _customRelayBaseUrl() == null ? 'the public relays' : 'the custom relay';
-        appLogger.w('WatchTogether: $action failed on $relays: ${error.code}: ${safeRelayErrorForLog(error.message)}');
+        appLogger.w('WatchTogether: $action failed on $relays: ${error.code}');
       }
       rethrow;
     }
@@ -732,7 +732,7 @@ class WatchTogetherProvider extends ChangeNotifier {
       party.setMedia(media, copy, positionMs: positionMs < 0 ? 0 : positionMs);
       return true;
     } on owp.PartyException catch (error) {
-      appLogger.w('WatchTogether: setMedia refused: ${error.code} ${error.message}');
+      appLogger.w('WatchTogether: setMedia refused: ${error.code}');
       return _shareFailed(party, current);
     }
   }
@@ -845,7 +845,9 @@ class WatchTogetherProvider extends ChangeNotifier {
   }
 
   WatchNotice _refused(owp.PartyException error) {
-    appLogger.d('WatchTogether: ${error.code}: ${error.message}');
+    // Relay messages are remote-controlled and can contain secrets or
+    // identifying data. Keep the stable protocol code for diagnostics.
+    appLogger.d('WatchTogether: ${error.code}');
     return RefusedNotice(error.code);
   }
 
@@ -858,7 +860,7 @@ class WatchTogetherProvider extends ChangeNotifier {
 
   /// [error] says why a [owp.EndReason.lost] room could not be resumed.
   WatchNotice? _ended(owp.EndReason reason, owp.PartyException? error) {
-    if (error != null) appLogger.w('WatchTogether: room lost: ${error.code}: ${error.message}');
+    if (error != null) appLogger.w('WatchTogether: room lost: ${error.code}');
     _attached = false;
     final party = _party;
     // A player that keeps its file open is the next party's to attach.

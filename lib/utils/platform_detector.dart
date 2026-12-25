@@ -324,8 +324,11 @@ class PlatformDetector {
   /// These TV ports use the manufacturer's media pipeline, without libmpv.
   static bool usesNativeTvMedia() => _webOSBuild || _tizenBuild;
 
+  /// A per-launch presentation choice. Retain the Linux device, libmpv and readers.
+  static final bool isPs5Linux = Platform.isLinux && Platform.environment['PLEAZYNG_PS5_LINUX'] == '1';
+
   static bool isTV() {
-    return TvDetectionService.isTVSync();
+    return isPs5Linux || TvDetectionService.isTVSync();
   }
 
   /// Whether the device itself is a TV, ignoring the force-TV layout setting.
@@ -338,7 +341,7 @@ class PlatformDetector {
   /// TV-only home layout (spotlight rail, hero banner, Organizer action
   /// menus): real TV hardware only. Force TV mode on a desktop keeps the
   /// desktop pages, which need a mouse (hover, click arrows, scroll wheel).
-  static bool usesTvHomeLayout() => isTV() && !isDesktopOS();
+  static bool usesTvHomeLayout() => isPs5Linux || (isTV() && !isDesktopOS());
 
   /// Layout preferences cannot disable a reader installed on this device.
   static bool get usesLivingRoomPublications => usesNativeTvMedia() || isAppleTV();

@@ -17,11 +17,16 @@ import 'ng_movie_page.dart' show ngDetailPillGap, ngDetailUnderlay;
 
 /// Keep the same eligibility and execution as More. Do not offer any destructive
 /// shortcut. A current download opens management instead of deleting the file.
+///
+/// The page's row stays short (the S5 board has five pills): of More's entries only a running download and Shuffle
+/// stand beside it. Download, Watchlist, Add to, Request and the bonus extras are one press away in More.
 class NgTitleShortcuts extends StatefulWidget {
-  const NgTitleShortcuts({super.key, required this.item, required this.height, this.bonus});
+  const NgTitleShortcuts({super.key, required this.item, required this.height});
   final MediaItem item;
   final double height;
-  final VoidCallback? bonus;
+
+  /// More's entries that also get a pill on the page.
+  static const onPage = {'shuffle_play'};
 
   @override
   State<NgTitleShortcuts> createState() => _ShortcutsState();
@@ -91,10 +96,7 @@ class _ShortcutsState extends State<NgTitleShortcuts> {
             icon: progress.status == DownloadStatus.completed ? 'check' : 'download',
           ),
         for (final choice in _choices)
-          if (choice.value != 'add_to') pill(choice.label, () => unawaited(_activate(choice))),
-        if (widget.bonus != null) pill(t.bonusExtras.title, widget.bonus!),
-        for (final choice in _choices)
-          if (choice.value == 'add_to') pill(choice.label, () => unawaited(_activate(choice))),
+          if (NgTitleShortcuts.onPage.contains(choice.value)) pill(choice.label, () => unawaited(_activate(choice))),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {BackHandler, Pressable, StyleSheet, Text, View} from 'react-native';
+import {BackHandler, Linking, Pressable, StyleSheet, Text, View} from 'react-native';
 import {WebView} from '@amazon-devices/webview';
+import AsyncStorage from '@amazon-devices/react-native-async-storage__async-storage';
 import {
   useHideSplashScreenCallback,
   usePreventHideSplashScreen,
@@ -8,6 +9,9 @@ import {
 import {allowGameNavigation, GameInvite, gameInvite} from './gameInvite';
 import {NativeAudio} from './NativeAudio';
 import {StoreSupport} from './StoreSupport';
+import PleazyngPrivateNetwork from '@amazon-devices/pleazyngprivatenetwork';
+
+const PRIVATE_PROFILE_KEY = 'pleazyng.private-connections.v1';
 
 export function App() {
   usePreventHideSplashScreen();
@@ -15,6 +19,7 @@ export function App() {
   const [invite, setInvite] = useState<GameInvite>();
   const [audio, setAudio] = useState(false);
   const positions = useRef(new Map<string, number>());
+  const homeWebView = useRef<WebView>(null);
   const [error, setError] = useState('');
   function exitGame() {
     setInvite(undefined);
@@ -60,6 +65,7 @@ export function App() {
       ) : (
         <WebView
           key="home"
+          ref={homeWebView}
           style={styles.screen}
           source={{uri: 'file:///pkg/assets/index.html'}}
           javaScriptEnabled
@@ -73,6 +79,70 @@ export function App() {
           onShouldStartLoadWithRequest={request => request.url === 'file:///pkg/assets/index.html'}
           onMessage={event => {
             const message = event.nativeEvent.data;
+            try {
+              const request = JSON.parse(message);
+              if (request?.type === 'openExternal' && typeof request.url === 'string') {
+                try {
+                  const url = new URL(request.url);
+                  if (url.protocol === 'https:') void Linking.openURL(url.href);
+                } catch {
+                  setError('The approval link is invalid. Check the connection details.');
+                }
+                return;
+              }
+              if (request?.type === 'privateNetwork' && typeof request.id === 'string' && request.request) {
+                void PleazyngPrivateNetwork.request(JSON.stringify(request.request)).then(
+                  result => {
+                    const detail = JSON.stringify({id: request.id, result});
+                    homeWebView.current?.injectJavaScript(
+                      `window.dispatchEvent(new CustomEvent('pleazyng-private-result',{detail:${detail}}));true;`,
+                    );
+                  },
+                  () => {
+                    const detail = JSON.stringify({id: request.id, error: true});
+                    homeWebView.current?.injectJavaScript(
+                      `window.dispatchEvent(new CustomEvent('pleazyng-private-result',{detail:${detail}}));true;`,
+                    );
+                  },
+                );
+                return;
+              }
+              if (request?.type === 'privateStore' && typeof request.id === 'string' && request.request) {
+                void (async () => {
+                  const operation = request.request.op;
+                  if (operation === 'get') {
+                    const envelope = await AsyncStorage.getItem(PRIVATE_PROFILE_KEY);
+                    return envelope ? await PleazyngPrivateNetwork.open(envelope) : null;
+                  }
+                  if (operation === 'set' && typeof request.request.value === 'string') {
+                    const envelope = await PleazyngPrivateNetwork.seal(request.request.value);
+                    await AsyncStorage.setItem(PRIVATE_PROFILE_KEY, envelope);
+                    return 'saved';
+                  }
+                  if (operation === 'remove') {
+                    await AsyncStorage.removeItem(PRIVATE_PROFILE_KEY);
+                    return 'removed';
+                  }
+                  throw new Error('Unsupported private profile operation.');
+                })().then(
+                  result => {
+                    const detail = JSON.stringify({id: request.id, result});
+                    homeWebView.current?.injectJavaScript(
+                      `window.dispatchEvent(new CustomEvent('pleazyng-private-result',{detail:${detail}}));true;`,
+                    );
+                  },
+                  () => {
+                    const detail = JSON.stringify({id: request.id, error: true});
+                    homeWebView.current?.injectJavaScript(
+                      `window.dispatchEvent(new CustomEvent('pleazyng-private-result',{detail:${detail}}));true;`,
+                    );
+                  },
+                );
+                return;
+              }
+            } catch {
+              // Existing audio and invitation messages are intentionally plain text.
+            }
             if (message === 'nativeAudio') {
               setError('');
               setAudio(true);

@@ -86,6 +86,19 @@ use Amazon's large upload and attach API. The workflow fills missing required
 release notes and retains listing assets and IAP configuration. If a commit
 response is lost or an edit remains open, inspect the receipt and console before
 retrying.
+
+If Amazon's live catalog contains multiple APKs in one device-profile version
+range, delivery reads each APK's targeting before changing the edit. It
+consolidates them only when their targeted model sets are disjoint and Amazon
+returns the reviewed device catalog. Older APKs may target more than one device
+class; the workflow replaces them with the current release artifacts, moves
+recognized models to their matching profile, and keeps previously targeted
+unclassified Amazon device IDs on the profile that already served them. A
+legacy model that Amazon removes or disables blocks replacement rather than
+silently losing compatibility. Conflicting targets or a changed recognized
+device catalog stop the update before any APK is removed. Cleanup and
+replacement apply to the draft edit; Amazon's live listing changes only when
+the validated edit is committed.
 For a fresh retry against an existing published release, run:
 
 ```sh

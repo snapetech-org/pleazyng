@@ -47,6 +47,10 @@ python3 scripts/retry_release_channel.py \
   --retry-failed --wait
 ```
 
+Amazon submission and verification modes are carried in the previous run
+title and translated to the current workflow's `amazon_mode` dispatch input.
+The retry keeps the original channel mode and release tag.
+
 This automated retry supports internal/closed testing, using `draft` or
 `completed`; it does not select production or rollouts automatically. Inputs
 are non-secret workflow values. Credentials remain in the workflows' existing

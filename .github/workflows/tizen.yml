@@ -147,6 +147,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Verify staged Tizen source compatibility
         run: python3 scripts/tizen/package.py preflight
       - name: Install Tizen host test prerequisites
@@ -164,7 +170,7 @@ jobs:
             sudo rm -rf /var/lib/apt/lists/*
             sleep $((attempt * 15))
           done
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.47.8'
           cache: true
@@ -182,20 +188,7 @@ jobs:
 
   package:
     needs: [validate, select-runners]
-    if: >-
-      inputs.build_package
-      && (
-        github.ref == 'refs/heads/main'
-        || startsWith(github.ref, 'refs/tags/v')
-        || (
-          inputs.tester_build
-          && inputs.runner_pool == 'public'
-          && !inputs.store_build
-          && !inputs.include_seller_office_handoff
-        )
-      )
-      && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid')
-      && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen')
+    if: ${{ (inputs.build_package && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-package"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     timeout-minutes: 60
     env:
@@ -220,6 +213,12 @@ jobs:
           persist-credentials: false
       - name: Verify staged Tizen source compatibility
         run: python3 scripts/tizen/package.py preflight
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Install Tizen host build prerequisites
         shell: bash
         run: |

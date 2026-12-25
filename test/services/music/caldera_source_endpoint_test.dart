@@ -98,7 +98,7 @@ void main() {
     current = true;
     actions.clear();
     handler = null;
-    http = HttpClient();
+    http = createCalderaLanHttpClient();
     endpoint = CalderaSourceEndpoint(
       id: sourceId,
       peers: {address.address},

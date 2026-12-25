@@ -6,6 +6,7 @@ import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/ng/core/detail/ng_person_controller.dart';
+import 'package:plezy/ng/core/library/ng_copy_watch_sync.dart';
 import 'package:plezy/ng/tv/detail/ng_person_page.dart';
 import 'package:plezy/ng/tv/onboarding/ng_onb_page.dart';
 
@@ -81,6 +82,38 @@ Future<NgPersonController> _pumpPerson(WidgetTester tester, {Size canvas = board
 }
 
 void main() {
+  test('filmography groups identified copies and keeps remakes, exclusions and opt-out', () async {
+    final items = [
+      for (final id in ['one', 'two', 'remake'])
+        testMediaItem(
+          id: id,
+          title: 'Same name',
+          kind: MediaKind.movie,
+          serverId: 's1',
+          libraryId: id,
+          guid: id == 'remake' ? 'plex://movie/b' : 'plex://movie/a',
+        ),
+    ];
+    final registry = NgCopyRegistry.instance;
+    addTearDown(registry.clear);
+    Future<int> count({bool merge = true, Set<String> excluded = const {}}) async {
+      final c = NgPersonController(
+        name: 'Actor',
+        source: _Source(items),
+        mergeCopies: merge,
+        excludedLibraries: excluded,
+      );
+      addTearDown(c.dispose);
+      await c.load();
+      return c.count(NgPersonFilter.movies);
+    }
+
+    expect(await count(merge: false), 3);
+    expect(await count(excluded: {items[1].libraryGlobalKey!}), 3);
+    expect(await count(), 2);
+    expect(registry.siblingsOf(items.first.globalKey).single.globalKey, items[1].globalKey);
+  });
+
   setUpAll(() async {
     LocaleSettings.setLocaleSync(AppLocale.en);
     await loadNgFonts();
@@ -118,6 +151,15 @@ void main() {
       final name = tester.getRect(find.byKey(const ValueKey('name')));
       // The page is drawn at 2x on the board canvas: 20 dp of clear room is 40 px.
       expect(name.left - portrait.right, greaterThanOrEqualTo(40));
+    });
+
+    testWidgets('the posters line up with the filter chips above them', (tester) async {
+      final c = await _pumpPerson(tester);
+      final first = c.shown.first.item.globalKey;
+      final poster = tester.getRect(find.byKey(ValueKey('ng-person-title-$first')));
+      final chips = tester.getRect(find.byKey(const ValueKey('chips')));
+      // 6 dp in, so the grown card's ring lands on the line (the page is drawn at 2x).
+      expect(poster.left - chips.left, closeTo(12, 2));
     });
 
     testWidgets('focus starts on the first poster; Right moves along the row', (tester) async {

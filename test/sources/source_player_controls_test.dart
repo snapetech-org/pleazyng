@@ -380,10 +380,7 @@ void main() {
           ChangeNotifierProvider<SourcePlayback>.value(value: playback),
         ],
         child: InputModeTracker(
-          child: MaterialApp(
-            theme: monoTheme(MonoPalette.dark).copyWith(platform: TargetPlatform.macOS),
-            home: const SourcePlayerScreen(),
-          ),
+          child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: const SourcePlayerScreen()),
         ),
       ),
     );

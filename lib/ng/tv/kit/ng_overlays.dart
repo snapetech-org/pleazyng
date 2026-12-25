@@ -442,7 +442,7 @@ class _NgSheetListState extends State<NgSheetList> {
                   children: [
                     for (var i = 0; i < widget.children.length; i++) ...[
                       if (i > 0) SizedBox(height: widget.gap),
-                      _KeepVisible(child: widget.children[i]),
+                      NgKeepVisible(child: widget.children[i]),
                     ],
                   ],
                 ),
@@ -473,9 +473,9 @@ class _NgSheetListState extends State<NgSheetList> {
   }
 }
 
-/// Scrolls its child into view when focus lands inside it.
-class _KeepVisible extends StatelessWidget {
-  const _KeepVisible({required this.child});
+/// Scrolls its whole child into view when focus lands inside it (a shelf with its title).
+class NgKeepVisible extends StatelessWidget {
+  const NgKeepVisible({super.key, required this.child});
 
   final Widget child;
 

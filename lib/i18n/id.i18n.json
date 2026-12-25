@@ -3940,7 +3940,7 @@
     "localNetworkPermission": "Pleazyng terhubung ke server media dan perangkat playback Anda di jaringan lokal Anda.",
     "locationPermission": "Pleazyng menggunakan akses lokasi ketika iOS membutuhkan untuk mengidentifikasi jaringan lokal Anda dan menghubungkannya ke server media Anda.",
     "photoLibraryPermission": "Pilih gambar dari perpustakaan foto Anda untuk digunakan sebagai karya seni media.",
-    "cameraPermission": "Mengimbas kode QR untuk berpasangan dengan Companion Remote."
+    "cameraPermission": "Pindai kode QR untuk menyiapkan koneksi pribadi atau memasangkan Companion Remote."
   },
   "universalMedia": {
     "title": "Media Terbuka",
@@ -6430,6 +6430,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

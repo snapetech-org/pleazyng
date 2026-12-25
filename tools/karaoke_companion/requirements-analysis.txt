@@ -1,3 +1,5 @@
-# Python 3.11 remains supported by the companion; librosa 1.x needs 3.12.
+# Keep the companion on librosa releases that support each Python version.
+# librosa 1.1.0 dropped Python 3.12; retain 1.0.1 there.
 librosa==0.11.0; python_version < "3.12"
-librosa==1.0.1; python_version >= "3.12"
+librosa==1.0.1; python_version >= "3.12" and python_version < "3.13"
+librosa==1.1.0; python_version >= "3.13"

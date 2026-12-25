@@ -126,6 +126,23 @@ class NgDetailController extends ChangeNotifier {
     return null;
   }
 
+  /// The year of the newest episode the server has. The seasons' own years can be years behind on a show that is still
+  /// running, so the air dates of the episodes read so far count too ([_loadNewestSeason] reads the last season's).
+  int? get lastAiredYear {
+    int? last;
+    void add(int? year) {
+      if (year != null && (last == null || year > last!)) last = year;
+    }
+
+    for (final s in _seasons) {
+      add(s.year);
+    }
+    for (final e in _episodes.values.expand((eps) => eps)) {
+      add(DateTime.tryParse(e.originallyAvailableAt ?? '')?.year);
+    }
+    return last;
+  }
+
   /// Cast and crew: directors first ("Director"), then the cast in billing order.
   List<NgPerson> get people {
     final out = <NgPerson>[];
@@ -326,6 +343,7 @@ class NgDetailController extends ChangeNotifier {
     if (s != null) await _loadEpisodes(s);
     final following = nextSeason;
     if (following != null) unawaited(_loadEpisodes(following));
+    unawaited(_loadNewestSeason());
     if (_nextEpisode == null && s != null) {
       final eps = episodesOf(s) ?? const [];
       _nextEpisode = eps.firstWhere((e) => !e.isWatched, orElse: () => eps.isEmpty ? s : eps.first);
@@ -363,6 +381,20 @@ class NgDetailController extends ChangeNotifier {
     final eps = await _guard('episodes', () => source.children(season));
     if (_disposed) return;
     _episodes[season.globalKey] = eps ?? const [];
+    _notify();
+  }
+
+  /// The last season's episodes, for [lastAiredYear]. A failed read is not kept: opening that season reads it again.
+  Future<void> _loadNewestSeason() async {
+    MediaItem? newest;
+    for (final s in _seasons) {
+      if ((s.index ?? 0) > (newest?.index ?? 0)) newest = s;
+    }
+    if (newest == null || _episodes.containsKey(newest.globalKey) || newest.globalKey == nextSeason?.globalKey) return;
+    final key = newest.globalKey;
+    final eps = await _guard('newest season', () => source.children(newest!));
+    if (_disposed || eps == null || _episodes.containsKey(key)) return;
+    _episodes[key] = eps;
     _notify();
   }
 

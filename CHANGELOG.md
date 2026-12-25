@@ -1,243 +1,165 @@
 # Changelog
 
 ## [Unreleased]
-- Allow owner-dispatched, nonpublishing cross-platform QA builds from the QA branch on public runners while keeping versioned releases on their trusted path.
-- Disable autocorrect and suggestions in media search so Android keyboards preserve exact titles.
-- Use provider-neutral labels for shared Steam and Sunshine / Moonlight streaming controls.
+
+- Credit the upstream genres feature request and implementation: [@D0NF4l3](https://github.com/D0NF4l3) proposed [Plezy issue #2871](https://github.com/edde746/plezy/issues/2871), and [@edde746](https://github.com/edde746) contributed the [Genres tab implementation](https://github.com/edde746/plezy/commit/ffe7d792d865750880e6fc3369c7ec2ff08b37dc) to upstream Plezy. Pleazyng independently adapted and integrated the genre tab and single-genre Browse behavior.
+- Keep Windows Neural inference on the RX 7900 XT when present; do not fall through to a generic GPU after its adapter-specific DirectML route fails.
+- Show Shuffle only for MediaBrowser library types the sequential launcher supports.
+
+- Verify the ANVIL weight bytes inside PS5 source and folder archives against their locked digests before packaging.
+- Initialize both right-halo pixels in stride-one PS5 ANVIL tiles and compare the small GPU feature tensor against full CPU output.
+- Accept the exact checksummed VideoOut EDID header quirk documented by the console probe while keeping saved EDID validation strict.
+- Pin SSDP description requests to the verified responder address while preserving the advertised hostname for HTTP and TLS identity.
+- Force a full release retry when a required non-Apple platform output was canceled alongside Apple runner acquisition.
+- Fold every eligible server's short Next Up row into its matching Continue Watching row.
+- Remove machine-specific simulator status and capacity measurements from the billing README.
+- Animate focused TV title captions back from their full-text position instead of snapping to the ellipsis.
+- Keep Apple billing module docs focused on durable broker policy and StoreKit qualification, with live runner and CI status in the owner runbook.
+- Keep direct Plex tokens on the configured server origin by rejecting cross-origin probe redirects and bounding same-origin hops.
+- Harden GitHub Actions Java provisioning by switching all `setup-java` jobs to signature-verified Microsoft OpenJDK downloads and rejecting cached or unsigned JDKs.
+
+- Isolate billing sandbox lifetime-account credentials from production credentials on Windows and tvOS.
+- Authenticate Steam gateway WebSocket sessions before admission and preserve redaction of credentialed download failures.
+- Improve TV library consistency, playback resume, and media labels.
+- Use shared streaming labels for Steam and Moonlight, keep the relay editor alive through dismissal, and clarify podcast filters.
+- Expand independent Android and desktop interaction checks and retain all Automotive validation outputs.
+- Preserve typed search terms by disabling keyboard autocorrection and suggestions. Update profile and downloads checks for touch and TV layouts.
+- Keep PS5 card focus visible and correct FEL rendering at high resolutions.
+- Fix a PS5 build failure when the FEL decoder and motion processing compile together.
+
+- Read connected HDMI display capabilities from PS5 Playback diagnostics when VideoOut provides the live EDID.
+- Add a manual private-JIT Apple billing simulator build with task-scoped scratch cleanup, rejecting redirected pass checks, validating Apple certificate chains, and removing temporary signing credentials. Record that local StoreKit Testing on iOS Simulator does not qualify App Store server transactions; keep that sandbox gate outstanding.
+- Record merged Packer PR #104 and local policy validation. Document stale, invalid Aftermortal workflow refs as the current group-8 blocker and keep Simulator StoreKit separate from App Store Sandbox server verification.
+- Add Apple StoreKit LOCALTEST coverage for all three tip products and drive Pleazyng's actual trial and tip UI in an iOS Simulator. The UI flow displays all three offers and buys one small tip locally; its local transaction remains unverified. Keep App Store Sandbox and successful Worker verification as separate gates.
+
+- Show the release year beneath titles in PS5 library and search grids when the provider supplies it.
+
+- Require GitHub's hosted-runner failure annotation before recovering a frozen release, accept unstarted jobs left queued by root cancellation only as retry work, and rerun the full matrix whenever another Apple qualification gate was incomplete.
+- Recover the full frozen release matrix after a hosted Apple job is canceled before runner assignment, carrying the exact failed-run identity through both controller passes with source-bound proof and a distinct retry identity. Ignore a failed release-tag preflight only when the selector is the sole successful job and every build lane stayed skipped.
+- Restrict Apple source qualification to the workflow-selected commit so manual dispatch cannot supply an arbitrary commit SHA to privileged cached builds.
+- Keep native Caldera private-LAN connections on the selected peer when an app-level HTTP proxy is configured.
+- Set the Vega private-network TurboModule CMake policy floor required by pinned SDK policies CMP0095 and CMP0099.
 - Avoid calling setState during Wi-Fi transfer cleanup when the screen is being disposed.
-- Show a Back control on the Auto-downloads page so empty states can return to Downloads.
-- Save podcast automation settings against the persisted subscription while the active source list refreshes.
-- Identify the TV Browse destination by its visible seeded title after remote navigation.
-- Keep the source playback seek and custom-speed input alive until their dialogs finish closing.
-- Support larger podcast feeds up to 24 MiB while keeping RSS parsing bounded.
-- Give server-side HLS transcodes 90 seconds to produce a first segment before the player reports a stalled open.
-- Apply locale effects after bulk settings changes only when locale preferences changed, keeping reset and import feedback responsive.
-- Keep the RomM game-link input controller alive until its dialog route finishes closing.
-- Keep the user-hosted relay editor controller alive until its dialog route finishes closing.
-- Allow 45 minutes for ARM64 Android tablet and Automotive emulators running in hosted software emulation to finish booting.
-- Reveal the collapsed TV navigation rail before checking its destination labels in the Home interaction flow.
-- Reveal the collapsed TV navigation rail before opening Libraries from the TV Home route.
-- Use Maestro's supported Android D-pad key for the TV home onboarding flow.
-- Refresh Stremio catalog sources immediately after add-on connection, enabling Explore without reopening the app.
-- Use a podcast-appropriate label for the all-publications filter.
-- Show a no-results message when a podcast search has no matches.
-- Show a clear required-field message for a missing BookOrbit password when adding a source.
-- Clear stale validation errors when switching between file-source types.
-- Keep General settings open when changing the metadata language.
+- Use Pillow's upstream ImageMath overflow fix for the branding build dependency.
+- Allow slow server-side HLS transcodes 90 seconds to produce their first segment.
+- Read podcast policies from persisted subscriptions during source-list refreshes and accept RSS catalogs up to a bounded 24 MiB.
+- Keep RomM and external-access text fields alive through dialog teardown, clear stale source-form validation when switching kinds, and show a required-password message for new BookOrbit sources.
+- Clear stale Open Media errors when the mode or address changes and distinguish an empty podcast library from a search with no matches.
+- Keep the source-player seek input alive through dialog dismissal after applying a valid time.
+- Align the interactive codec-track waits with the 90-second startup budget for slow HLS transcodes.
+- Restore TV back navigation for auto-download and onboarding pages, keep profile providers in TV side drawers, and refresh Stremio catalogs when add-ons change.
+- Skip unchanged locale effects during bulk settings updates and disable Open Media actions until an address is entered.
+- Serve private proxy responses with fixed media types, `nosniff`, and a sandbox content policy, and expose diagnostic logs as `nosniff` octet-stream attachments.
+- Find unconfigured destinations under More in the TV sidebar. Configured shelves, Podcasts, Games and Connectors move into the main list. Saved picks appears there when you save a title. More remembers whether you left it open.
+- On the TV Podcasts page, Left from the first card opens the sidebar, and an empty page offers Discover, Add feed, Audiobookshelf and Import OPML as named tiles.
+- Keep playback controls on TV title pages and move Download, Watchlist, Add to, Request and Extras into More. Unwatched counts on posters are off by default on TV, with a switch in Settings > Appearance. Short Next Up rows can join Continue Watching while keeping their own episode actions.
+- Show the newest movies beside the TV search keyboard before anything is typed, and slide a long title under the highlighted poster so look-alike names can be told apart.
+- Keep search and category filters on the new TV Connectors page, update Explore title pages, name the Games header buttons, and fix small player labels (chapter names, subtitle formats, the next-episode switch on films). TV messages now sit at the bottom of the page and move up only over player controls.
+- Fix the TV Music page ignoring the remote the first time it opened from another page, and the Games header buttons being out of the remote's reach.
+- On phones and tablets, fill the Home and title-page toolbar once the page scrolls under it, hide the carousel arrows without a mouse, and start on the dark theme unless you already chose a theme. System continues to follow your device.
+
+- Add more sources or import files from populated reading shelves. Scan new connections and refresh compatible sources across the shelf while keeping cached publications available.
+
+- Open Podcasts from More in the TV sidebar before setup. Add individual feeds, import subscriptions in bulk, and combine episodes from RSS and multiple Audiobookshelf servers in one library.
+
+- Keep Settings open when changing number/date formatting or metadata language.
 - Disambiguate duplicate metadata-language names with their language codes.
-- Let TV onboarding Back leave server forms instead of looping into an Android ANR.
-- Keep the current screen open when changing regional number and date formatting.
-- Explain that Podcast Index discovery requires its own API key and secret.
-- Clear stale Open Media validation errors when switching modes or editing an address.
-- Disable Open Media playback actions until an address is entered, avoiding a generic parse error on empty submission.
-- Keep external link plan label inputs alive until their dialog finishes closing.
-- Keep OPDS catalogs browsable when entries include bounded inline image covers.
-- Show S3 bucket guidance only on S3 source forms.
-- Support TV onboarding that opens the Jellyfin form directly or first asks for the server type.
-- Give small NG rows enough height for two-line captions so empty states and compact track rows do not overflow.
-- Keep Ng music tool drawers inside the active profile navigation scope so smart playlists and shared playlists retain their required providers.
+
+- Show source setup choices at the top of empty reading shelves and preselect the shelf in the connection form.
+
+- Open Ebooks, Audiobooks, Comics, and Magazines from More in the redesigned sidebar before connecting a source, even with Libraries collapsed.
+
+- Record the current-source billing Worker retest: 23 tests pass, sandbox health returns 204, and production capabilities and tip routes remain closed.
+- Record current Play, Cloudflare and Apple billing qualification status, including the outstanding local Apple simulator and store-verification gates.
+- Pass 62 focused supporter UI and service tests for lifetime offers, restore, tip gating and Apple trial disclosure; keep these separate from live App Store sandbox qualification.
+- Route Android billing sandbox compilation and packaging through the capacity-selected local JIT runner, and fail closed when private capacity is unavailable.
+- Record the successful 2026-12-24 KSPLD0 local JIT Play AAB build and clarify that its release-mode artifact does not qualify sandbox purchases.
+- Record the Apple sandbox tester and NFS-backed Mac capacity; document the Packer admission PR and GitHub Actions billing gate blocking the private simulator workflow.
+- Build the Apple billing simulator candidate with sources, Flutter cache, temporary files, and Xcode DerivedData on kspld0 NFS, reducing the local APFS floor to 4 GiB.
+- Specify the two-simulator Apple sandbox lifetime restore and three-tip qualification flow without TestFlight or tester groups.
+- Bound the Play billing qualification bundle to arm64 and x64 so its AOT compilers fit the local JIT memory envelope.
+- Bootstrap the pinned Rust launcher for Android MilkRust staging and align sandbox native ABIs with the arm64/x64 qualification bundle.
+
+- Use an available PS5 hardware decoder for a seekable UHD AVC or HEVC pane. Recover through FFmpeg from the last playback position on decoder failure. Keep other panes at their source size and report the decoder used.
+
+- Automatically save original media from selected Plex, Jellyfin and Emby folders and new episodes from subscribed podcasts while Pleazyng is open. Bind each rule to its account, keep saved files when a rule is paused or cancelled, and check enabled sources hourly.
+
+- Add Watch Together rooms on PS5 with TLS-protected relays, reconnect and synchronized playback. Each participant plays an authorized local copy; the relay receives the display names, room controls and shared title.
+
+- Add PS5 library ordering, hidden library access, collapsible servers and reconnection from the navigation menu.
+- Prepare full-size Multiview surfaces before starting seekable UHD video and pace independent uploads. Report decoded and submitted pictures for each pane, ANVIL processing time, scanout mode and VideoOut status in Playback diagnostics.
+- Distribute full-resolution ANVIL rows across available workers and run a four-stream 4K playback and upload check during PS5 packaging.
+
+- Add direct PS5 connector sign-in with four-character Plex codes, code replacement, polling and retry. Prevent cancelled Plex, Jellyfin, Emby and Stremio requests from completing in a later session. Test all seven native providers in the packaged player.
+
+- Resume seekable titles in PS5 Multiview and carry the selected position into the regular player. Prepare frames ahead of presentation, use contiguous full-width texture uploads and drain delayed pictures at the end of a video.
+
+- Evaluate each ANVIL layer once per row on PS5. Preserve full-width 4K corrections while reducing repeated computation and memory use for both desktop models.
+
+- Add Find Your Next, pick history, filters, comparisons and private group voting to native PS5. Bind new Plex picks and Multiview panes to the original server across discovery order changes.
+
+- Bring connected Home shelves, spotlight rotation, library shortcuts and configurable row order to native PS5. Search across Plex servers, open related titles, update watch status and choose among direct-play editions. Request source artwork for Jellyfin and Emby.
+
+- Add separate-client Private Connections to Vega and HarmonyOS using the shared Go WireGuard, Tailscale/Headscale and Tailcat engine. Import WireGuard QR images, pair Tailcat from a one-time phone QR, and approve Tailscale over HTTPS. Vega seals profiles with its app-private keystore; HarmonyOS seals them with a HUKS AES-GCM key. Harmony API requests use an exact-origin local CONNECT proxy, and AVPlayer uses a loopback media route. Pair Roku and PS5 to an active phone route with a one-use QR and compare the short code on both screens; both clients route the saved HTTP or HTTPS server origin through the authenticated local gateway and keep the phone's VPN credentials on the phone. Roku uses device-scoped crypto and SceneGraph certificate/header fields; PS5 uses AES-GCM app-private storage and its source-patched HTTP/MPV request path. Vega playback, Harmony SDK/device behavior, and Roku/PS5 device playback remain unqualified.
+- Qualify Google Play lifetime account claim and emulator-to-emulator restore, and repeat no-charge sandbox coverage for all three developer tips.
+- Use App Store sandbox transactions on a development-signed iOS Simulator build to qualify Apple server verification; keep local StoreKit tests separate.
+- Expose provider title pages on PS5 with cast and watch actions, and align native library shelves with Flutter TV spacing.
+- Preserve source dimensions through 4096 × 2160 in native PS5 multiview. Prefer the highest-resolution compatible direct rendition and draw each video at its final pane size. Use dedicated GPU mappings for large textures so the interface retains room for text and controls.
+- Open mixed text and illustrated EPUB chapters in reading order on PS5. Preserve consecutive images, bookmarks and manga navigation. Render PDFs with a 3840-pixel long edge.
+- Mix two sources in PS5 multiview, adjust volume per pane, swap side-by-side panes and toggle fullscreen without disconnecting the other streams. Saved layouts retain provider references, pane order and audio levels while excluding stream URLs and credentials.
+- Extend the PS5 reader with RAR5 and WebP pages, image-based EPUB chapters, chapter-wide search, bookmarks, zoomed-page navigation, manga controls and explicit Komga progress actions. Align the native theme, startup destinations and sidebar with TV navigation.
+- Pair separately tagged Profile 7 enhancement tracks only when stream identity and timestamps match, preserving base-layer fallback on invalid or missing pairs. Real-disc compatibility, sustained frame rate and Dolby Vision HDMI signalling remain unqualified.
+- Decode paired Steam and Moonlight H.264 gateway streams inside the PS5 player and preserve JPEG compatibility for Roku.
+- Run optional ANVIL-S and ANVIL-M refinement at source resolution on SDR video in PS5 neural motion smoothing. Verify both graphs and packed weights against reference samples. Full-model CPU inference can take seconds per frame. HDR uses the motion confidence network. [@NihilDigit](https://github.com/NihilDigit) contributed the upstream [ANVIL source](https://github.com/NihilDigit/anvil/commit/f701fd9b01b9fbb20822637b5d82cac626079e5f) and [pinned model revision](https://huggingface.co/NihilDigit/anvil/commit/fa97e30f6aabe897bd4f6f82d971ad607f5d61fa). Pleazyng independently adapted and integrated both models. PS5 device performance remains unqualified.
+- Add an experimental [native PS5 and PS5 Pro client](docs/maintainers/ps5.md), independently adapted from the [EVO Player v0.14.5 release commit](https://github.com/sainsaji/EVO-PLAYER-PS5/commit/3d7804bf9cd7b08857f9b75057950193ef70df48) by [@enigmaticrex](https://github.com/enigmaticrex) in [@sainsaji's project](https://github.com/sainsaji/EVO-PLAYER-PS5). Open Plex, Jellyfin, Emby, M3U or Xtream directly from Home; use Triangle to switch to the library. Releases include an image, folder ZIP, corresponding source and a build record.
+- Add a native PS5 controller menu with multiview and selected-pane audio, Seerr search and requests, public RSS and Atom subscriptions, local music and audiobooks, EPUB, TXT and CBZ reading, and Pleazyng sign-in and lifetime status. Pleazyng independently integrated the streaming libraries from [ProsperoLight 1.000.380 by @BlackBearRevived](https://github.com/BlackBearRevived/ProsperoLight/commit/2264c2279f58a78533b785382e526e35c774e01f) and [Steam Link PS5 v1.2.0 by @jmelovich](https://github.com/jmelovich/Steam-Link-PS5/commit/731424c62377493dfa7fed24c94b69d3247a05fb) for direct playback and multiview while retaining both standalone clients. New setups request 2160p at 60 fps. The host determines the negotiated stream. Both direct clients try the native PS5 decoder first and recover through FFmpeg at the same resolution. The overlay shows the active decoder and picture size.
+- Extend the native PS5 and PS5 Pro client with BookOrbit, Jellyfin publication shelves, OPDS 2 catalogs, CBR and CB7 comics, in-player Steam and Moonlight gateway sessions, and faster Profile 7 FEL playback with negotiated 720p game streams. See the [PS5 implementation notes](docs/maintainers/ps5.md) and [upstream source credits](UPSTREAM_ATTRIBUTION.md).
+- Run Linux ThreadSanitizer on a compatible hosted runner and fail before compilation if its ASLR entropy cannot be qualified.
+- Package the full Linux app for PS5 as `pleazyng-ps5-linux-x64.tar.xz`. Launch `pleazyng-ps5.sh` for controller navigation and fullscreen TV Home. The console package preserves shared libraries and leaves out four hardware-specific Intel and NVIDIA plugins.
+- Keep the saved game catalog available when a network blocks multicast discovery.
+- Install the Rust launcher on Linux build workers that need it for the bundled music visualizer.
+- Run browser checks on hosted Ubuntu where Chromium can install its required system libraries.
+- Install Ruby and the archive tools needed to check Apple plugin selection and package contents on Linux runners.
+- Install the Go version required by Private Connections before Linux and Android builds and TV acceptance tests.
+- Keep each private Apple job’s Flutter SDK cache on internal storage and install Chromium’s required libraries for reader tests.
+- Document the current Google Play billing sandbox qualification state.
+- Fix Android test builds on private runners by using their network proxy for FFmpeg, Android SDK, Gradle and Robolectric downloads.
+- Allow the MacBook Air to run all three Apple test suites and build unsigned release packages with the matching Xcode SDKs.
+- Select compatible hosted or private hybrid runners from fresh capacity and the reported hosted allowance, keeping native hosted fallback when private capacity is missing or stale.
+- Fix the private connection library build for LG webOS and check that the ARM library ships in the TV package.
+- Serialize hosted Apple qualification, compatibility checks and packages through one per-run Xcode queue.
+- Route Rosetta containment and the Intel macOS release check through the available hosted Apple Silicon `xcode-27` runner.
+- Give the Podcasts page the TV design: covers for what you are listening to, new episodes and your subscriptions, with filters and full episode lists.
+- Add a source on TV in two steps: choose where your files are, then fill in a short form with the rarely used settings folded away. The SMB domain is now saved.
+- Label the Podcasts filter "All" instead of "All books", and keep the startup diagnostics when Android starts the app only for its background music service.
+- On TV, keep the highlighted Home card on screen after playback, open the menu with Left from Games and book pages, show the last menu entry in full, keep the Games buttons clear of the clock and keep source icons visible on the highlighted row.
+- Skip the launch-screen theme when Android starts the app only for its background music service, instead of logging an error.
+- Open TV libraries faster: keep recently used library tabs, prepare the top libraries after start and show saved rows on a cold start. Keep each profile's library rows and watched marks separate, and expire old snapshots from the bounded cache.
+- On TV, load and select downloaded subtitles in the player, add next episodes to Continue Watching, and keep the saved sort when a library opens grouped or on a genre.
+- On TV, stop redrawing hidden player controls, keep only used searches under Recent searches, count merged libraries once, line up person-page posters, fit long cast names on their cards and show the year of a show's newest episode.
+- Read Jellyfin books and audiobooks directly from read-only book libraries, and surface explicitly tagged spoken-word audio from music libraries in the existing publication shelves.
+- Recover failed tvOS and Tizen release packages from the captured source run, preserve successful platform artifacts, and tie temporary size thresholds to measured packages.
+- Lock the iOS camera plugin Pod so deployment-mode installs include the committed plugin set.
+- Stage both on-demand motion model packs before Google Play packaging and verify the NPU and Tensor models in the finished bundle.
+- Apply release CI eligibility checks to Intel Mac compatibility tests on the requested Apple runner pool and let the shared broker handle automatic Rosetta checks without requiring local runner administration permissions.
+- Keep Nix package metadata current when a release reuses Android packages from a verified build or assembly retry.
+- Keep karaoke analysis pins compatible with Python 3.11, 3.12 and 3.13, and align Android motion export with LiteRT Torch 0.11.1 and the Google Tensor SDK 2.6 nightly.
+- Update the server WebRTC transport and verified CI and test tooling pins.
+- Build the private-network runtime with the pinned Go toolchain on Apple platforms, Tizen, webOS and both Windows architectures. On ARM64, select MinGW Clang for Go during tests and packaging while Flutter plugins keep MSVC.
+- Refresh the Android Gradle plugin, Gradle, Media3 and XZ dependencies, add the JUnit Platform launcher, and keep Android model-pack tests within the decoder's memory budget.
+- Wait for replacement video to load before switching audio or subtitle sources again. Allow more startup time for slow HLS transcodes and keep the track selector steady while chapter data loads.
+- Clear an exact Settings page title after opening its search result, so the page shows all controls. Keep TV music drawers in the active profile and give two-line captions room to fit.
+- Keep each source shelf focused on its media type, handle inline OPDS covers, and clarify when S3 and Podcast Index credentials are needed.
+- Explain invalid game links and public library addresses. Prevent saving a channel group with a blank name.
+- Fix Moonlight and Steam compilation on older Tizen toolchains and select the correct Android visualizer toolchain on macOS.
+- Set up a private server before sign-in with WireGuard, Tailscale, Headscale or Tailcat. Save connections on this device, scan a QR code or send a WireGuard setup to a TV. The browser streaming gateway is a service endpoint; this repository has no standalone browser media client. See the [setup guide](docs/plezyng/private-connections.md) for platform availability.
+- Make desktop search use a native text field, add sidebar and profile-panel close controls, and show clear back buttons on detail and Find your next screens. Keep Music inside the expandable Libraries group and improve desktop sign-in readability.
+- Put desktop sign-in choices on a solid surface so their labels stay readable over the welcome artwork.
 - Show Jellyfin and Emby separately alongside Plex on TV, Roku and HarmonyOS. Vega now supports server sign-in, the public Jellyfin demo and direct video playback from a library.
 - Let Vega's remote Back key reach the native exit action from the home WebView.
 - Gate native developer tips on the matching Cloudflare store capability, load products when enabled, and verify and consume Play tips without granting lifetime access. Enable lifetime purchases and tips in the isolated billing sandbox while preserving explicit disables and the closed production rollout; cover lifetime restore across separate account sessions.
-- Configure the visible Android Play sandbox emulator pair for host keyboard input; document the physical-device passkey QR limitation and Google's account-verification block without changing license tester groups or tracks.
-- Build distinct Amazon Fire TV, touchscreen tablet and Automotive APKs, retain all three packages and provenance in the release artifact, verify their manifest/device profiles, and rebuild an incomplete Android release artifact from its frozen source before delivering all profiles in one Appstore edit; include the rebuild proof in the tag-freeze gate.
-- Retain the signed Amazon Automotive APK and provenance with the Automotive validation artifact so the aggregate profile check can verify every required package.
-- Run the Automotive emulator QA helper from the pinned workflow revision when product-source checkout predates that helper.
-- Preserve the full iOS CocoaPods candidate diff and changed-file list for review when regenerating plugin integration files.
-- Exercise core, TV, media, catalog and disposable profile flows on the Fire TV emulator.
-- Check out the Automotive parked setup Maestro flow from the workflow revision with its emulator helper.
-- Tie Android Moonlight source provenance to each job's checked out product commit, and give a new run identity to failed recoveries proven to have stopped before release assembly.
-- Announce the selected source audio track during transcoded playback so track language stays available to screen readers and UI automation.
-- Clear an exact destination title from Settings search when opening that settings page, so its controls are not hidden by the same filter.
-- Allow slow server-side HLS transcodes to produce their first segment before playback times out.
-- Keep shelf pages focused on their selected content type, and use generic sort and progress labels in shared source menus.
-- Limit source shelf sort choices to fields available for that media type, and use music labels for artist, album and recent playback.
-- Keep playback controls visible through slow hosted Maestro reads, and reopen codec track sheets before verifying selected tracks.
-- Let a playback source switch replace an open attempt before the backend starts its file.
-- Wait for replacement video files to load before applying another audio or subtitle source change.
-- Keep channel-group Save disabled until a nonblank name is entered.
-- Explain the required name and secure HTTPS website when adding a custom public library.
-- Run Fold interaction flows on a same-source Maestro APK while retaining posture smoke on the exact release APK.
-- Keep the video audio/subtitle selector in a stable position as first-frame controls become available.
-- Keep the video audio/subtitle selector stable when playback chapter metadata arrives after the first frame.
-- Show the translated invalid game-link message when Open game link is submitted empty or malformed.
-- Qualify Android release APKs on a Pixel Fold emulator across closed, open and tabletop postures before release assembly.
-- Add a Vega Live App Testing build with the Pleazyng package ID and an Amazon lifetime purchase check.
-- Use the current Amazon media module for Vega builds with the SDK 2 runtime.
-- Include the Amazon Vega OS playback preview packages in versioned GitHub releases.
-- Tighten hosted APT source matching, keep runner-selection receipts out of CI logs, and use wide sample counts for Moonlight audio and motion tests.
-- Find eBooks, Audiobooks and Comics under Libraries before connecting a source. Open a shelf to import files or connect a catalog. Games is visible by default on supported devices with setup for Steam Remote Play and Moonlight.
-- Open show, movie, season and episode details from their labels. Back from Settings or the open navigation rail returns to Home with the rail collapsed, and Back from Home asks to exit.
-- Match desktop browsing tile scale to TV at 4K. Adjust Display Scale in Appearance or use Ctrl+Plus, Ctrl+Minus and Ctrl+0 on desktop.
-- Restore the previous and next buttons for Home recommendations.
-- Alert the billing operator to elevated sign-in failures, gift activity and delivery errors without including customer details.
-- Recheck lifetime access after 30 days offline. Reconnect to verify an existing purchase without paying again.
-- Verify and stage the webOS libiconv source before cross-compilation so a GNU server outage cannot block the build.
-- Recheck Google Play ownership after returning to Pleazyng or refreshing account access so refunds take effect without reopening the app.
-- Run iOS signing checks and Apple uploads on the same hosted Xcode image as the iOS archive.
-- Keep development store accounts, trial dates and offline access separate from the live app.
-- Allow iOS signing fixes to reach App Review from a verified main commit before the full platform release.
-- Check for the matching Apple simulator runtime before compiling and download it when missing.
-- Keep billing credentials separate from per-app store activation and gift availability.
-- Check the signing purpose of both Apple certificates before accepting a transaction.
-- Claim email gifts with a short-lived pairing code from your signed-in app. The gift page never asks for your password.
-- Keep all Sherpa license notices in the flat iOS framework and verify that its signature covers Info.plist before packaging.
-- Support account requests from clients that send the request body without a declared size.
-- Add Cloudflare account recovery, signed lifetime access and verified email gifts for supported Apple and Google Play stores.
-- Preserve internal framework links when packaging Intel and Apple Silicon apps through a linked build directory.
-- Move the LG Paymentwall sandbox to Cloudflare so test checkout and delivery checks work independently of the previous servers.
-- Reuse the release’s Mac runner selection when queued Apple checks start after the capacity report expires.
-- Validate the required SpatialAudioBridge notice pair inside the actual iOS or tvOS app directory.
-- Remove verified static tvOS wrappers before optimizing and signing the packaged frameworks.
-- Run iOS simulator tests on hosted Xcode and use installed Python for Mac packaging.
-- Require manual selection of reviewed branches for pull request checks and keep automatic push checks on main.
-- Match the macOS CocoaPods lock to the prepared Sherpa plugin with its bundled license notices.
-- Verify Intel macOS emulator isolation under Rosetta on Apple Silicon, using the MacBook Air for trusted releases when available.
-- Refresh store and package descriptions to explain which libraries, files and playback options each edition supports.
-- Run private Apple native tests from local Mac storage and keep AppleDouble metadata out of speech source validation.
-- Keep both SpatialAudioBridge license notices in Apple packages while checking for unexpected duplicates.
-- Use the same hosted Xcode toolchain for macOS, iOS and tvOS releases and retry interrupted speech dependency downloads.
-- Verify Apple framework metadata from embedded signatures when codesign omits the hash, and align macOS dependencies with the enabled plugins.
-- Regenerate the TV theme golden after applying the selected theme across the shell and controls.
-- Keep Android settings tile density inherited from the settings group so interactive and plain rows have matching height.
-- Keep switch and checkbox rows on the density selected by their settings group, and scroll focused theme choices into view on D-pad entry.
-- Keep subtitle sheet footer actions in the track list so short sheets scroll instead of overflowing.
-- Declare Flutter asset copying as a dependency of Android package asset preparation under Gradle 9.
-- Update the Android build observer release check for all six packaged Android variants.
-- Keep the tvOS framework metadata check fixture's optimizer rooted in its temporary app tree.
-- WinGet now installs the required Microsoft Visual C++ runtime when it’s missing.
-- Refresh Apple Podfile metadata locks and align release localization counts with generated catalogs.
-- Remove the unused `noDescriptionAvailable` translation key and regenerate locale outputs.
-- Fix Android Gradle Kotlin DSL resolution for Automotive package validation.
-- Exclude the full generated Automotive plugin registrant at Java compile time and use the retained, checksum-locked Tizen 6.0 Unified snapshot.
-- Deduplicate byte-identical source notices in the unsigned iOS developer package before creating the IPA.
-- Keep the Sherpa app-consumer audit scoped to maintained sources instead of generated Android CMake dependency trees.
-- Run native lint analyzers only for changed source languages while retaining the finding and test-count ratchets.
-- TV playback settings now explain when to try HD detail, which videos skip it and how to compare the picture. HD detail remains off by default.
-- Start 10-bit HD directly on LG’s native player to avoid a black screen and a second startup. Recover faster if an HD texture freezes after Play.
-- Add optional SDR HD detail to TV mpv and Vega, Lanczos upscaling to TV ExoPlayer, native super resolution for smaller HarmonyOS video and a 24 Mbps Jellyfin/Emby option on Roku.
-- Samsung’s experimental HD detail mode can process 10-bit HEVC SDR up to 24 fps. LG keeps 10-bit playback native and offers HD detail for 8-bit SDR.
-- Stop repeated playback notifications on LG and Samsung TVs. Resume webOS HD detail directly at the saved position and return to native playback if frame delivery stays too slow.
-- Keep webOS HD detail active when LG restricts direct decoder access and show the actual decoding path in playback statistics.
-- Choose webOS HD detail from the resolved playback stream and show native fallback reasons in playback statistics.
-- Add optional HD detail processing for SDR video on webOS with light grain reduction and bounded sharpening.
-- Add an opt-in webOS developer recorder for decoder counters, picture settings and scaling during playback.
-- Show unavailable dropped-frame statistics as N/A on webOS and other players without frame counters.
-- Open the Ng home, navigation and detail pages on desktop with mouse scrolling, hover and right-click actions.
-- Fit webOS hardware video to the scaled screen and keep the original source crop.
-- Give Roku larger menu rows and a dedicated panel for the focused title, list position and connection status.
-- Adapt [@ncbudd](https://github.com/ncbudd)’s [TV design](https://github.com/ncbudd/pleazyng/commit/d1050bcd5955cb1df70625a5ffbd88dbb1e91285) for desktop, phone and tablet with responsive featured titles, Play and Details actions, artwork hover feedback and shared typography.
-- Keep TV controls and rows at a consistent viewing size across resolutions and center the connection screen.
-- Serve the Chocolatey package icon through a Chocolatey-compatible CDN.
+- Qualify Play lifetime unlock, sandbox account claim, cross-device restore, and all three consumable tips with no-charge orders on visible emulators. Keep Apple App Store sandbox transactions outstanding; leave alpha tester groups, tracks and production rollout unchanged.
 
-- Publish directly installable Android APKs per CPU architecture, keep updater-compatible archives, and separate Fire TV emulator payloads from physical-device packages.
-- Keep neural motion models bundled offline in verified compressed packs; extract only the selected model/provider closure and deduplicate corresponding RomM source archives without removing source or license notices.
-- Build Automotive Music with its own audio entry point and native dependency profile, preserving setup, profile protection, music, podcasts, audiobooks, downloads and audio playback while excluding unused video, game, reader and transcription payloads.
-- Reduce Apple native payloads with verified runtime stripping, tvOS-specific icon subsetting, and pinned macOS speech/Whisper source profiles. Add Intel and Apple Silicon DMGs alongside the universal app, with architecture-aware signed updates and shared notarization recovery.
-- Remove bundled desktop development files, share identical Linux libraries, strip app-owned webOS/Tizen binaries with separate debugging artifacts, and remove native packages' unused browser Whisper assets.
-- Publish the Tizen installer and exact corresponding native source separately from its small tester handoff, and enforce package inventories and size policies across release platforms.
-- Resolve the Apple JIT launcher's temporary-directory alias before creating the per-job Flutter SDK cache, while retaining cache symlink, ownership and containment checks.
-- Show one retry button and a clear trial message when the App Store purchase catalog is unavailable.
-- Prepare the 3.0.59 release from current main, preserving all unreleased fixes and platform changes.
-- Remove 13 unused English messages, regenerate locale catalogs, and reconcile structural coverage counts.
-- Reformat the Android voice-search handler to satisfy the native Kotlin formatter used by release CI.
-- Bring [@ncbudd](https://github.com/ncbudd)’s [TV redesign](https://github.com/ncbudd/pleazyng/commit/d1050bcd5955cb1df70625a5ffbd88dbb1e91285) to Pleazyng, including remote navigation, sign-in, browsing, Live TV, playback controls and Settings. Keep direct setup for independent sources and Settings search available on TV.
-- Run the App Store entitlement preflight on the hosted macOS 26 Intel runner pool.
-- Keep release recovery dispatch within GitHub’s 25-input limit by selecting the Windows rebuild through the existing recovery marker.
-- Allow frozen Apple store recovery to rebuild missing Linux and Windows outputs from the pinned product source.
-- Rebuild missing Windows x64 and ARM64 release outputs from the approved frozen packaging source during resumable recovery.
-- Remove excluded Games routes and Steam game adapters from Apple Store build inputs before AOT verification.
-- Allow Tizen to rebuild alongside approved Apple Store packaging recovery when its original artifact receipt cannot be verified.
-- Verify original platform artifact receipts against the frozen release run identity during Apple packaging recovery.
-- Rebuild failed Android and webOS outputs discovered from platform jobs during frozen release recovery.
-- Bound exact frozen-repair ancestry checks to the expanded reviewed release-recovery series.
-- Initialize frozen-repair mode before composing Android and Tizen recovery flags.
-- Accept the verified Tizen rebuild marker inside frozen Apple packaging recovery.
-- Sign embedded iOS frameworks with their declared bundle identifiers so App Store validation accepts the IPA.
-- Permit frozen release recovery to replace failed Apple native CI lanes only when their corresponding Apple packages are rebuilt from the same product source.
-- Allow the exact Samsung AAB recovery test blob in frozen packaging approvals.
-- Reuse the exact pinned Play bundle's Samsung LiteRT providers after Android symbol stripping, recording packaged and source hashes separately.
-- Regenerate the Samsung provider checksum manifest from verified packaged libraries so Gradle accepts the pinned AAB's Android-stripped ARM64 providers.
-- Import Samsung adapter libraries from the Android App Bundle native-library tree during offline runtime recovery.
-- Pass the trusted workflow commit explicitly when verifying frozen packaging repairs for release recovery.
-- Keep the Games settings route out of Apple Store builds so excluded Steam and ROMM code is removed from the App Store AOT binary.
-- Track Android and webOS rebuild lanes in recovered release workflow runs.
-- Give hybrid recovery runs that request webOS a broker-recognized tagged release title so private JIT dispatch can start.
-- Recover complete releases after Android or webOS lane failures while reusing verified outputs from passing platform jobs.
-- Rebuild only the failed Android and webOS lanes during captured-release recovery.
-- Rebuild captured Android and webOS failures during frozen Apple packaging recovery.
-- Derive frozen recovery Android rebuild proof from the original package job results.
-- Replace the private macOS PIP.framework integration with public AVKit Picture in Picture and keep subtitles composited in the playback layer.
-- Sync the Apple FFmpeg codec registry lock to the packaged MPV build revision.
-- Exclude Steam and Moonlight receiver and per-view channel identifiers from Apple Store restricted builds.
-- Keep the Samsung LiteRT runtime required in Android releases while excluding device-runtime staging from JVM and lint validation.
-- Parse Xcode codec link maps losslessly when toolchain diagnostics contain non-UTF-8 bytes.
-- Publish refreshed Linux MPV engine archives with the GLES runtime required by Dolby Vision smoke playback.
-- Use the Mac's current Tailnet IP and retained host-key alias in Apple signing reachability checks.
-- Refresh Linux MPV libraries from the verified native build and sync all platform pins to its current manifest.
-- Connect the internal Linux Standard Dolby Vision frame adapter, RGB8 carrier and atomic connector path to fullscreen playback on a compatible HDMI lease. Playback recovers inside Pleazyng when admission fails. The decoded-frame fix needs refreshed Linux engine archives. Physical validation is pending.
-- Resume the Linux Dolby Vision HDMI lease after a paused seek when the new picture is ready. Subtitle track changes immediately recheck output eligibility.
-- Preserve authored Dolby Vision L3, L4, L8–L11 and L254 metadata in the Linux Standard carrier using the v2 engine interface and [@CroqueMr's CM 4.0 transport reference](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/mpv_dvbridge_cm4.h). This requires the next Linux engine archive.
-- Implement and test the Linux Standard Dolby Vision carrier packer using ETSI CCM packets and [@CroqueMr's public carrier reference](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/CB1/src/cb1_transport_glsl.h). The packer preserves frame metadata and exact RGB8 scanout bytes.
-- Prepare the internal Linux atomic connector transaction for Standard Dolby Vision on supported RGB8 HDMI drivers. A matching pageflip and connector-state readback confirm kernel acceptance. Physical output qualification is pending. The driver contract comes from [@CroqueMr's AMD transport implementation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch).
-- Update the server toolchain to Go 1.27.5 and pin its matching container image to fix reachable Go standard-library vulnerabilities.
-- Focus the selected theme and scroll it into view when opening Appearance settings with a D-pad.
-- Recover Plex servers during first sign-in when the resource list contains malformed entries or advertises a Plex Direct hostname over HTTP. Try Plex Direct hostnames over HTTPS and offer the consent-based Direct Plex setup for local servers that only advertise an HTTP address.
-- Discover compositor-offered Linux HDMI connectors and validate driver support and DRM lease ownership internally. Keep ownership status separate from actual Dolby Vision output in diagnostics; native DV HDMI presentation remains unfinished. The connector ABI reference comes from [@CroqueMr's driver implementation](https://github.com/CroqueMr/libreelec-CB1/blob/b52e599683636b1ae3771ebc01be413660df4fbb/projects/Generic/patches/linux/linux-9920-amd-dcn-native-dv.patch); the independently implemented client uses the [Wayland DRM lease protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/1.49/staging/drm-lease/drm-lease-v1.xml).
-- Prevent canceled or superseded library sign-ins from saving patron credentials after profile teardown or revoking a newer session while secure storage is busy.
-- Open Music, Podcasts, Live TV and Games directly from first-run setup inside the authorized profile; preserve protected-profile checks and consume the setup route only once.
-- Remove OverDrive lending and its relay endpoints. Public-library website links remain available.
-- Run explicitly authorized podcast downloads, notifications and retention in supported OS workers, with profile-scoped consent, shared work leases, cancellation and manual-file protection.
-- Stop detail-page theme audio from overlapping Apple Music and defer UI-only notifications safely during profile teardown without delaying playback-owner retirement.
-- Show platform/channel capabilities before setup and purchase and in Settings and diagnostics; use the same versioned catalog for the public edition matrix.
-- Improve account/security and capability translations, record exact source and review provenance, and retain explicit English fallbacks for text that has not been reviewed.
-- Record the exact remaining internal Linux DV carrier, metadata, connector and presentation interfaces using primary API and driver sources. Keep embedded DV/FEL and HDR recovery available while native DV HDMI remains unavailable; no external player handoff is restored.
-- Keep filtered Tizen HDR10 video in an internal native 10-bit Vulkan output with source-depth pixels, static metadata forwarding, subtitles and framing controls. Probe the actual device and reject unsupported formats; native DV HDMI and physical TV qualification remain separate requirements.
-- Extend desktop motion vectors to native-depth UHD/HDR through the matching OpenCL engine ABI, fit cropped SDR films into Neural models without stretching, and report generated output rather than filter attachment. Older engines keep renderer blending.
-
-
-- Align the local Dart format gate with the canonical 120-column formatter.
-- TV motion smoothing now estimates motion on the GPU and warps native-size frames, with explicit blend fallback and processing-resolution diagnostics. Removed the hidden 640×360 reduction on Mali-G510 TVs; current-device UHD performance remains to be measured.
-
-- Keep local libraries reachable during server outages, add a profile-bound Games entry, and make settings searchable with focused results and expandable advanced controls. Keep Apple Music controls available throughout the profile session.
-- Preserve selected GameStream quality, seats and surround through host negotiation and platform decoders; use the shared Apple HDR renderer and real 7.1 Opus speaker routing. Reject unavailable HDR/codec paths before launching.
-
-- Keep verified cross-store lifetime access available offline with account/store/device-bound signed grants. Add self-service recovery, passphrase changes and session revocation without losing purchases or gifts.
-- Give Apple Music an app-owned queue, pause/resume/seek/skip controls and native state reconciliation. Coordinate it with video, file audio, music and karaoke, and cancel late starts after ownership changes.
-
-- Negotiate native GameStream codecs, stream dimensions and multichannel Opus from the host and decoder capabilities; implement controller mappings, sustained and trigger rumble, and host-requested motion sensors. Platform adapters continue to grant only the decode/output paths they implement.
-- Repair Android instrumentation asset registration for AGP 9, provision Windows Flutter archive extraction, and refresh package indexes inside the pinned Snap build container.
-- Initialize parental-control settings in the IPTV deep-link regression test and isolate subtitle-font test resets from production code so maintained Dart analysis can pass.
-- Keep automatic Linux Dolby Vision playback and compatibility recovery inside Pleazyng. Remove the Kodi/CB1 handoff and its bundled addon and service helpers; retain embedded DV/FEL rendering and HDR-first recovery. Native Dolby Vision HDMI output remains unfinished until the embedded player provides it.
-- Keep server credentials out of external media-control artwork targets, including mixed-case HTTP schemes and network-path references, while preserving authenticated server thumbnails.
-- Harden final-AAB optimization reports against malformed metadata and add real-browser security checks for publication image suspension and restoration.
-- Suspend hidden comic and EPUB image ownership without closing the book, preserve reading position and annotations on return, and release closed thumbnail dialogs.
-- Release Vega smoothing decoders and CPU/GPU buffers while paused, hidden or using native PiP, then resume from the current playback position with the selected strength.
-- Share packet-buffer allowances across active MPV and ExoPlayer sessions, reclaim backward history first, and preserve explicit buffers, UHD read-ahead and live-TV cache settings. Forward memory pressure to Android's separately owned MPV fallback.
-- Release hidden artwork and subtitle bitmaps across Flutter platforms, suspend obsolete image requests, and restore images without losing page or scroll state. Keep background media artwork on its own bounded queue.
-- Downsample media-control artwork during decoding on Android and Apple platforms, bound desktop artwork, and coalesce rapid track changes without retaining stale covers.
-- Allow Android R8 to shrink the embedded streaming receiver safely, enable optimized resource shrinking, and retain verified DEX coverage reports for Play release bundles.
-- Reduce the bundle further by keeping the desktop ANVIL model on Windows/Linux, using lossless runtime logos, and removing unused generated translation lookup maps while retaining all 37 languages and RomM message fallbacks.
-- Move native libmpv pins to the verified mpv-build revision 6f4c77df, with Apple, Android, Linux and Windows binaries published for that revision.
-- Attach the exact processed App Store build before an Apple review submission so a replacement build can be submitted without a separate manual attach step.
-- Keep focused Apple Store builds on the last fully published native revision when native main has incomplete artifacts, and use that verified pin for the tvOS 3.0.52 build 215 review update.
-- Update release packaging to version 3.0.56 on all supported platforms, with the tvOS App Store package carrying marketing version 3.0.52 and build 215 for the existing review submission.
-- Add universal parental controls in Settings: a PIN-gated content-rating limit, optional unrated-title blocking, restricted live channels, a 15-minute unlock window, and a lock-now action.
-- Strip stray spaces before punctuation when sanitizing podcast descriptions and chapter labels.
-- Restore the TV remote and system Back button on Android 13–15, including Android TV 14. The Android 16 double-pop guard dropped raw Back keys whenever Flutter registered its Back callback, but those versions only use that callback when the manifest opts in (#331).
-- Generate real in-between frames for desktop MPV motion smoothing on Linux (Windows follows once its libmpv is rebuilt; until then it keeps blending). MPV now warps frames along codec or estimated motion vectors (any codec, SDR up to 1080p at 24/30 fps) and fills every display phase at 120 Hz; Neural accepts HEVC and other codecs and keeps generating vector-warped frames when the model can't keep up instead of generating none.
-- Confirm desktop motion smoothing changes on screen: say what actually runs, why Neural fell back, when MPV blending will look unchanged at the current refresh rate, and when an attached Neural filter generates no frames.
-- Recover GitHub release assembly when a successful build retry skips source recording and publication.
-- Wait for WebSocket handlers to finish before removing server test data.
-- Run Apple native qualification and unsigned tvOS packaging on the hosted ARM64 Xcode 27 image.
-- Keep single-layer Dolby Vision Profile 8.1 on local HDR10 playback on compatible LG TVs when the server omits enhancement-layer metadata.
-- Update release packaging to version 3.0.55 on all supported platforms.
-
-- Keep compatible build, test and package jobs on public GitHub-hosted runners by default; reserve private JIT for explicit Apple lanes and the verified webOS storage overflow.
-- Format maintained Dart source with the canonical 120-column formatter.
-- Regenerate Slang catalogs after `build_runner` and run manual product, translation-packing and packed-locale generators last so clean checkouts retain generated outputs.
-- Refresh the Apple FFmpeg codec-consumer integrity hash after adding native packet-budget mediation.
-- Keep the Android DEX gate's `--enforce` help text compatible with Python 3.14.
 ## [3.0.55] - 2026-12-04
 
 ### Highlights
@@ -1692,7 +1614,7 @@
 
 - Package matching release Flutter engine and Dart artifacts in Android's minified validation build, and boot its activity during instrumentation to catch VM startup failures.
 
-- Keep the library picker visible on phones by placing toolbar actions in an accessible overflow menu and truncating long library titles within the available width.
+- Keep the library picker visible on phones by placing toolbar actions in an accessible overflow menu and truncating long library titles within the available width; Pleazyng independently adapted [upstream Plezy issue #3021](https://github.com/edde746/plezy/issues/3021), reported by [@Altarentys](https://github.com/Altarentys) and fixed by [@edde746](https://github.com/edde746) in [commit 06598fe](https://github.com/edde746/plezy/commit/06598fe202259c70311f65a43fe76eac8c5f1e90). See [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md#narrow-phone-libraries-toolbar-fix-2026-11-18).
 
 - Make the compressed-subtitle boundary fixtures use explicit best compression so their original size and compression-ratio assertions remain valid with newer JDK zlib versions.
 
@@ -1942,10 +1864,10 @@
 - Keep recently added playback and subtitle messages on the approved English fallback until translations are reviewed.
 - Guard iOS-only Flutter callback headers so the pinned tvOS engine builds with Xcode 27.
 - Verify Apple Steam archive architectures one at a time for Xcode 27.
-- Offer a server transcode after an eligible Plex HTTP 500 file refusal.
-- Preserve health status after a transient timeout when the current server endpoint is still reachable.
-- Keep TV focus on the visible route and avoid no-op nested scrolling that can collapse the library header.
-- Explain when a downloaded subtitle fails to appear in the player.
+- Offer a server transcode after an eligible Plex HTTP 500 file refusal; Pleazyng adapted the behavior from [Plezy PR #2911](https://github.com/edde746/plezy/pull/2911), with full source credit in [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md#credited-plezy-commits).
+- Preserve health status after a transient timeout when the current server endpoint is still reachable; independently integrated [upstream commit 41c8aa0768e9](https://github.com/edde746/plezy/commit/41c8aa0768e9e21a1ad2b37a170daf149bf13ffe) by [@edde746](https://github.com/edde746).
+- Keep TV focus on the visible route and avoid no-op nested scrolling that can collapse the library header, adapting [upstream commits e68af60f58ef](https://github.com/edde746/plezy/commit/e68af60f58ef6d14a1d7c55c4d163a7da4c94652) and [63f8cd84c78d](https://github.com/edde746/plezy/commit/63f8cd84c78d684b6ed2d19cf989ec61dade8417) by [@edde746](https://github.com/edde746).
+- Explain when a downloaded subtitle fails to appear in the player, independently adapting [Plezy PR #2874](https://github.com/edde746/plezy/pull/2874), contributed upstream by [@jucor](https://github.com/jucor).
 - Wait for a queued active-profile rebind cycle to settle before returning to its caller.
 - Add the repository root to Python guard-test imports so nested CI checks resolve project modules.
 - Find the Linux `gio-launch-desktop` helper in `/usr/lib` when packaging the app bundle.
@@ -1980,17 +1902,21 @@
 - Fix the pinned Opus CMake package config for Windows builds with a relative install prefix.
 
 - Fall back to packaged LiteRT providers when Qualcomm HTP context preparation fails.
-- Normalize modifier scan codes on remote Android keys when they obscure the actual key.
-- Mark rejected Plex account tokens as needing sign-in again and retry profile binding after the next sign-in.
-- Keep the explicitly selected Jellyfin subtitle when same-language files tie on metadata.
-- Match the active display's refresh rate during fullscreen playback on macOS without changing its resolution or scaling.
-- Ask which library or server copy to play when Continue Watching merges several copies of a title.
-- Shuffle full Plex video-library sections through server queues and route MediaBrowser libraries through the existing complete paged queue.
-- Log specific Watch Together relay connection failures while keeping existing user-facing error notices.
+- Normalize modifier scan codes on remote Android keys when they obscure the actual key, adapting [Plezy issue #2883](https://github.com/edde746/plezy/issues/2883) reported by [@josephelunt](https://github.com/josephelunt) and [upstream commit ff2a02b7936e](https://github.com/edde746/plezy/commit/ff2a02b7936ecc68f9d4444b3e83459825af0a8d) by [@edde746](https://github.com/edde746).
+- Mark rejected Plex account tokens as needing sign-in again and retry profile binding after the next sign-in; adapt [Plezy issue #2904](https://github.com/edde746/plezy/issues/2904), reported by [@Technifocal](https://github.com/Technifocal), with the fix from [upstream commit 0a9ad36e27bf](https://github.com/edde746/plezy/commit/0a9ad36e27bfff7e45d4eb9dd363a4ad7d47b47a) by [@edde746](https://github.com/edde746).
+- Keep the explicitly selected Jellyfin subtitle when same-language files tie on metadata, independently adapting [Plezy PR #2880](https://github.com/edde746/plezy/pull/2880), contributed upstream by [@jucor](https://github.com/jucor).
+- Match the active display's refresh rate during fullscreen playback on macOS without changing its resolution or scaling, adapting [upstream commit 9829d247f5fc](https://github.com/edde746/plezy/commit/9829d247f5fc142aeefe7bce09bf712d24e48e1a) by [@edde746](https://github.com/edde746).
+- Ask which library or server copy to play when Continue Watching merges several copies of a title, adapting [upstream commit caf76b9589ba](https://github.com/edde746/plezy/commit/caf76b9589ba67e26e6f1820603c20ef8a5a9cb1) by [@edde746](https://github.com/edde746).
+- Shuffle full Plex video-library sections through server queues and route MediaBrowser libraries through the existing complete paged queue, adapting [upstream commit b5bae49493fe](https://github.com/edde746/plezy/commit/b5bae49493fe4a28bd19f209a7331e134f928f87) by [@edde746](https://github.com/edde746).
+- Log specific Watch Together relay connection failures while keeping existing user-facing error notices, adapting [upstream commit d8e991d30d66](https://github.com/edde746/plezy/commit/d8e991d30d66ca0e1c7b4f098bf4915c3e23d1f8) by [@edde746](https://github.com/edde746).
 - Add a Podcasts hub with Apple Podcasts discovery, optional Podcast Index search/trending, private RSS setup, OPML portability, episode filters and existing-player/offline integration.
 - Support Audiobookshelf podcast shows and episodes with episode-scoped resume/progress, and add RSS dates, video enclosures, explicit/season metadata and Podcasting 2.0/Podlove chapters.
-- Refresh pinned MPV and FFmpeg artifacts to the verified private native build.
-- Refresh all Apple, Android, Linux, and Windows MPV pins to the verified current artifact manifest.
+- Refresh pinned MPV and FFmpeg artifacts to the verified private native build, with the inherited Plezy MPV pin updates identified in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Refresh all Apple, Android, Linux, and Windows MPV pins to the verified current artifact manifest; see the upstream pin source records in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Preserve macOS title-bar controls after fullscreen exit, adapt PiP seeks and host-clock playback on Apple devices, keep Android MPV playback on its pinned helper path, expose player volume feedback and revealable screen-lock controls, and retain the profile, library, Explore startup and genre navigation behavior. These upstream changes and their authors are recorded in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Make Watch Together participant counts actionable and preserve dense-grid poster sizing; the upstream issue reporters and implementation authors are credited in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Add the upstream Genres tab, deferred Jellyfin recently-added paging, intro/credits chapter classifier, Android loudness handling, and pre-release package-update guard, with source commit and author details in [October 2026 Plezy source credits](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
+- Keep automatic package updates off pre-release versions, adapting [upstream commit 1dd75b3e5e95](https://github.com/edde746/plezy/commit/1dd75b3e5e95913cdaa5b8c22911490e72dfb7c5) by [@edde746](https://github.com/edde746); see [source details](UPSTREAM_ATTRIBUTION.md#october-2026-plezy-source-credits).
 
 - Fix iOS Sherpa ONNX CocoaPods staging, isolate Apple Pub caches, and remove the unsupported warning flag from pinned tvOS AMSMB2.
 

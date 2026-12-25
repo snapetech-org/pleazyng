@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../core/library/ng_library_prefs.dart';
 
 import '../../../media/ids.dart';
+import '../../../services/settings_service.dart';
 import '../../../utils/platform_detector.dart';
 import '../theme/ng_canvas.dart';
 import 'ng_first_focus.dart';
@@ -37,7 +40,26 @@ bool ngDetailHandles(MediaItem item) => switch (item.kind) {
 PageRoute<T> _fade<T>(String name, Widget page) => PageRouteBuilder<T>(
   opaque: true,
   settings: RouteSettings(name: name),
-  pageBuilder: (_, _, _) => PlatformDetector.isDesktopOS() ? NgCanvasScale(desktop: true, child: page) : page,
+  pageBuilder: (_, _, _) => PlatformDetector.isDesktopOS()
+      ? NgCanvasScale(
+          desktop: true,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              page,
+              const Positioned(
+                left: 4,
+                top: 12,
+                child: Material(
+                  color: Colors.black54,
+                  shape: CircleBorder(),
+                  child: SizedBox.square(dimension: 40, child: BackButton(color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
+        )
+      : page,
   transitionsBuilder: (_, animation, _, child) => FadeTransition(
     opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
     child: child,
@@ -433,6 +455,15 @@ class NgPersonRoutePage extends StatefulWidget {
 class _NgPersonRoutePageState extends State<NgPersonRoutePage> {
   late final NgPersonController _controller = NgPersonController(
     name: widget.request.name,
+    // A person route can be pushed above the shell's preferences provider.
+    mergeCopies:
+        context.read<NgLibraryPrefs?>()?.mergeCopies ??
+        SettingsService.instanceOrNull?.read(NgLibraryPrefs.mergePref) ??
+        true,
+    excludedLibraries:
+        context.read<NgLibraryPrefs?>()?.excluded ??
+        SettingsService.instanceOrNull?.read(NgLibraryPrefs.excludedPref).toSet() ??
+        const {},
     thumbPath: widget.request.thumbPath,
     role: widget.request.characterName,
     thumbServerId: widget.request.serverId,

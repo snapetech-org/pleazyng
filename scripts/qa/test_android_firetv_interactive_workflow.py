@@ -10,7 +10,7 @@ class AndroidFireTvInteractiveWorkflowTests(unittest.TestCase):
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
         workflow = (ROOT / ".github/workflows/android-firetv-interactive-qa.yml").read_text()
 
-        self.assertIn("source_sha: ${{ inputs.source_sha }}", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)
         self.assertIn("scripts/flutter/load_sdk_pin.py --github-env", workflow)
         self.assertIn("flutter pub get --enforce-lockfile --no-example", workflow)

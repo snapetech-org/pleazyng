@@ -99,6 +99,12 @@ abstract class MediaListPlaybackLauncher {
   /// section (not Plex's shared-items view) whose content is video.
   static bool canShuffleLibrary(MediaLibrary library) {
     if (library.isShared) return false;
+    // MediaBrowser's sequential launcher only accepts a single movie or show
+    // library. A mixed CollectionFolder can browse both kinds, but advertising
+    // shuffle would route to an unsupported-library error.
+    if (library.backend.usesMediaBrowserApi) {
+      return library.kind == MediaKind.movie || library.kind == MediaKind.show;
+    }
     return switch (library.kind) {
       MediaKind.movie || MediaKind.show || MediaKind.clip => true,
       _ => library.defaultBrowseKinds.any((kind) => kind == MediaKind.movie || kind == MediaKind.show),

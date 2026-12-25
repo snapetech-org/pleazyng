@@ -220,13 +220,17 @@ This table is a snapshot of downstream work and its current limits. The linked u
 
 ## Download
 
-[Pleazyng 3.0.60 is published](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.60) with Android, Fire TV, Linux x64/ARM64, Windows x64/ARM64, universal macOS, iOS, tvOS, Tizen and webOS packages. See the [recorded GitHub publication evidence](docs/maintainers/releases/v3.0.60.json) and [all releases](https://github.com/snapetech-org/pleazyng/releases).
+[Pleazyng 3.0.61 is published](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.61) with Android, Fire TV, Linux x64/ARM64, Windows x64/ARM64, universal macOS, iOS, tvOS, Tizen and webOS packages. See the [recorded GitHub publication evidence](docs/maintainers/releases/v3.0.61.json) and [all releases](https://github.com/snapetech-org/pleazyng/releases).
 
 | Platform | Download |
 | --- | --- |
-| Desktop and mobile | [Release files for Android, Fire TV, Linux, Windows, macOS, iOS and tvOS](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.60) |
-| webOS TV | [Experimental ARMv7 IPK](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.60); model/firmware and media playback qualification remain separate from publication. See the [compatibility matrix and port status](docs/maintainers/webos-tv.md). |
-| Samsung Tizen TV | [Experimental ARM tester handoff](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.60); TV qualification and Tizen 10 remain pending. See the [build guide and rollout plan](docs/maintainers/tizen-tv.md). |
+| Desktop and mobile | [Release files for Android, Fire TV, Linux, Windows, macOS, iOS and tvOS](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.61) |
+| webOS TV | [Experimental ARMv7 IPK](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.61); model/firmware and media playback qualification remain separate from publication. See the [compatibility matrix and port status](docs/maintainers/webos-tv.md). |
+| Samsung Tizen TV | [Experimental ARM tester handoff](https://github.com/snapetech-org/pleazyng/releases/tag/v3.0.61); TV qualification and Tizen 10 remain pending. See the [build guide and rollout plan](docs/maintainers/tizen-tv.md). |
+
+### PS5 homebrew and PS5 Linux
+
+[PS5 builds](https://github.com/snapetech-org/pleazyng/actions/workflows/build-ps5.yml) include a native image and folder ZIP for PS5 and PS5 Pro. The independent client is based on [EVO Player](https://github.com/sainsaji/EVO-PLAYER-PS5). The controller menu includes library playback, multiview, Seerr, podcasts, music, audiobooks, reading, account sign-in and bundled game streaming clients. For the Flutter interface and desktop processing tools on PS5 Linux, extract `pleazyng-ps5-linux-x64.tar.xz` and run `./pleazyng-ps5.sh`. See [downloads, controller shortcuts and qualification status](docs/maintainers/ps5.md). The native port is experimental and has not yet been tested on a physical console.
 
 <details>
 <summary>Install with a package manager</summary>
@@ -311,6 +315,10 @@ Pleazyng's Google Play closed test is being prepared for `org.snapetech.pleazyng
 ## Features
 
 This list covers the current Pleazyng codebase, including additions since the fork. Server APIs, build options and native runtimes determine availability. Experimental and gated features are identified below; implementation does not by itself establish a published package or device qualification.
+
+### Private connections
+
+Set up a private media server before sign-in with WireGuard, Tailscale, Headscale or Tailcat. The [setup guide](docs/plezyng/private-connections.md) covers QR codes, device pairing, automatic connections and troubleshooting. See [platform coverage and verification](docs/maintainers/private-connections.md) for current limits.
 
 ### <img src="assets/readme_icons/browse.svg" height="20" alt="" align="center" /> Browse & Discover
 
@@ -715,6 +723,7 @@ On iOS, use the Open URLs action in Shortcuts.
 ## Building from Source
 
 ### Prerequisites
+- Go 1.27.5 and a target C compiler for [Private Connections](docs/maintainers/private-connections.md)
 - Flutter SDK 3.47.8 (tvOS builds use the separately pinned custom 3.47.1 engine)
 - A Plex account, or a Jellyfin or Emby server with user credentials
 

@@ -7,8 +7,8 @@ import '../utils/app_logger.dart';
 const Duration _ordinaryPlaybackOpenDeadline = Duration(seconds: 30);
 const Duration _transcodingPlaybackOpenDeadline = Duration(seconds: 90);
 
-/// Keeps slow server-side HLS transcodes alive long enough to produce their
-/// first segment, while retaining the shorter deadline for ordinary opens.
+/// Lets server-side HLS transcodes produce their first segment while keeping
+/// ordinary playback opens on the shorter no-progress budget.
 Duration playbackOpenDeadlineFor({required bool isTranscoding}) =>
     isTranscoding ? _transcodingPlaybackOpenDeadline : _ordinaryPlaybackOpenDeadline;
 
@@ -143,12 +143,11 @@ class PlaybackOpenOutcome {
   bool get failed => _failed;
 
   /// Current no-progress budget for this open. It can be extended after
-  /// resolving the stream, when the server's transcode status becomes known.
+  /// resolving a server-side transcode route.
   Duration? get deadline => _deadline;
 
-  /// Applies the resolved stream's startup budget before or during its open.
-  /// If the backend already started, restart the timer from this decision so
-  /// the ordinary deadline cannot pre-empt a newly identified transcode.
+  /// Updates the open budget and restarts its timer if the backend already
+  /// started this load.
   void setDeadline(Duration? deadline) {
     if (_deadline == deadline) return;
     _deadline = deadline;
@@ -233,10 +232,11 @@ class PlaybackOpenOutcome {
   void _onStreamsClosed() => abort('player streams closed');
 
   void _restartDeadline() {
+    _deadlineTimer?.cancel();
+    _deadlineTimer = null;
     if (_videoOutputStarted.isCompleted) return;
     final deadline = _deadline;
     if (deadline == null) return;
-    _deadlineTimer?.cancel();
     _deadlineTimer = Timer(deadline, () {
       abort('no load progress for ${deadline.inSeconds}s');
       _onDeadline?.call();

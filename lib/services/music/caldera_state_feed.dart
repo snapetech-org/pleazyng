@@ -21,7 +21,7 @@ class CalderaStateFeed {
     if (_closed || _client != null || !current() || !CalderaNode.privateAddress(node.address)) {
       throw StateError('Native state feed unavailable');
     }
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    final client = createCalderaLanHttpClient();
     _client = client;
     unawaited(_run(client));
     try {

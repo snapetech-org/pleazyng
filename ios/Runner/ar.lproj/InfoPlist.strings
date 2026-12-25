@@ -2,4 +2,4 @@
 "NSLocalNetworkUsageDescription" = "يتصل Pleazyng بخوادم الوسائط وأجهزة التشغيل على شبكتك المحلية.";
 "NSLocationWhenInUseUsageDescription" = "يستخدم Pleazyng إذن الموقع عندما يتطلبه iOS للتعرف على شبكتك المحلية والاتصال بخوادم الوسائط.";
 "NSPhotoLibraryUsageDescription" = "اختر صورًا من مكتبة الصور لاستخدامها كصور للوسائط.";
-"NSCameraUsageDescription" = "امسح رموز QR لإقران جهاز تحكم مرافق.";
+"NSCameraUsageDescription" = "امسح رمز QR لإعداد اتصال خاص أو لإقران جهاز التحكم Companion Remote.";

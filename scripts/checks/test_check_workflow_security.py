@@ -101,6 +101,35 @@ jobs:
         self.assertTrue(any("pull_request_target" in error for error in target_errors))
         self.assertTrue(any("workflow_run" in error for error in run_errors))
 
+    def test_apple_qualification_uses_only_the_selected_workflow_commit(self) -> None:
+        for relative in (
+            Path(".github/workflows/foldable-android.yml"),
+            Path(".github/workflows/ios-podfile-lock-qualification.yml"),
+        ):
+            with self.subTest(workflow=relative):
+                workflow = (ROOT / relative).read_text(encoding="utf-8")
+                match = re.search(
+                    r"(?ms)^  workflow_dispatch:\s*\n(?P<body>.*?)(?=^\S|\Z)",
+                    workflow,
+                )
+                self.assertIsNotNone(match, "workflow must retain its manual qualification entrypoint")
+                self.assertNotRegex(
+                    match.group("body"),
+                    r"(?m)^\s{4}source_sha\s*:",
+                    "manual dispatch must use its GitHub-selected ref, not a user-provided checkout SHA",
+                )
+
+        foldable = (ROOT / ".github/workflows/foldable-android.yml").read_text(encoding="utf-8")
+        podfile_lock = (ROOT / ".github/workflows/ios-podfile-lock-qualification.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("inputs.source_sha", foldable)
+        self.assertRegex(foldable, r"(?ms)^  workflow_call:\s*\n.*?^      build_source:\s*\n.*?^        type: boolean$")
+        self.assertRegex(foldable, r"(?ms)^  workflow_dispatch:\s*\n.*?^      build_source:\s*\n.*?^        type: boolean$")
+        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", foldable)
+        self.assertIn("ref: ${{ github.sha }}", foldable)
+        self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", podfile_lock)
+
     def test_approved_binary_publisher_is_pinned_and_edits_require_review(self) -> None:
         publisher = Path('.github/workflows/publish-security-engine.yml')
         content = (ROOT / publisher).read_text(encoding='utf-8')

@@ -1,0 +1,55 @@
+{
+  "anvil": {
+    "packed_sha256": {
+      "s": "5a2495a63a5bcfc35c95032f531156da888a32f048950ded68375845b0b2f534",
+      "m": "6ffd632cb75b75bd866d93a1768ba1f994e08cbb5a6e1a62b3c2f5c66ffe9b0b"
+    }
+  },
+  "pdf": {
+    "engine": "https://github.com/wasm3/wasm3.git",
+    "revision": "28ecb9af6d2040e474a70f7cb7f43666740141fb",
+    "module": "https://github.com/hyzyla/pdfium.git",
+    "module_revision": "93dcb349b15b9e18e6ff42b89ebcf394e9e2752c",
+    "sha256": "beeaf5bbff216d555fecec7cd486072838c4632a2272d31b52ef1fd05008fe7c"
+  },
+  "title": "PPSA98637",
+  "engine": "https://github.com/sainsaji/EVO-PLAYER-PS5.git",
+  "revision": "3d7804bf9cd7b08857f9b75057950193ef70df48",
+  "release": "0.14.5",
+  "ui": "https://github.com/sainsaji/ps5-homebrew-ui",
+  "ui_revision": "47f4b9868c33264716b2e92922b0d2c9d0f2ab0f",
+  "sdk": "v0.42",
+  "pacbrew": "v0.39",
+  "ffmpeg": "7.1.1",
+  "ffmpeg_sha256": "733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1",
+  "mkpfs": "6cb8313dfe0c988ac52617794553f343243d3a56",
+  "unarr": "https://github.com/selmf/unarr.git",
+  "unarr_revision": "67000a1666c79dfae28e7e24141f29f283d975a6",
+  "streaming": {
+    "moonlight": {
+      "repository": "BlackBearRevived/ProsperoLight",
+      "revision": "2264c2279f58a78533b785382e526e35c774e01f",
+      "release": "1.000.380",
+      "app": {
+        "name": "PPSA99002.zip",
+        "sha256": "0be7c17ef1a92e03156a3d5de9afe1d8935952d4b3149e5ec10505e2c1c0ae4c",
+        "bytes": 43755965
+      },
+      "source": {
+        "name": "ProsperoLight-1.000.380-source.tar.gz",
+        "sha256": "4af1cd309939d4f91a1290b9928783767ebf57ccca8c38493d6d588540544357",
+        "bytes": 237050092
+      }
+    },
+    "steam": {
+      "repository": "jmelovich/Steam-Link-PS5",
+      "revision": "731424c62377493dfa7fed24c94b69d3247a05fb",
+      "release": "v1.2.0",
+      "app": {
+        "name": "PPSA99350.zip",
+        "sha256": "2d728ab455ddba3b66b713cc0f0ec5db6f2742596fda1cfaa397c4d1d0e382ec",
+        "bytes": 769442
+      }
+    }
+  }
+}

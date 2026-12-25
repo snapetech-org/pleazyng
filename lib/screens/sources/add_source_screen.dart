@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:path/path.dart' as p;
 import '../../sources/source_picked_file.dart';
@@ -13,6 +14,7 @@ import '../../focus/focusable_button.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../i18n/strings.g.dart';
 import '../../i18n/presentation_formats.dart';
+import '../../navigation/ui_hooks.dart';
 import '../../providers/trackers_provider.dart';
 import '../../sources/dlna_discovery.dart';
 import '../../sources/adapters/s3_source.dart';
@@ -30,12 +32,31 @@ import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/provider_mark.dart';
 import '../settings/trakt_settings_screen.dart';
 import 'source_widgets.dart';
+import 'source_navigation.dart';
 import '../../utils/snackbar_helper.dart';
 
+/// Puts the line breaks back into a PEM key or certificate that went through a one-line text field. Text that still
+/// has line breaks, or is no PEM, comes back as it was.
+String restorePemLines(String text) {
+  final value = text.trim();
+  if (value.contains('\n')) return text;
+  final blocks = RegExp(r'(-----BEGIN [A-Z0-9 ]+-----)(.*?)(-----END [A-Z0-9 ]+-----)').allMatches(value).toList();
+  // An old encrypted key has header lines ("Proc-Type: …") that cannot be told apart from the data any more.
+  if (blocks.isEmpty || blocks.any((block) => block[2]!.contains(':'))) return text;
+  return [
+    for (final block in blocks) ...[
+      block[1]!,
+      for (final line in RegExp('.{1,64}').allMatches(block[2]!.replaceAll(RegExp(r'\s'), ''))) line[0]!,
+      block[3]!,
+    ],
+  ].join('\n');
+}
+
 class AddSourceScreen extends StatefulWidget {
-  const AddSourceScreen({super.key, this.existing, this.initialKind, this.initialEndpoint});
+  const AddSourceScreen({super.key, this.existing, this.initialKind, this.initialEndpoint, this.initialShelf});
   final FileSource? existing;
   final FileSourceKind? initialKind;
+  final PublicationShelf? initialShelf;
   final String? initialEndpoint;
   @override
   State<AddSourceScreen> createState() => _AddSourceScreenState();
@@ -67,6 +88,19 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
     if (!SourceOAuthService.supportsSignIn) return t.fileSources.errorUnsupported;
     if (_nativeGoogle && !SourceOAuthService.nativeGoogleConfigured) return t.sourceSetup.cloudMobileBuildRequired;
     return null;
+  }
+
+  List<FileSourceKind> get _kinds => {
+    ...suggestedPublicationSources(widget.initialShelf),
+    for (final kind in FileSourceKind.values)
+      if (kind != FileSourceKind.remoteCloud && (kind != FileSourceKind.local || PlatformDetector.isDesktopOS())) kind,
+  }.toList();
+
+  void _chooseKind(FileSourceKind kind) {
+    _kind = kind;
+    _shelves = kind == FileSourceKind.komga ? {PublicationShelf.comics} : defaultPublicationShelves(kind);
+    if (widget.initialShelf case final shelf?) _shelves.add(shelf);
+    if (kind == FileSourceKind.dlna) _allowHttp = true;
   }
 
   String? _fileRelinks;
@@ -180,9 +214,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   void initState() {
     super.initState();
     final old = widget.existing;
-    if (old == null && widget.initialKind != null) {
-      _kind = widget.initialKind!;
-      _shelves = defaultPublicationShelves(_kind);
+    if (old == null && (widget.initialKind != null || widget.initialShelf != null)) {
+      _chooseKind(widget.initialKind ?? _kinds.first);
       field('endpoint').text = widget.initialEndpoint ?? '';
     }
     if (old != null) {
@@ -445,6 +478,10 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
         showSnackBar(context, t.sourceSetup.dlnaNone);
         return;
       }
+      if (_tvForm) {
+        setState(() => _dlnaDevices = devices);
+        return;
+      }
       final selected = await showModalBottomSheet<DlnaDiscoveredDevice>(
         context: context,
         isScrollControlled: true,
@@ -472,8 +509,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
         ),
       );
       if (selected == null || !mounted) return;
-      field('endpoint').text = selected.location.toString();
-      setState(() => _allowHttp = selected.location.scheme == 'http');
+      _useDlna(selected);
     } on Object {
       if (mounted) {
         showSnackBar(context, t.sourceSetup.dlnaUnavailable);
@@ -483,8 +519,13 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
     }
   }
 
+  void _useDlna(DlnaDiscoveredDevice device) => setState(() {
+    field('endpoint').text = device.location.toString();
+    _allowHttp = device.location.scheme == 'http';
+  });
+
   Future<void> connect() async {
-    if (!_form.currentState!.validate()) return;
+    if (!(_form.currentState?.validate() ?? _validateTvFields())) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -563,7 +604,8 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
         ...switch (_kind) {
           FileSourceKind.webdav || FileSourceKind.podcastRss => const ['username', 'password'],
           FileSourceKind.opds => const ['username', 'password', kavitaOpdsAuthKeyCredential],
-          FileSourceKind.smb || FileSourceKind.ftp => const ['username', 'password'],
+          FileSourceKind.smb => const ['username', 'password', 'domain'],
+          FileSourceKind.ftp => const ['username', 'password'],
           FileSourceKind.sftp => const [
             'username',
             'password',
@@ -644,8 +686,464 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
     }
   }
 
+  // --- The TV pages (UiHooks.tvScreens). They have no [Form]: each field's check is kept in [_tvChecks] while the
+  // page is built, and [_validateTvFields] runs them all.
+
+  bool get _tvForm => _tvChecks.isNotEmpty;
+  final _tvChecks = <String, FormFieldValidator<String>>{};
+  final _tvErrors = <String, String>{};
+  int _tvCheck = 0;
+  List<DlnaDiscoveredDevice> _dlnaDevices = const [];
+
+  bool _validateTvFields() {
+    // The TV keyboard has one line, so a key or certificate typed or pasted there lost its line breaks.
+    for (final key in const ['privateKey', 'rpcTlsServerCertificatePem']) {
+      field(key).text = restorePemLines(field(key).text);
+    }
+    _tvErrors.clear();
+    for (final MapEntry(:key, value: check) in _tvChecks.entries) {
+      final problem = check(field(key).text);
+      if (problem != null) _tvErrors[key] = problem;
+    }
+    setState(() {
+      if (_tvErrors.isNotEmpty) _tvCheck++;
+    });
+    return _tvErrors.isEmpty;
+  }
+
+  TvSettingsFormText _tvText(
+    String key,
+    String label, {
+    bool secret = false,
+    bool required = false,
+    String? hint,
+    String? example,
+    FormFieldValidator<String>? validator,
+  }) {
+    _tvChecks[key] = (value) => required && value?.trim().isNotEmpty != true
+        ? t.sourceSetup.fieldRequired(label: label)
+        : validator?.call(value);
+    return TvSettingsFormText(
+      label: label,
+      controller: field(key),
+      obscure: secret,
+      helper: hint,
+      placeholder: example,
+      error: _tvErrors[key],
+      onChanged: (_) => setState(() => _tvErrors.remove(key)),
+    );
+  }
+
+  /// The form of [build] for the TV page: what most people need first, everything else under [TvSettingsFormMore].
+  TvSourceForm _tvPage(BuildContext context) {
+    _tvChecks.clear();
+    final isNew = widget.existing == null;
+    final help = t.sourceSetup;
+    final files = t.fileSources;
+    bool kindIn(Set<FileSourceKind> kinds) => kinds.contains(_kind);
+    // Servers and catalogs that hold no video files.
+    final library = kindIn(const {
+      FileSourceKind.opds,
+      FileSourceKind.audiobookshelf,
+      FileSourceKind.bookorbit,
+      FileSourceKind.komga,
+      FileSourceKind.openSubsonic,
+      FileSourceKind.podcastRss,
+    });
+    final canAllowHttp = kindIn(const {
+      FileSourceKind.webdav,
+      FileSourceKind.opds,
+      FileSourceKind.s3,
+      FileSourceKind.audiobookshelf,
+      FileSourceKind.bookorbit,
+      FileSourceKind.dlna,
+      FileSourceKind.komga,
+      FileSourceKind.openSubsonic,
+      FileSourceKind.podcastRss,
+    });
+    final allowHttp = TvSettingsFormSwitch(
+      label: files.allowHttp,
+      value: _allowHttp,
+      onChanged: _busy
+          ? null
+          : (value) => setState(() {
+              _allowHttp = value;
+              _tvErrors.remove('endpoint');
+            }),
+    );
+    // An http address does not connect without the switch, so it comes up next to such an address.
+    final plainHttp =
+        canAllowHttp &&
+        _kind != FileSourceKind.dlna &&
+        field('endpoint').text.trim().toLowerCase().startsWith('http://');
+
+    // The account checks sit on fields that are folded away in this form (the token, the API key), so their message
+    // goes to the password.
+    final passwordMissing = help.fieldRequired(label: files.password);
+    final signIn = TvSettingsFormPair(
+      _tvText(
+        'username',
+        files.username,
+        required: isNew && kindIn(const {FileSourceKind.sftp, FileSourceKind.bookorbit}),
+      ),
+      _tvText(
+        'password',
+        files.password,
+        secret: true,
+        validator: switch (_kind) {
+          FileSourceKind.audiobookshelf =>
+            (value) => _validateAudiobookshelfCredentials(value) == null ? null : passwordMissing,
+          FileSourceKind.openSubsonic =>
+            (value) => _validateOpenSubsonicCredentials(value) == null ? null : passwordMissing,
+          FileSourceKind.bookorbit when isNew => (value) => value?.isNotEmpty == true ? null : passwordMissing,
+          FileSourceKind.sftp when isNew =>
+            (value) =>
+                value?.isNotEmpty == true || field('privateKey').text.trim().isNotEmpty ? null : help.passwordOrKey,
+          _ => null,
+        },
+      ),
+    );
+    final hasSignIn =
+        !oauth && !kindIn(const {FileSourceKind.nfs, FileSourceKind.dlna, FileSourceKind.s3, FileSourceKind.local});
+
+    final fields = <TvSettingsFormField>[
+      _tvText('name', files.name, example: sourceKindName(_kind)),
+      if (_kind == FileSourceKind.podcastRss) TvSettingsFormNote(t.podcasts.addFeedHelp),
+      if (_kind == FileSourceKind.dlna) ...[
+        TvSettingsFormButton(
+          label: _discoveringDlna ? help.networkSearching : help.dlnaDiscover,
+          onPressed: _busy || _discoveringDlna ? null : _discoverDlna,
+        ),
+        for (final device in _dlnaDevices)
+          TvSettingsFormButton(
+            label: isolateDisplayText(device.name),
+            caption: device.location.toString(),
+            onPressed: _busy ? null : () => _useDlna(device),
+          ),
+      ],
+      if (!oauth && _kind != FileSourceKind.local)
+        _tvText(
+          'endpoint',
+          files.endpoint,
+          required: true,
+          hint: _kind == FileSourceKind.dlna ? help.dlnaHelp : null,
+          example: _endpointExample,
+          validator: _endpointValidator,
+        ),
+      if (plainHttp) allowHttp,
+      if (_kind == FileSourceKind.opds)
+        TvSettingsFormButton(label: help.projectGutenberg, onPressed: _busy ? null : _useProjectGutenberg),
+      if (_kind == FileSourceKind.local) ...[
+        if (widget.existing?.kind == FileSourceKind.local)
+          TvSettingsFormButton(label: t.viewing.locateMovedFolder, onPressed: _busy ? null : _locateMovedFolder),
+        _tvText('root', files.root, required: true),
+        TvSettingsFormButton(label: files.localFolder, onPressed: _busy ? null : _pickLocalFolder),
+      ],
+      if (hasSignIn && _kind != FileSourceKind.podcastRss) signIn,
+      if (_kind == FileSourceKind.bookorbit) TvSettingsFormNote(help.bookorbitHelp),
+      if (_kind == FileSourceKind.ftp) TvSettingsFormNote(help.ftpHelp),
+      if (_kind == FileSourceKind.sftp)
+        _tvText(
+          'hostKeyFingerprint',
+          help.sshFingerprint,
+          required: isNew,
+          hint: isNew ? help.sshFingerprintHelp : help.sshFingerprintKeep,
+        ),
+      if (_kind == FileSourceKind.s3) ...[
+        TvSettingsFormPair(
+          _tvText('accessKey', files.accessKey, required: isNew),
+          _tvText('secretKey', files.secretKey, secret: true, required: isNew),
+        ),
+        _tvText('region', files.region, example: 'us-east-1'),
+      ],
+      if (_oauthBlocked case final message?) TvSettingsFormNote(message),
+      if (_oauthClientMissing && _oauthBlocked == null)
+        _tvText('clientId', files.clientId, required: true, hint: help.cloudClientRequired),
+      if (!library && _kind != FileSourceKind.local)
+        _tvText(
+          'root',
+          files.root,
+          hint: switch (_kind) {
+            FileSourceKind.dlna => help.dlnaRoot,
+            FileSourceKind.smb => files.smbFolderHelp,
+            FileSourceKind.s3 => files.folderHelp,
+            _ => null,
+          },
+        ),
+      TvSettingsFormMulti(
+        label: t.ng.s3c.sources.showIn,
+        options: [for (final shelf in PublicationShelf.values) (shelf.name, _shelfName(shelf))],
+        selected: {for (final shelf in _shelves) shelf.name},
+        onToggle: _busy
+            ? null
+            : (name, on) => setState(() {
+                final shelf = PublicationShelf.values.byName(name);
+                on ? _shelves.add(shelf) : _shelves.remove(shelf);
+              }),
+      ),
+      TvSettingsFormMore([
+        if (_kind == FileSourceKind.podcastRss) signIn,
+        if (_kind == FileSourceKind.audiobookshelf) _tvText('token', files.token, secret: true),
+        if (_kind == FileSourceKind.komga)
+          _tvText('token', files.token, secret: true, hint: help.sshAuthenticationHelp),
+        if (_kind == FileSourceKind.openSubsonic) _tvText('apiKey', help.apiKey, secret: true),
+        if (_kind == FileSourceKind.opds) _tvText('kavitaAuthKey', help.apiKey, secret: true),
+        if (_kind == FileSourceKind.s3) _tvText('sessionToken', files.sessionToken, secret: true),
+        if (canAllowHttp && !plainHttp) allowHttp,
+        if (_kind == FileSourceKind.smb) ...[
+          _tvText('domain', files.smbDomain),
+          TvSettingsFormSwitch(
+            label: files.smbEncryption,
+            caption: files.smbEncryptionHint,
+            value: _encryptSmb,
+            onChanged: _busy ? null : (value) => setState(() => _encryptSmb = value),
+          ),
+        ],
+        if (_kind == FileSourceKind.sftp) ...[
+          TvSettingsFormHeading(help.sshAuthentication),
+          TvSettingsFormNote(help.sshAuthenticationHelp),
+          _tvText('privateKey', help.privateKey),
+          _tvText('privateKeyPassphrase', help.privateKeyPassphrase, secret: true),
+        ],
+        if (_kind == FileSourceKind.nfs) ..._tvNfs(),
+        if (oauth &&
+            !_nativeGoogle &&
+            _oauthBlocked == null &&
+            (!_oauthClientMissing || _kind == FileSourceKind.googleDrive)) ...[
+          TvSettingsFormHeading(files.advancedSetup),
+          if (!_oauthClientMissing) _tvText('clientId', files.clientId),
+          if (_kind == FileSourceKind.googleDrive) _tvText('clientSecret', files.clientSecret, secret: true),
+        ],
+        if (_kind == FileSourceKind.webdav) _tvText('syncRoot', files.syncLocation, hint: files.syncLocationHint),
+        _tvText('syncLibrary', help.sharedLibraryId, hint: help.sharedLibraryHelp, validator: _validateSharedLibrary),
+        TvSettingsFormButton(
+          label: help.generateSharedLibraryId,
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  field('syncLibrary').text = const Uuid().v4();
+                  _tvErrors.remove('syncLibrary');
+                }),
+        ),
+        if (!library) ...[
+          TvSettingsFormSwitch(
+            label: help.automaticMetadata,
+            value: _onlineMetadata,
+            onChanged: _busy ? null : (value) => setState(() => _onlineMetadata = value),
+          ),
+          TvSettingsFormNote(help.metadataPrivacy),
+          TvSettingsFormHeading(help.openSubtitles),
+          TvSettingsFormNote('${help.subtitleSetup} ${help.subtitlePrivacy}'),
+          _tvText('openSubtitlesApiKey', help.apiKey, secret: true),
+          TvSettingsFormPair(
+            _tvText('openSubtitlesUsername', help.optionalUsername),
+            _tvText('openSubtitlesPassword', help.optionalPassword, secret: true),
+          ),
+        ],
+        if (context.watch<TrackersProvider?>()?.traktCatalogClient == null)
+          TvSettingsFormButton(label: '${t.common.connect} ${t.trakt.title}', onPressed: _connectTrakt),
+      ]),
+    ];
+    final error = _error;
+    return TvSourceForm(
+      kind: _kind,
+      name: widget.existing?.name,
+      check: _tvCheck,
+      form: TvSettingsFormRequest(
+        title: isNew ? files.add : files.reconnect,
+        primaryLabel: _connectLabel,
+        onPrimary: _busy || _loadingPodcastFeed || _oauthBlocked != null ? null : connect,
+        busy: _busy,
+        message: error == null
+            ? null
+            : [
+                sourceFailureText(error),
+                if (_kind == FileSourceKind.nfs && _nfsRpcTls) help.nfsEncryptionFailure,
+              ].join('\n'),
+        fields: fields,
+      ),
+    );
+  }
+
+  List<TvSettingsFormField> _tvNfs() {
+    final help = t.sourceSetup;
+    final identity = _nfsClientIdentityFileName;
+    final savedIdentity = _nfsTlsIdentitySaved && !_clearNfsTlsIdentity;
+    return [
+      TvSettingsFormNote(help.nfsLimitations),
+      TvSettingsFormChoice(
+        label: help.nfsReadAhead,
+        options: [for (var n = 1; n <= 4; n++) ('$n', formatDecimal(n, maximumDecimals: 0))],
+        value: '${int.tryParse(field('readAhead').text) ?? 3}',
+        onChanged: _busy ? null : (value) => setState(() => field('readAhead').text = value),
+      ),
+      TvSettingsFormNote(help.nfsReadAheadHelp),
+      _tvText(
+        'mountPort',
+        help.nfsMountPort,
+        hint: help.nfsMountPortHelp,
+        validator: (value) => _validateNfsInteger(value, min: 1, max: 65535, label: help.nfsMountPort),
+      ),
+      _tvText(
+        'uid',
+        help.nfsUserId,
+        hint: help.nfsUserIdHelp,
+        validator: (value) => _validateNfsInteger(value, min: 0, max: 0xffffffff, label: help.nfsUserId),
+      ),
+      _tvText(
+        'gid',
+        help.nfsGroupId,
+        hint: help.nfsGroupIdHelp,
+        validator: (value) => _validateNfsInteger(value, min: 0, max: 0xffffffff, label: help.nfsGroupId),
+      ),
+      TvSettingsFormSwitch(
+        label: help.nfsEncryption,
+        value: _nfsRpcTls,
+        onChanged: _busy ? null : (value) => setState(() => _nfsRpcTls = value),
+      ),
+      TvSettingsFormNote(help.nfsEncryptionHelp),
+      if (_nfsRpcTls) ...[
+        _tvText(
+          'rpcTlsServerCertificatePem',
+          help.nfsTrustCertificate,
+          hint: help.nfsTrustHelp,
+          validator: _validateTrustCertificate,
+        ),
+        TvSettingsFormButton(label: _trustCertificateLabel, onPressed: _busy ? null : _pickNfsServerCertificate),
+        TvSettingsFormNote(help.nfsTlsHelp),
+        TvSettingsFormHeading(help.clientCertificate),
+        TvSettingsFormNote(
+          [
+            help.clientCertificateHelp,
+            if (identity != null)
+              help.selectedIdentity(name: isolateDisplayText(identity))
+            else if (savedIdentity)
+              help.savedIdentity,
+          ].join('\n'),
+        ),
+        TvSettingsFormButton(label: _clientIdentityLabel, onPressed: _busy ? null : _pickNfsClientIdentity),
+        _tvText(
+          'nfsTlsClientIdentityPassword',
+          help.identityPassphrase,
+          secret: true,
+          hint: help.identityPassphraseHelp,
+        ),
+        TvSettingsFormButton(label: help.removeIdentity, onPressed: _busy ? null : _removeNfsIdentity),
+        TvSettingsFormNote(help.identityStorageHelp),
+      ],
+      TvSettingsFormHeading(help.nfsSetupHelp),
+      TvSettingsFormNote('${help.nfsSetupHint}\n${help.nfsSetupDetails}'),
+    ];
+  }
+
+  Future<void> _pickKind(FileSourceKind kind) async {
+    final added = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddSourceScreen(initialKind: kind, initialShelf: widget.initialShelf),
+      ),
+    );
+    if (added == true && mounted) Navigator.pop(context, true);
+  }
+
+  // --- Shared by both forms.
+
+  String? get _endpointExample => switch (_kind) {
+    FileSourceKind.smb => 'smb://nas/Movies',
+    FileSourceKind.ftp => 'ftp://nas:21',
+    FileSourceKind.sftp => 'sftp://nas:22',
+    FileSourceKind.nfs => 'nfs://nas:2049/export',
+    FileSourceKind.dlna => 'http://192.168.1.20:8200/rootDesc.xml',
+    FileSourceKind.komga => 'https://komga.example.com',
+    FileSourceKind.openSubsonic => 'https://music.example.com',
+    FileSourceKind.bookorbit => 'https://books.example.com',
+    FileSourceKind.podcastRss => 'https://podcast.example/feed.xml',
+    FileSourceKind.opds => 'https://kavita.example.com/api/opds',
+    _ => null,
+  };
+
+  FormFieldValidator<String>? get _endpointValidator => switch (_kind) {
+    FileSourceKind.nfs => _validateNfsEndpoint,
+    FileSourceKind.smb => _validateSmbEndpoint,
+    FileSourceKind.podcastRss => _validatePodcastFeedUrl,
+    FileSourceKind.opds => _validateOpdsEndpoint,
+    FileSourceKind.openSubsonic || FileSourceKind.bookorbit => _validateOpenSubsonicEndpoint,
+    _ => null,
+  };
+
+  void _useProjectGutenberg() => setState(() {
+    field('endpoint').text = _projectGutenbergOpdsEndpoint;
+    if (field('name').text.trim().isEmpty) field('name').text = t.sourceSetup.projectGutenberg;
+    _tvErrors.remove('endpoint');
+  });
+
+  Future<void> _pickLocalFolder() async {
+    final path = await FilePicker.getDirectoryPath();
+    if (path != null && mounted) setState(() => field('root').text = path);
+  }
+
+  String? _validateTrustCertificate(String? value) {
+    final pem = value?.trim() ?? '';
+    if (pem.isNotEmpty && (!pem.contains('-----BEGIN CERTIFICATE-----') || pem.contains('PRIVATE KEY'))) {
+      return t.sourceSetup.nfsTrustInvalid;
+    }
+    return null;
+  }
+
+  String get _trustCertificateLabel => _nfsServerCertificateFileName != null
+      ? t.sourceSetup.replaceFile(name: isolateDisplayText(_nfsServerCertificateFileName!))
+      : field('rpcTlsServerCertificatePem').text.trim().isEmpty
+      ? t.sourceSetup.addTrustCertificate
+      : t.sourceSetup.replaceTrustCertificate;
+
+  String get _clientIdentityLabel => _nfsClientIdentityFileName != null
+      ? t.sourceSetup.replaceFile(name: isolateDisplayText(_nfsClientIdentityFileName!))
+      : _nfsTlsIdentitySaved && !_clearNfsTlsIdentity
+      ? t.sourceSetup.replaceIdentity
+      : t.sourceSetup.chooseIdentity;
+
+  void _removeNfsIdentity() => setState(() {
+    _clearNfsTlsIdentity = true;
+    _nfsTlsIdentitySelected = false;
+    _nfsClientIdentityFileName = null;
+    field('nfsTlsClientIdentity').clear();
+    field('nfsTlsClientIdentityPassword').clear();
+  });
+
+  void _connectTrakt() => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const TraktSettingsScreen()));
+
+  String _shelfName(PublicationShelf shelf) => switch (shelf) {
+    PublicationShelf.ebooks => t.fileSources.ebooks,
+    PublicationShelf.audiobooks => t.fileSources.audiobooks,
+    PublicationShelf.music => t.downloads.music,
+    PublicationShelf.comics => t.fileSources.comics,
+    PublicationShelf.magazines => t.fileSources.magazines,
+    PublicationShelf.videos => t.fileSources.video,
+  };
+
+  String get _connectLabel => _kind == FileSourceKind.oneDrive
+      ? t.fileSources.microsoftSignIn
+      : oauth
+      ? t.fileSources.signIn
+      : t.fileSources.connect;
+
   @override
-  Widget build(BuildContext context) => FocusedScrollScaffold(
+  Widget build(BuildContext context) {
+    final hooks = UiHooks.tvScreens;
+    if (hooks != null) {
+      final page = widget.existing == null && widget.initialKind == null
+          ? hooks.addSource?.call(
+              context,
+              TvAddSource(title: t.fileSources.add, kinds: _kinds, onPick: (kind) => unawaited(_pickKind(kind))),
+            )
+          : hooks.sourceForm?.call(context, _tvPage(context));
+      if (page != null) return page;
+      _tvChecks.clear();
+    }
+    return _keithForm(context);
+  }
+
+  Widget _keithForm(BuildContext context) => FocusedScrollScaffold(
     title: Text(widget.existing == null ? t.fileSources.add : t.fileSources.reconnect),
     focusableAppBarActions: true,
     slivers: [
@@ -665,29 +1163,20 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       initialValue: _kind,
                       decoration: InputDecoration(labelText: t.fileSources.source),
                       items: [
-                        for (final kind in FileSourceKind.values.where((kind) => kind != FileSourceKind.remoteCloud))
-                          if ((kind != FileSourceKind.local || PlatformDetector.isDesktopOS()))
-                            DropdownMenuItem(
-                              value: kind,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FileSourceMark(kind, size: 24),
-                                  const SizedBox(width: 12),
-                                  Flexible(child: Text(sourceKindName(kind), overflow: TextOverflow.ellipsis)),
-                                ],
-                              ),
+                        for (final kind in _kinds)
+                          DropdownMenuItem(
+                            value: kind,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FileSourceMark(kind, size: 24),
+                                const SizedBox(width: 12),
+                                Flexible(child: Text(sourceKindName(kind), overflow: TextOverflow.ellipsis)),
+                              ],
                             ),
+                          ),
                       ],
-                      onChanged: _busy || widget.existing != null
-                          ? null
-                          : (kind) => setState(() {
-                              _kind = kind!;
-                              _shelves = kind == FileSourceKind.komga
-                                  ? {PublicationShelf.comics}
-                                  : defaultPublicationShelves(kind);
-                              if (kind == FileSourceKind.dlna) _allowHttp = true;
-                            }),
+                      onChanged: _busy || widget.existing != null ? null : (kind) => setState(() => _chooseKind(kind!)),
                     ),
                     const SizedBox(height: 24),
                     input('name', t.fileSources.name),
@@ -700,28 +1189,9 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         required: true,
                         hint: switch (_kind) {
                           FileSourceKind.smb => t.fileSources.smbEndpointHint,
-                          FileSourceKind.ftp => 'ftp://nas:21',
-                          FileSourceKind.sftp => 'sftp://nas:22',
-                          FileSourceKind.nfs => 'nfs://nas:2049/export',
-                          FileSourceKind.dlna => 'http://192.168.1.20:8200/rootDesc.xml',
-                          FileSourceKind.komga => 'https://komga.example.com',
-                          FileSourceKind.openSubsonic => 'https://music.example.com',
-                          FileSourceKind.bookorbit => 'https://books.example.com',
-                          FileSourceKind.podcastRss => 'https://podcast.example/feed.xml',
-                          FileSourceKind.opds => 'https://kavita.example.com/api/opds',
-                          _ => null,
+                          _ => _endpointExample,
                         },
-                        validator: _kind == FileSourceKind.nfs
-                            ? _validateNfsEndpoint
-                            : _kind == FileSourceKind.smb
-                            ? _validateSmbEndpoint
-                            : _kind == FileSourceKind.podcastRss
-                            ? _validatePodcastFeedUrl
-                            : _kind == FileSourceKind.opds
-                            ? _validateOpdsEndpoint
-                            : (_kind == FileSourceKind.openSubsonic || _kind == FileSourceKind.bookorbit)
-                            ? _validateOpenSubsonicEndpoint
-                            : null,
+                        validator: _endpointValidator,
                       ),
                     if (_kind == FileSourceKind.opds) input('kavitaAuthKey', t.sourceSetup.apiKey, secret: true),
                     if (_kind == FileSourceKind.opds)
@@ -730,14 +1200,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 16),
                           child: OutlinedButton.icon(
-                            onPressed: _busy
-                                ? null
-                                : () => setState(() {
-                                    field('endpoint').text = _projectGutenbergOpdsEndpoint;
-                                    if (field('name').text.trim().isEmpty) {
-                                      field('name').text = t.sourceSetup.projectGutenberg;
-                                    }
-                                  }),
+                            onPressed: _busy ? null : _useProjectGutenberg,
                             icon: const AppIcon(Symbols.menu_book_rounded),
                             label: Text(t.sourceSetup.projectGutenberg),
                           ),
@@ -771,12 +1234,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                         ),
                       input('root', t.fileSources.root, required: true),
                       OutlinedButton(
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                final path = await FilePicker.getDirectoryPath();
-                                if (path != null && mounted) setState(() => field('root').text = path);
-                              },
+                        onPressed: _busy ? null : _pickLocalFolder,
                         child: Text(t.fileSources.localFolder),
                       ),
                     ] else if (_kind != FileSourceKind.audiobookshelf &&
@@ -921,25 +1379,12 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                             t.sourceSetup.nfsTrustCertificate,
                             maxLines: 6,
                             hint: t.sourceSetup.nfsTrustHelp,
-                            validator: (value) {
-                              final pem = value?.trim() ?? '';
-                              if (pem.isNotEmpty &&
-                                  (!pem.contains('-----BEGIN CERTIFICATE-----') || pem.contains('PRIVATE KEY'))) {
-                                return t.sourceSetup.nfsTrustInvalid;
-                              }
-                              return null;
-                            },
+                            validator: _validateTrustCertificate,
                           ),
                           OutlinedButton.icon(
                             onPressed: _busy ? null : _pickNfsServerCertificate,
                             icon: const AppIcon(Symbols.upload_file_rounded),
-                            label: Text(
-                              _nfsServerCertificateFileName != null
-                                  ? t.sourceSetup.replaceFile(name: isolateDisplayText(_nfsServerCertificateFileName!))
-                                  : field('rpcTlsServerCertificatePem').text.trim().isEmpty
-                                  ? t.sourceSetup.addTrustCertificate
-                                  : t.sourceSetup.replaceTrustCertificate,
-                            ),
+                            label: Text(_trustCertificateLabel),
                           ),
                           Padding(padding: EdgeInsets.only(top: 8, bottom: 12), child: Text(t.sourceSetup.nfsTlsHelp)),
                           ExpansionTile(
@@ -964,13 +1409,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                               OutlinedButton.icon(
                                 onPressed: _busy ? null : _pickNfsClientIdentity,
                                 icon: const AppIcon(Symbols.upload_file_rounded),
-                                label: Text(
-                                  _nfsClientIdentityFileName != null
-                                      ? t.sourceSetup.replaceFile(name: isolateDisplayText(_nfsClientIdentityFileName!))
-                                      : _nfsTlsIdentitySaved && !_clearNfsTlsIdentity
-                                      ? t.sourceSetup.replaceIdentity
-                                      : t.sourceSetup.chooseIdentity,
-                                ),
+                                label: Text(_clientIdentityLabel),
                               ),
                               input(
                                 'nfsTlsClientIdentityPassword',
@@ -979,15 +1418,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                                 hint: t.sourceSetup.identityPassphraseHelp,
                               ),
                               TextButton.icon(
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(() {
-                                        _clearNfsTlsIdentity = true;
-                                        _nfsTlsIdentitySelected = false;
-                                        _nfsClientIdentityFileName = null;
-                                        field('nfsTlsClientIdentity').clear();
-                                        field('nfsTlsClientIdentityPassword').clear();
-                                      }),
+                                onPressed: _busy ? null : _removeNfsIdentity,
                                 icon: const AppIcon(Symbols.delete_outline_rounded),
                                 label: Text(t.sourceSetup.removeIdentity),
                               ),
@@ -1102,8 +1533,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: TextButton.icon(
-                          onPressed: () =>
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => const TraktSettingsScreen())),
+                          onPressed: _connectTrakt,
                           icon: const AppIcon(Symbols.link_rounded),
                           label: Text('${t.common.connect} ${t.trakt.title}'),
                         ),
@@ -1141,14 +1571,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                       children: [
                         for (final shelf in PublicationShelf.values)
                           FilterChip(
-                            label: Text(switch (shelf) {
-                              PublicationShelf.ebooks => t.fileSources.ebooks,
-                              PublicationShelf.audiobooks => t.fileSources.audiobooks,
-                              PublicationShelf.music => t.downloads.music,
-                              PublicationShelf.comics => t.fileSources.comics,
-                              PublicationShelf.magazines => t.fileSources.magazines,
-                              PublicationShelf.videos => t.fileSources.video,
-                            }),
+                            label: Text(_shelfName(shelf)),
                             selected: _shelves.contains(shelf),
                             onSelected: _busy
                                 ? null
@@ -1174,16 +1597,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
                                     ? const ProviderMark('microsoft.svg', size: 23)
                                     : FileSourceMark(_kind, size: 23),
                                 const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    _kind == FileSourceKind.oneDrive
-                                        ? t.fileSources.microsoftSignIn
-                                        : oauth
-                                        ? t.fileSources.signIn
-                                        : t.fileSources.connect,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
+                                Flexible(child: Text(_connectLabel, textAlign: TextAlign.center)),
                               ],
                             ),
                     ),

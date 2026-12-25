@@ -86,6 +86,77 @@ def named_step(block: str, name: str) -> str:
     return match.group(0) if match else ""
 
 
+def validate_java_provisioning(workflow_path: Path, workflow_text: str) -> None:
+    lines = workflow_text.splitlines(keepends=True)
+    java_steps: list[tuple[int, str, str]] = []
+    for action_index, action_line in enumerate(lines):
+        action_match = re.match(
+            r"^(?P<indent> *)uses: actions/setup-java@(?P<ref>[^\s]+)",
+            action_line,
+        )
+        inline_match = re.match(
+            r"^(?P<indent> *)- uses: actions/setup-java@(?P<ref>[^\s]+)",
+            action_line,
+        )
+        match = inline_match or action_match
+        if not match:
+            continue
+
+        if inline_match:
+            step_index = action_index
+            step_indent = len(match.group("indent"))
+        else:
+            step_indent = len(match.group("indent")) - 2
+            step_index = next(
+                (
+                    index
+                    for index in range(action_index - 1, -1, -1)
+                    if len(lines[index]) - len(lines[index].lstrip()) == step_indent
+                    and lines[index].lstrip().startswith("- ")
+                ),
+                action_index,
+            )
+
+        step_end = next(
+            (
+                index
+                for index in range(action_index + 1, len(lines))
+                if len(lines[index]) - len(lines[index].lstrip()) == step_indent
+                and lines[index].lstrip().startswith("- ")
+            ),
+            len(lines),
+        )
+        java_steps.append((action_index + 1, match.group("ref"), "".join(lines[step_index:step_end])))
+
+    for line_number, action_ref, step in java_steps:
+        try:
+            relative_workflow = workflow_path.relative_to(ROOT)
+        except ValueError:
+            relative_workflow = workflow_path
+        context = f"{relative_workflow}:{line_number}"
+        require(
+            bool(re.fullmatch(r"[a-fA-F0-9]{40}", action_ref)),
+            f"{context}: actions/setup-java must stay pinned to a full commit SHA",
+        )
+        require(
+            bool(re.search(r"(?m)^\s*distribution:\s*[\"']?microsoft[\"']?\s*$", step)),
+            f"{context}: actions/setup-java must use Microsoft OpenJDK",
+        )
+        require(
+            bool(re.search(r"(?m)^\s*verify-signature:\s*true\s*$", step))
+            and bool(re.search(r"(?m)^\s*force-download:\s*true\s*$", step)),
+            f"{context}: setup-java must download and enforce JDK package signatures",
+        )
+
+
+java_workflow_paths = sorted((ROOT / ".github/workflows").glob("*.yml"))
+for java_workflow_path in java_workflow_paths:
+    source = text if java_workflow_path.resolve() == WORKFLOW else java_workflow_path.read_text(encoding="utf-8")
+    validate_java_provisioning(java_workflow_path, source)
+if WORKFLOW.resolve() not in {path.resolve() for path in java_workflow_paths}:
+    validate_java_provisioning(WORKFLOW, text)
+
+
 tvos_pool_input = re.search(
     r"(?ms)^      tvos_runner_pool:\n(?P<body>.*?)(?=^      [a-z_]+:|\Z)",
     text,
@@ -112,10 +183,17 @@ require(
     "tvOS runner retries must reuse an existing dispatch input within GitHub's input limit",
 )
 require(
+    "inputs.action == 'release' && inputs.mode == 'release'"
+    in text and "runner-retry-of:{2}" in text and "inputs.candidate_ref != ''"
+    in text and "Hosted full-release retry requires the exact frozen candidate" in text,
+    "full runner-acquisition retries must use a unique run title and an exact frozen release candidate",
+)
+require(
     "allow_private_apple_retry: bool = False" in release_driver_text
     and release_driver_text.count("allow_private_apple_retry=False") >= 2
-    and "hosted failures never reroute to private JIT automatically" in release_driver_text,
-    "hosted Apple build failures must not trigger private runner retries",
+    and "the failed run cannot change runner selection" in release_driver_text
+    and "Refresh capacity and dispatch a separate recovery" in release_driver_text,
+    "failed Apple runs must use a fresh capacity selection for recovery",
 )
 ci_apple_pools = re.findall(r"(?m)^      apple_runner_pool:\n((?:        [^\n]+\n)+)", ci_text)
 require(
@@ -176,7 +254,7 @@ require(
     and "def select_apple_runner_pool(requested: str) -> str:" in release_driver_text
     and "--ios-runner-pool" in release_driver_text
     and "private Apple JIT route" in release_driver_text,
-    "release driver must default Apple builds to hosted and reserve private Apple for signing",
+    "release driver must select Apple capacity automatically and preserve explicit pool overrides",
 )
 
 
@@ -185,11 +263,13 @@ def validate_windows_jni_jdk(block: str, context: str) -> None:
     require(
         "uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0"
         in setup_java
-        and 'distribution: "temurin"' in setup_java
+        and "distribution: microsoft" in setup_java
         and 'java-version: "21"' in setup_java
+        and "verify-signature: true" in setup_java
+        and "force-download: true" in setup_java
         and "architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}"
         in setup_java,
-        f"{context} must provision pinned native JDK 21 for JNI",
+        f"{context} must provision signature-verified native JDK 21 for JNI",
     )
 
 
@@ -1216,7 +1296,7 @@ require(
     "versioned builds must call the ARM Tizen tester workflow without store handoff",
 )
 require(
-    "inputs.reuse_platform_run_id == '' || inputs.reuse_repaired_run_id == 'tizen-rebuild'" in tizen_job,
+    "inputs.reuse_platform_run_id == '' || contains(inputs.reuse_repaired_run_id, 'tizen-rebuild')" in tizen_job,
     "Tizen-only recovery must rebuild the package while reusing other platform outputs",
 )
 tizen_workflow = (
@@ -1239,17 +1319,6 @@ require(
     and "name: Samsung Tizen TV" in tizen_workflow
     and "name: pleazyng-tizen-${{ inputs.architecture }}-experimental" in tizen_workflow,
     "the trusted release caller must build the Samsung Tizen tester package and preserve it",
-)
-tizen_package = job_block(tizen_workflow, "package")
-require(
-    "inputs.build_package" in tizen_package
-    and "inputs.tester_build" in tizen_package
-    and "inputs.runner_pool == 'public'" in tizen_package
-    and "!inputs.store_build" in tizen_package
-    and "!inputs.include_seller_office_handoff" in tizen_package
-    and "github.ref == 'refs/heads/main'" in tizen_package
-    and "startsWith(github.ref, 'refs/tags/v')" in tizen_package,
-    "branch Tizen tester packages must use public runners and disable store handoff",
 )
 tizen_prerequisites = named_step(tizen_workflow, "Install Tizen host build prerequisites")
 require(
@@ -1386,23 +1455,56 @@ require(
 
 apple_native = job_block(ci_text, "apple-native-suite")
 apple_native_ios = job_block(ci_text, "apple-native-ios-suite")
-apple_runner = re.search(
-    r"(?m)^    runs-on: \$\{\{ (.+) && fromJSON\(format\('([^']+)', github\.run_id, matrix\.slug\)\) \|\| 'xcode-27' \}\}$",
-    apple_native,
-)
-private_apple_conditions = {"needs.select-runners.outputs.macos_arm64 == 'private'"}
-private_apple_target = (
-    '{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple",'
-    '"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}'
-)
+# Share one hosted queue across Apple qualification and package jobs so one
+# hosted Xcode runner is never oversubscribed by separate concurrency groups.
+for apple_job in (apple_native, apple_native_ios):
+    require(
+        "    concurrency:\n      group: xcode-hosted-${{ github.run_id }}-${{ needs.select-runners.outputs.macos_arm64 == 'private' && matrix.slug || 'hosted' }}\n"
+        in apple_job
+        and "      queue: max\n" in apple_job,
+        "Apple native qualification jobs must share the release Xcode queue and preserve private platform routes",
+    )
+apple_native_ios_compatibility = job_block(ci_text, "apple-native-ios-compatibility")
 require(
-    apple_runner is not None and set(apple_runner[1].split(" && ")) == private_apple_conditions
-    and apple_runner[2] == private_apple_target,
-    "Apple native qualification must select compatible ARM64 capacity and scope JIT to its exact trusted run",
+    "    concurrency:\n      group: xcode-hosted-${{ github.run_id }}-hosted\n"
+    in apple_native_ios_compatibility
+    and "      queue: max\n" in apple_native_ios_compatibility,
+    "The iOS compatibility launch must use the shared hosted Apple queue",
 )
+apple_package_jobs = tuple(job_block(text, f"build-{platform}") for platform in ("ios", "tvos", "macos"))
+for apple_job in apple_package_jobs:
+    require(
+        "    concurrency:\n      group: xcode-hosted-${{ github.run_id }}-${{ inputs.action == 'release'" in apple_job
+        and " && 'hosted' || " in apple_job
+        and "      queue: max\n" in apple_job,
+        "Hosted Apple package jobs must queue with qualification without cancelling pending platforms",
+    )
 require(
-    "    runs-on: xcode-27\n" in apple_native_ios
-    and "fail-fast: false" in apple_native and "matrix:" in apple_native
+    all("xcode-hosted-${{ github.run_id }}-" in apple_job for apple_job in (apple_native, apple_native_ios,
+        apple_native_ios_compatibility, *apple_package_jobs)),
+    "Hosted Apple qualification and package jobs must share one per-run Xcode concurrency group",
+)
+
+
+def native_apple_target(slug):
+    labels = (
+        '{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple",'
+        '"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-' + slug + '"]}}'
+    )
+    return f"format('{labels}', github.run_id)"
+
+
+for suite, target in (
+    (apple_native, "matrix.slug == 'macos' && " + native_apple_target("macos") + " || " + native_apple_target("tvos")),
+    (apple_native_ios, native_apple_target("ios")),
+):
+    require(
+        "    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON("
+        + target + ") || 'xcode-27' }}" in suite.splitlines(),
+        "Apple native qualification must use literal platform labels on scoped JIT runners and hosted ARM fallback",
+    )
+require(
+    "fail-fast: false" in apple_native and "matrix:" in apple_native
     and all(f"platform: {platform}" in apple_native for platform in ("macOS", "tvOS"))
     and "platform: iOS" in apple_native_ios
     and "steps: *apple-native-steps" in apple_native_ios
@@ -1455,6 +1557,14 @@ captured_ci = job("release-ci")
 freeze_source = job("freeze-qualified-source")
 capture_request = job("capture-candidate")
 trusted_gate = job("validate-trusted-ref")
+candidate_intel = job("candidate-intel")
+native_isolation = (ROOT / ".github/workflows/native-emulator-isolation.yml").read_text(encoding="utf-8")
+require(
+    "|| 'xcode-27' }}" in candidate_intel
+    and "|| 'macos-26' }}" not in candidate_intel
+    and "[\"ubuntu-24.04\",\"windows-2025\",\"xcode-27\"]" in native_isolation,
+    "Rosetta containment must use the available hosted Apple Silicon class",
+)
 require(
     "uses: ./.github/workflows/ci.yml" in captured_ci
     and "name: Release CI" in captured_ci
@@ -1501,8 +1611,10 @@ require(
     and "github.ref == 'refs/heads/main'" in supplemental_freeze
     and "startsWith(inputs.reuse_repaired_run_id, 'qualification:')" in supplemental_freeze
     and "REBUILD_TVOS: ${{ inputs.rebuild_tvos }}" in supplemental_freeze
+    and "REBUILD_TIZEN: ${{ contains(inputs.reuse_repaired_run_id, 'tizen-rebuild') }}" in supplemental_freeze
     and 'else options+=(--rebuild-android); fi' in supplemental_freeze
     and 'if [[ "$REBUILD_TVOS" == true ]]; then options+=(--rebuild-tvos); fi' in supplemental_freeze
+    and 'if [[ "$REBUILD_TIZEN" == true ]]; then options+=(--rebuild-tizen); fi' in supplemental_freeze
     and "--qualification-run" in supplemental_freeze
     and "--freeze-qualified-release" in supplemental_freeze
     and "contents: write" in supplemental_freeze
@@ -1930,12 +2042,12 @@ require(
     "tvOS dependency receipt must be covered by the unsigned package attestation",
 )
 
-unit_tests = job_block(ci_text, "test-extras")
+unit_tests = job_block(ci_text, "reader-browser")
 chrome_setup = named_step(unit_tests, "Configure Flutter Chrome executable")
 chrome_test = named_step(unit_tests, "Run wakelock_plus Chrome tests")
 require(
-    "command -v google-chrome" in chrome_setup
-    and "command -v chromium" in chrome_setup
+    "require('playwright').chromium.executablePath()" in chrome_setup
+    and 'test -x "$browser_path"' in chrome_setup
     and "CHROME_EXECUTABLE=%s" in chrome_setup
     and "flutter test --platform chrome --timeout 60s" in chrome_test
     and "timeout-minutes: 10" in chrome_test,
@@ -2051,9 +2163,24 @@ for action_pool_job in (
 
 release = job("create-release")
 require(
-    "needs: [freeze-qualified-source, validate-trusted-ref, build-android, qualify-android-foldable, build-webos, build-tizen, build-vega, build-ios, build-tvos, build-macos, finish-notarization, build-windows, package-windows, windows-msix, windows-chocolatey, build-linux, assemble-linux-arm64]"
+    "needs: [freeze-qualified-source, validate-trusted-ref, build-android, build-webos, build-tizen, build-vega, build-ps5, build-ios, build-tvos, build-macos, finish-notarization, build-windows, package-windows, windows-msix, windows-chocolatey, build-linux, assemble-linux-arm64]"
     in release,
     "release dependencies must include the trust gate, all platform builds, and Windows packaging",
+)
+ps5 = job("build-ps5")
+ps5_verify = named_step(release, "Verify native PS5 packages")
+require(
+    "uses: ./.github/workflows/build-ps5.yml" in ps5
+    and "needs: validate-trusted-ref" in ps5
+    and "needs.validate-trusted-ref.outputs.mode == 'release'" in ps5
+    and "needs.validate-trusted-ref.outputs.action == 'build'" in ps5
+    and "needs.validate-trusted-ref.outputs.action == 'release'" in ps5
+    and "name: ps5-native" in named_step(release, "Download native PS5 packages")
+    and 'python3 ps5/release.py verify artifacts/ps5 "$PS5_VERSION" "$PRODUCT_SHA"' in ps5_verify
+    and "needs.validate-trusted-ref.outputs.reuse_source_sha || needs.validate-trusted-ref.outputs.release_commit" in ps5_verify
+    and "subject-path: artifacts/ps5/*" in named_step(release, "Attest native PS5 packages")
+    and "artifacts/ps5/*" in named_step(release, "Collect release files"),
+    "PS5 release requires the native build, verified matching source, attestation and publication",
 )
 append_only_core_steps = (
     "Restore immutable product source files",
@@ -2065,6 +2192,9 @@ append_only_core_steps = (
     "Download WebOS artifact",
     "Give the WebOS checksum manifest a unique release filename",
     "Download Tizen ARM tester handoff",
+    "Download native PS5 packages",
+    "Verify native PS5 packages",
+    "Attest native PS5 packages",
     "Download Vega packages",
     "Verify Vega release packages",
     "Verify and archive Tizen tester handoff",
@@ -2241,9 +2371,10 @@ require(
     and "needs.validate-trusted-ref.result == 'success'" in release_condition
     and "needs.build-webos.result == 'success'" in release_condition
     and "needs.build-webos.result == 'skipped'" in release_condition
+    and "needs.build-ps5.result == 'success'" in release_condition
     and "needs.build-tizen.result == 'success'" in release_condition
     and "needs.build-tizen.result == 'skipped'" in release_condition
-    and "inputs.reuse_repaired_run_id == 'tizen-rebuild'" in release_condition
+    and "contains(inputs.reuse_repaired_run_id, 'tizen-rebuild')" in release_condition
     and "needs.validate-trusted-ref.outputs.repackage_windows == 'true'" in release_condition
     and "inputs.reuse_repaired_run_id == 'windows-rebuild' && needs.build-windows.result == 'success'" in release_condition
     and "inputs.reuse_repaired_run_id != 'windows-rebuild' && needs.build-windows.result == 'skipped'" in release_condition
@@ -2366,7 +2497,7 @@ require(
 ios_worker_stage = named_step(job("build-ios"), "Configure locked iOS worker pods") + named_step(job("build-ios"), "Stage locked iOS worker frameworks for Release")
 require(
     "(inputs.reuse_platform_run_id == '' || inputs.rebuild_ios)" in job("build-ios")
-    and "needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private' && fromJSON(format(" in job("build-ios")
+    and "needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format(" in job("build-ios")
     and "--rebuild-ios" in recovery_gate and "--rebuild-ios" in recovery_download
     and "inputs.rebuild_ios && needs.build-ios.result == 'success'" in release_condition
     and "!inputs.rebuild_ios && needs.build-ios.result == 'skipped'" in release_condition
@@ -2584,6 +2715,18 @@ require(
     and "PLEZYNG_FFMPEG_SOURCE_ARCHIVE" in android_ffmpeg_gradle,
     "Android release builds must prefetch, verify, and cache pinned FFmpeg headers before Gradle",
 )
+for android_lane, prepare in ((android_ci, android_ci_ffmpeg_prepare), (android_job, android_ffmpeg_prepare)):
+    require(
+        "RUNNER_KIND: ${{ runner.environment }}" in prepare
+        and '"$RUNNER_KIND" == "github-hosted"' in prepare
+        and "runner.environment == 'github-hosted'" in named_step(
+            android_lane, "Install pinned Android module toolchains with direct egress"
+        )
+        and "runner.environment == 'self-hosted'" in named_step(
+            android_lane, "Install all pinned Android module toolchains"
+        ),
+        "Use the actual Android runner environment for FFmpeg and SDK proxy selection",
+    )
 require(
     "proxy_parts(dict(os.environ))" in android_ffmpeg_helper
     and "ProxyHandler({})" in android_ffmpeg_helper

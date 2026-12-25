@@ -42,7 +42,14 @@ class GameDiscovery {
     _mdns = mdns;
     var startExpired = false;
     try {
-      final starting = mdns.start();
+      // A multicast send can fail asynchronously on the client's UDP socket,
+      // independently of the record streams below (e.g. a VPN without LAN routes).
+      final starting = mdns.start(
+        onError: (Object error, StackTrace stack) {
+          if (error is! SocketException) Error.throwWithStackTrace(error, stack);
+          if (generation == _generation) appLogger.d('Game discovery multicast is unavailable on this network.');
+        },
+      );
       unawaited(
         starting
             .then((_) {

@@ -89,7 +89,8 @@ class MacRequestTests(unittest.TestCase):
                 if success:
                     outputs = output.read_text()
                     self.assertIn('play_billing_sandbox=true', outputs)
-                    self.assertIn('version=3.0.61', outputs)
+                    version = yaml.safe_load((ROOT / 'pubspec.yaml').read_text())['version'].split('+', 1)[0]
+                    self.assertIn(f'version={version}', outputs.splitlines())
                     self.assertIn('mode=play-billing-sandbox', outputs)
                 else:
                     self.assertIn('Play billing sandbox mode requires action=build.', result.stderr)

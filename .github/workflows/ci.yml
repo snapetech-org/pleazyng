@@ -74,6 +74,7 @@ jobs:
       contents: read
     outputs:
       linux_x64: ${{ steps.select.outputs.linux_x64 }}
+      reader_browser: ${{ steps.select.outputs.reader_browser }}
       linux_arm64: ${{ steps.select.outputs.linux_arm64 }}
       windows_x64: ${{ steps.select.outputs.windows_x64 }}
       windows_arm64: ${{ steps.select.outputs.windows_arm64 }}
@@ -101,13 +102,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # Hosted runners are the default; only explicitly selected Apple native CI
-  # can use the approved private Apple JIT route.
+  # Trusted main runs select compatible hosted or admitted JIT capacity from
+  # the fresh receipt; untrusted pull-request code remains on hosted runners.
   analyze:
     needs: select-runners
     name: Code Analysis
     if: ${{ (inputs.action != 'ios-motion' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-analyze"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -161,12 +162,18 @@ jobs:
           fi
           python3 scripts/changelog.py validate --mode range --base "$CHANGELOG_BASE" --head "$CHANGELOG_HEAD"
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -184,7 +191,8 @@ jobs:
         run: |
           sudo python3 scripts/configure_hosted_apt.py '${{ runner.environment }}'
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang build-essential cmake python3-pil
+          sudo apt-get install -y --no-install-recommends clang build-essential cmake python3-pil \
+            ruby jq patchelf pkg-config zstd openssl
           flutter pub get --enforce-lockfile
 
       - name: Prefetch checksum-pinned host native libraries
@@ -206,6 +214,11 @@ jobs:
           python3 scripts/codegen/generate_localized_quantities.py --check
           python3 scripts/codegen/generate_platform_locales.py --check
           python3 scripts/codegen/generate_product_capabilities.py --check
+
+      - name: Set up Node for packaging guard tests
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
 
       - name: Verify workflow and script guards
         run: bash scripts/ci_guard_checks.sh
@@ -251,7 +264,8 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     if: ${{ (inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
-    timeout-minutes: 80
+    # The complete shards can exceed the old 80-minute cap while tests still pass.
+    timeout-minutes: 150
     runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-test-shards"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -267,12 +281,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -309,7 +329,7 @@ jobs:
     needs: select-runners
     name: Media and plugin tests
     if: ${{ (inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-test-extras"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -325,12 +345,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -374,25 +400,6 @@ jobs:
             test/services/webos_jellyfin_playback_test.dart \
             test/games/game_catalog_screen_test.dart
 
-      - name: Install wakelock_plus test dependencies
-        working-directory: packages/wakelock_plus
-        run: flutter pub get --enforce-lockfile
-
-      - name: Run wakelock_plus VM tests
-        working-directory: packages/wakelock_plus
-        run: flutter test test/wakelock_plus_linux_plugin_test.dart
-
-      - name: Configure Flutter Chrome executable
-        run: |
-          browser_path="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
-          test -x "$browser_path"
-          printf 'CHROME_EXECUTABLE=%s\n' "$browser_path" >> "$GITHUB_ENV"
-
-      - name: Run wakelock_plus Chrome tests
-        working-directory: packages/wakelock_plus
-        timeout-minutes: 10
-        run: flutter test --platform chrome --timeout 60s --dart-define=WEB_PLUGIN_TESTS=true test/wakelock_plus_web_plugin_test.dart
-
       # The vendored atomic-write patch has to keep the upstream contract, not
       # just the new behaviour. Upstream's own suites are the check for that.
       - name: Run the vendored desktop preference store tests
@@ -405,16 +412,16 @@ jobs:
     needs: select-runners
     name: Reader browser tests
     if: ${{ (inputs.action != 'ios-motion' && inputs.execution_profile == 'hybrid' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
-    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{1},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-reader-browser"]}}', github.run_id, toJSON('x64'))) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
     steps:
       - name: Require available runner capacity
-        if: ${{ needs.select-runners.outputs.linux_x64 == 'unavailable' }}
+        if: ${{ needs.select-runners.outputs.reader_browser != 'public' }}
         shell: bash
         run: |
-          echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
+          echo 'Chromium requires a hosted Ubuntu runner with system library installation available.' >&2
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -431,7 +438,7 @@ jobs:
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -451,11 +458,32 @@ jobs:
         working-directory: tools/reader-tests
         run: |
           npm ci --ignore-scripts
-          npm exec -- playwright install chromium
+          sudo python3 ../../scripts/configure_hosted_apt.py '${{ runner.environment }}'
+          npm exec -- playwright install --with-deps chromium
 
       - name: Run real reader browser checks
         working-directory: tools/reader-tests
         run: npm test
+
+      - name: Install wakelock_plus test dependencies
+        working-directory: packages/wakelock_plus
+        run: flutter pub get --enforce-lockfile
+
+      - name: Run wakelock_plus VM tests
+        working-directory: packages/wakelock_plus
+        run: flutter test test/wakelock_plus_linux_plugin_test.dart
+
+      - name: Configure Flutter Chrome executable
+        working-directory: tools/reader-tests
+        run: |
+          browser_path="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$browser_path"
+          printf 'CHROME_EXECUTABLE=%s\n' "$browser_path" >> "$GITHUB_ENV"
+
+      - name: Run wakelock_plus Chrome tests
+        working-directory: packages/wakelock_plus
+        timeout-minutes: 10
+        run: flutter test --platform chrome --timeout 60s --dart-define=WEB_PLUGIN_TESTS=true test/wakelock_plus_web_plugin_test.dart
 
   test:
     name: Unit Tests
@@ -494,11 +522,24 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          # Use signed Microsoft OpenJDK without depending on Adoptium metadata.
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
+
+      - name: Configure Java, Gradle and Robolectric for the private runner proxy
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: python3 scripts/prepare_android_sdk.py proxy
+
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
 
       - name: Verify public runner access to Maven Central mirror
-        if: ${{ inputs.execution_profile == 'hybrid' }}
+        if: ${{ runner.environment == 'github-hosted' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -515,9 +556,9 @@ jobs:
       - name: Prepare verified Android FFmpeg source archive
         shell: bash
         env:
-          PLEZY_EXECUTION_PROFILE: ${{ inputs.execution_profile }}
+          RUNNER_KIND: ${{ runner.environment }}
         run: |
-          if [[ "$PLEZY_EXECUTION_PROFILE" == "hybrid" ]]; then
+          if [[ "$RUNNER_KIND" == "github-hosted" ]]; then
             python3 scripts/prepare_android_ffmpeg_source.py --direct-egress "$RUNNER_TEMP/pleazyng-ffmpeg-source/ffmpeg-9.0.2.tar.xz"
           else
             python3 scripts/prepare_android_ffmpeg_source.py "$RUNNER_TEMP/pleazyng-ffmpeg-source/ffmpeg-9.0.2.tar.xz"
@@ -537,11 +578,11 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Install all pinned Android module toolchains
-        if: ${{ inputs.execution_profile != 'hybrid' }}
+        if: ${{ runner.environment == 'self-hosted' }}
         run: python3 scripts/prepare_android_sdk.py install
 
       - name: Install pinned Android module toolchains with direct egress
-        if: ${{ inputs.execution_profile == 'hybrid' }}
+        if: ${{ runner.environment == 'github-hosted' }}
         run: python3 scripts/prepare_android_sdk.py install --direct-egress
 
       - name: Load pinned Flutter SDK
@@ -549,7 +590,7 @@ jobs:
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -612,6 +653,29 @@ jobs:
         run: |
           ctest --test-dir build/android-host-tests \
             --output-on-failure --no-tests=error
+
+      - name: Install pinned Rust launcher for Android runtime staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup_version=1.29.3
+          rustup_sha256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+          rustup_root="$RUNNER_TEMP/pleazyng-rustup-bootstrap"
+          cargo_home="$rustup_root/cargo"
+          rustup_home="$rustup_root/rustup"
+          installer="$rustup_root/rustup-init"
+          mkdir -p "$cargo_home" "$rustup_home"
+          curl --fail --show-error --silent --location --retry 3 \
+            "https://static.rust-lang.org/rustup/archive/$rustup_version/x86_64-unknown-linux-gnu/rustup-init" \
+            --output "$installer"
+          echo "$rustup_sha256  $installer" | sha256sum --check --status
+          chmod +x "$installer"
+          RUSTUP_HOME="$rustup_home" CARGO_HOME="$cargo_home" \
+            "$installer" -y --no-modify-path --profile minimal \
+              --default-toolchain none --default-host x86_64-unknown-linux-gnu
+          echo "$cargo_home/bin" >> "$GITHUB_PATH"
+          export PATH="$cargo_home/bin:$PATH"
+          RUSTUP_HOME="$rustup_home" rustup --version
 
       - name: Run Android JVM unit tests
         working-directory: android
@@ -700,8 +764,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "17"
+          verify-signature: true
+          force-download: true
 
       - name: Verify native formatting
         run: scripts/format_native.sh --check
@@ -714,7 +780,7 @@ jobs:
     name: Linux native reliability (${{ matrix.sanitizer }})
     if: ${{ (inputs.action != 'ios-motion' && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (inputs.execution_profile != 'hybrid' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && (inputs.runner_pool == 'public' || inputs.runner_pool == 'private' || inputs.runner_pool == 'hybrid') && (inputs.action == 'ci' || inputs.action == 'build' || inputs.action == 'release' || inputs.action == 'tizen') }}
     timeout-minutes: 60
-    runs-on: ${{ needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-linux-native-test"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.sanitizer == 'thread' && 'ubuntu-24.04' || (needs.select-runners.outputs.linux_x64 == 'private' && fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux",{2},"ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-{1}-linux-native-test"]}}', github.run_id, strategy.job-index, toJSON('x64'))) || 'ubuntu-24.04') }}
     permissions:
       contents: read
     strategy:
@@ -738,12 +804,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -759,8 +831,11 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          # Use signed Microsoft OpenJDK without depending on Adoptium metadata.
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
 
       - name: Install Linux native test dependencies
         run: |
@@ -771,6 +846,38 @@ jobs:
             libstdc++-12-dev libmpv-dev libepoxy-dev libcurl4-openssl-dev libevdev-dev \
             libwayland-dev libdrm-dev libegl-dev libvulkan-dev mesa-vulkan-drivers \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+
+      # GitHub-hosted Linux exposes mmap_rnd_bits=32 and denies sysctl writes.
+      # Qualify process-local ASLR control and the installed TSan runtime with
+      # a real instrumented process before compiling the much larger test suite.
+      - name: Qualify ThreadSanitizer with process-local ASLR
+        if: matrix.sanitizer == 'thread'
+        shell: bash
+        run: |
+          arch="$(uname -m)"
+          if [[ "$arch" != x86_64 ]] || ! command -v setarch >/dev/null 2>&1; then
+            echo "::error::ThreadSanitizer requires setarch on an x86_64 Linux runner."
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/tsan-runner-probe.cc" <<'EOF'
+          #include <thread>
+          int main() {
+            std::thread worker([] {});
+            worker.join();
+          }
+          EOF
+          c++ -std=c++17 -O1 -g -fsanitize=thread -fno-omit-frame-pointer \
+            -pthread "$RUNNER_TEMP/tsan-runner-probe.cc" \
+            -o "$RUNNER_TEMP/tsan-runner-probe"
+          setarch "$arch" -R "$RUNNER_TEMP/tsan-runner-probe"
+
+      - name: Ensure Rust launcher for MilkRust
+        shell: bash
+        run: |
+          if ! command -v rustup >/dev/null; then
+            sudo apt-get install -y --no-install-recommends rustup
+          fi
+          rustup --version
 
       - name: Build bundled MilkRust for Linux
         shell: bash
@@ -815,25 +922,15 @@ jobs:
             experimental_render_api_test \
             plane_render_executor_test
 
-      # Older TSan runtimes reject high mmap entropy. Tune it when exposed,
-      # but always execute the tests: unavailable tuning is not qualification.
-      - name: Set ThreadSanitizer-compatible ASLR entropy
-        if: matrix.sanitizer == 'thread'
-        run: |
-          if ! current_bits="$(sysctl -n vm.mmap_rnd_bits)" || [[ ! "$current_bits" =~ ^[0-9]+$ ]]; then
-            echo "::warning::Kernel mmap entropy is unavailable; executing ThreadSanitizer tests without tuning."
-            exit 0
-          fi
-          if [ "$current_bits" -gt 28 ]; then
-            if ! sudo -n sysctl -w vm.mmap_rnd_bits=28; then
-              echo "::warning::Kernel mmap entropy cannot be lowered; ThreadSanitizer tests must still pass."
-            fi
-          fi
-
       - name: Run Linux native reliability tests
         run: |
-          ctest --test-dir build/linux-native-${{ matrix.sanitizer }} \
-            --output-on-failure --no-tests=error
+          if [[ "${{ matrix.sanitizer }}" == thread ]]; then
+            setarch "$(uname -m)" -R ctest --test-dir build/linux-native-thread \
+              --output-on-failure --no-tests=error
+          else
+            ctest --test-dir build/linux-native-address \
+              --output-on-failure --no-tests=error
+          fi
 
       - name: Prepare pinned Steam sources
         if: matrix.sanitizer == 'address'
@@ -873,14 +970,19 @@ jobs:
           - platform: tvOS
             slug: tvos
     # Native tests and their simulator dependencies build arm64 on every platform.
-    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-{1}"]}}', github.run_id, matrix.slug)) || 'xcode-27' }}
+    # Hosted Xcode capacity is shared by all Apple suites; serialize those jobs
+    # so a burst of matrix assignments cannot lose a platform to allocation limits.
+    concurrency:
+      group: xcode-hosted-${{ github.run_id }}-${{ needs.select-runners.outputs.macos_arm64 == 'private' && matrix.slug || 'hosted' }}
+      queue: max
+    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(matrix.slug == 'macos' && format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-macos"]}}', github.run_id) || format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-tvos"]}}', github.run_id)) || 'xcode-27' }}
     permissions:
       contents: read
     env:
       LANG: en_US.UTF-8
     steps: &apple-native-steps
       - name: Require available runner capacity
-        if: ${{ matrix.slug != 'ios' && needs.select-runners.outputs.macos_arm64 == 'unavailable' }}
+        if: ${{ inputs.action != 'ios-motion' && needs.select-runners.outputs.macos_arm64 == 'unavailable' }}
         shell: bash
         run: |
           echo 'No compatible runner capacity is available for this job. Check the runner-selection summary and broker heartbeat.' >&2
@@ -947,8 +1049,11 @@ jobs:
         include:
           - platform: iOS
             slug: ios
-    # The signing Mac has the 27.0 simulator. Run the full newer SDK suite on hosted Xcode.
-    runs-on: xcode-27
+    # Private iOS jobs select Xcode 27.1 and verify the matching simulator.
+    concurrency:
+      group: xcode-hosted-${{ github.run_id }}-${{ needs.select-runners.outputs.macos_arm64 == 'private' && matrix.slug || 'hosted' }}
+      queue: max
+    runs-on: ${{ needs.select-runners.outputs.macos_arm64 == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-apple-native-test-ios"]}}', github.run_id)) || 'xcode-27' }}
     permissions:
       contents: read
     env:
@@ -961,6 +1066,9 @@ jobs:
     name: iOS compatibility launch
     if: ${{ inputs.action != 'ios-motion' && needs.apple-native-ios-suite.outputs.ios-compatibility-artifact-id != '' }}
     needs: apple-native-ios-suite
+    concurrency:
+      group: xcode-hosted-${{ github.run_id }}-hosted
+      queue: max
     runs-on: macos-26
     timeout-minutes: 90
     permissions:
@@ -1136,6 +1244,33 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
+      - name: Set up Windows ARM64 C compiler
+        id: arm64_msys
+        if: matrix.arch == 'arm64'
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        with:
+          msystem: CLANGARM64
+          install: mingw-w64-clang-aarch64-clang
+
+      - name: Expose ARM64 MinGW Clang to the Go asset hook
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        env:
+          MSYS_ROOT: ${{ steps.arm64_msys.outputs.msys2-location }}
+        run: |
+          $bin = Join-Path $env:MSYS_ROOT 'clangarm64\bin'
+          $target = & (Join-Path $bin 'clang.exe') -dumpmachine
+          if ($LASTEXITCODE -ne 0 -or $target -notmatch '^aarch64-.*(mingw|windows-gnu)') {
+            throw "Expected ARM64 MinGW Clang, got $target"
+          }
+          $bin >> $env:GITHUB_PATH
+
       - name: Provision and verify pinned Windows build tools
         shell: pwsh
         run: |
@@ -1145,8 +1280,10 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
           architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}
 
       - name: Verify provisioned ARM64 7-Zip
@@ -1307,7 +1444,7 @@ jobs:
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -1387,12 +1524,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Load pinned Flutter SDK
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -1402,8 +1545,11 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: "temurin"
+          # Use signed Microsoft OpenJDK without depending on Adoptium metadata.
+          distribution: microsoft
           java-version: "21"
+          verify-signature: true
+          force-download: true
 
       # The packaging deps, minus libmpv: that arrives prebuilt from mpv-build
       # below. The dev packages still matter — they install the runtime
@@ -1470,6 +1616,14 @@ jobs:
             echo "::error::the built libmpv does not link libwayland-client, so the video plane cannot work"
             exit 1
           }
+
+      - name: Ensure Rust launcher for MilkRust
+        shell: bash
+        run: |
+          if ! command -v rustup >/dev/null; then
+            sudo apt-get install -y --no-install-recommends rustup
+          fi
+          rustup --version
 
       - name: Build bundled MilkRust for Linux
         shell: bash

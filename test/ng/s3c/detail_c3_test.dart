@@ -169,11 +169,10 @@ void main() {
         find.descendant(of: find.byKey(const ValueKey('extras-title')), matching: find.text('Extras')),
         findsOneWidget,
       );
-      final shortcut = find.widgetWithText(NgPill, 'Extras');
-      expect(shortcut, findsOneWidget);
-      tester.widget<NgPill>(shortcut).onPressed!();
+      // The row is the way to the extras on the page; the button row carries no second Extras button (12-23).
+      expect(find.widgetWithText(NgPill, 'Extras'), findsNothing);
       tester.widget<NgEpisodeCard>(find.byKey(const ValueKey('ng-extra-extra:1'))).onPressed();
-      expect(extras.played, ['browse', 'extra:1']);
+      expect(extras.played, ['extra:1']);
     });
   });
 }

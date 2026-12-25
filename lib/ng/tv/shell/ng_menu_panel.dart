@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../utils/platform_detector.dart';
 import 'package:flutter/services.dart';
 
 import '../../../focus/dpad_navigator.dart';
@@ -142,6 +143,18 @@ class NgMenuPanel extends StatelessWidget {
       title: title!,
       width: sideWidth,
       listTop: 56,
+      trailing: PlatformDetector.isDesktopOS()
+          ? Material(
+              color: Colors.transparent,
+              child: SizedBox.square(
+                dimension: 28,
+                child: CloseButton(
+                  onPressed: onClose,
+                  style: IconButton.styleFrom(padding: EdgeInsets.zero, iconSize: 20),
+                ),
+              ),
+            )
+          : null,
       child: NgSheetList(gap: 2, children: children),
     );
   }

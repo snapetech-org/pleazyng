@@ -36,10 +36,25 @@ import 'package:plezy/services/multi_server_manager.dart';
 import '../test_helpers/multi_server_fixtures.dart';
 import 'package:plezy/providers/hidden_libraries_provider.dart';
 
+class _ShelfSources extends MemorySources {
+  _ShelfSources(super.repository, super.directory);
+
+  final scans = <String>[];
+  final scanResults = <String, List<SourceEntry>>{};
+
+  @override
+  Future<void> scan(String sourceId, {bool podcastsOnly = false}) async {
+    scans.add(sourceId);
+    final entries = scanResults[sourceId];
+    if (entries == null) throw const SourceException(SourceFailure.unavailable);
+    await repository.cacheEntries(profileId!, entries);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SourceDatabase db;
-  late MemorySources sources;
+  late _ShelfSources sources;
   late Directory directory;
   late MultiServerManager multiServerManager;
   late MultiServerProvider multiServerProvider;
@@ -47,7 +62,7 @@ void main() {
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('plezy-source-ui-');
     db = SourceDatabase(NativeDatabase.memory());
-    sources = MemorySources(SourceRepository(db), directory);
+    sources = _ShelfSources(SourceRepository(db), directory);
     multiServerManager = MultiServerManager();
     multiServerProvider = testMultiServerProvider(multiServerManager);
     librariesProvider = LibrariesProvider();
@@ -179,6 +194,7 @@ void main() {
     expect(find.text(t.fileSources.issueDate), findsNothing);
     expect(find.text(t.audiobook.librarySort), findsNothing);
     expect(find.text(t.audiobook.statusFilter), findsNothing);
+    expect(find.text('All books'), findsNothing);
   });
   testWidgets('book shelves keep the book-specific sort label', (tester) async {
     await pump(tester, const SourcesScreen(shelf: PublicationShelf.ebooks), MonoPalette.dark, const Size(1200, 900));
@@ -221,43 +237,6 @@ void main() {
     expect(find.text(t.audiobook.sortAuthor), findsNothing);
     expect(find.text(t.audiobook.sortNarrator), findsNothing);
     expect(find.text(t.audiobook.sortSeries), findsNothing);
-  });
-  testWidgets('Open media disables empty actions and enables them with addresses', (tester) async {
-    await pump(tester, const OpenMediaScreen(), MonoPalette.dark, const Size(390, 844));
-
-    final playNow = find.widgetWithText(FilledButton, t.universalMedia.playNow);
-    expect(tester.widget<FilledButton>(playNow).onPressed, isNull);
-    await tester.tap(playNow);
-    await tester.pumpAndSettle();
-    expect(find.byType(SourceErrorMessage), findsNothing);
-
-    await tester.enterText(find.byType(TextField).first, 'https://radio.example/live');
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(playNow).onPressed, isNotNull);
-    await tester.enterText(find.byType(TextField).first, '');
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(playNow).onPressed, isNull);
-
-    await tester.tap(find.text(t.universalMedia.stream).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(t.universalMedia.files).last);
-    await tester.pumpAndSettle();
-    expect(find.byType(SourceErrorMessage), findsNothing);
-
-    await tester.tap(find.text(t.universalMedia.files).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(t.universalMedia.playlist).last);
-    await tester.pumpAndSettle();
-    final openPlaylist = find.widgetWithText(FilledButton, t.universalMedia.openPlaylist);
-    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNull);
-    await tester.tap(openPlaylist);
-    await tester.pumpAndSettle();
-    expect(find.byType(SourceErrorMessage), findsNothing);
-
-    await tester.enterText(find.byType(TextField).first, 'https://radio.example/stations.m3u');
-    await tester.pumpAndSettle();
-    expect(find.byType(SourceErrorMessage), findsNothing);
-    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNotNull);
   });
   testWidgets('Open media uses one Files and books entry and focus-aware source rows for nested tools', (tester) async {
     await pump(tester, const SourcesScreen(), MonoPalette.dark, const Size(390, 844));
@@ -469,22 +448,6 @@ void main() {
     expect(find.text(t.fileSources.ebooks), findsOneWidget);
     expect(find.text(t.fileSources.audiobooks), findsOneWidget);
     expect(find.text(t.fileSources.comics), findsOneWidget);
-    expect(find.text(t.fileSources.magazines), findsNothing);
-    sources.shelves.add(PublicationShelf.magazines);
-    await pump(
-      tester,
-      Builder(
-        builder: (context) => Scaffold(
-          body: Column(
-            children: [
-              for (final item in sourceLibraryMenu(context).whereType<AppMenuItem<String>>()) Text(item.label!),
-            ],
-          ),
-        ),
-      ),
-      MonoPalette.dark,
-      const Size(390, 844),
-    );
     expect(find.text(t.fileSources.magazines), findsOneWidget);
   });
 
@@ -494,6 +457,7 @@ void main() {
       (PublicationShelf.ebooks, 'OPDS', FileSourceKind.opds),
       (PublicationShelf.audiobooks, 'Audiobookshelf', FileSourceKind.audiobookshelf),
       (PublicationShelf.comics, 'Komga', FileSourceKind.komga),
+      (PublicationShelf.magazines, 'OPDS', FileSourceKind.opds),
     ]) {
       await pump(tester, SourcesScreen(key: ValueKey(shelf), shelf: shelf), MonoPalette.dark, const Size(390, 844));
       final source = find.byWidgetPredicate((widget) => widget is SourceTile && widget.title == label);
@@ -501,13 +465,143 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump();
       }
+      expect(find.text(t.fileSources.add), findsOneWidget);
+      expect(tester.widget<SourceTile>(source).subtitle, isNotEmpty);
       expect(find.textContaining(t.fileSources.importFiles), findsOneWidget);
       await tester.tap(source);
       await tester.pumpAndSettle();
       expect(tester.widget<AddSourceScreen>(find.byType(AddSourceScreen)).initialKind, kind);
+      final shelfChoice = find.widgetWithText(FilterChip, shelfLabel(shelf));
+      expect(tester.widget<FilterChip>(shelfChoice).selected, isTrue);
       Navigator.of(tester.element(find.byType(AddSourceScreen))).pop();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('populated shelves can add another source and refresh across connectors', (tester) async {
+    const first = FileSource(id: 'opds-a', profileId: 'alice', kind: FileSourceKind.opds, name: 'First OPDS');
+    const second = FileSource(id: 'bookorbit-b', profileId: 'alice', kind: FileSourceKind.bookorbit, name: 'BookOrbit');
+    const third = FileSource(id: 'opds-c', profileId: 'alice', kind: FileSourceKind.opds, name: 'Second OPDS');
+
+    SourceEntry book(FileSource source, String title) => SourceEntry(
+      sourceId: source.id,
+      id: 'book',
+      title: title,
+      kind: SourceItemKind.ebook,
+      files: const [PublicationFile(id: 'epub', name: 'book.epub', mimeType: 'application/epub+zip')],
+    );
+
+    sources.sources = [first, second];
+    await tester.runAsync(() => sources.repository.cacheEntries('alice', [book(first, 'Cached first book')]));
+    sources.scanResults[second.id] = [book(second, 'Second connector book')];
+    sources.scanResults[third.id] = [book(third, 'New source book')];
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.ebooks), MonoPalette.dark, const Size(820, 860));
+
+    Future<void> waitForText(String title) async {
+      final result = find.text(isolateDisplayText(title));
+      for (var attempt = 0; attempt < 60 && result.evaluate().isEmpty; attempt++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+      expect(result, findsOneWidget);
+    }
+
+    await waitForText('Cached first book');
+    await tester.tap(find.byTooltip(t.fileSources.refresh));
+    await waitForText('Second connector book');
+    expect(find.text(isolateDisplayText('Cached first book')), findsOneWidget);
+    expect(sources.scans, [first.id, second.id]);
+
+    await tester.tap(find.byTooltip(t.fileSources.add));
+    await tester.pumpAndSettle();
+    final form = find.byType(AddSourceScreen);
+    expect(tester.widget<AddSourceScreen>(form).initialShelf, PublicationShelf.ebooks);
+    final kind = tester.widget<DropdownButtonFormField<FileSourceKind>>(
+      find.byType(DropdownButtonFormField<FileSourceKind>),
+    );
+    expect(kind.initialValue, FileSourceKind.opds);
+    sources.sources = [first, second, third];
+    Navigator.of(tester.element(form)).pop(true);
+    await tester.pumpAndSettle();
+    await waitForText('New source book');
+    expect(sources.scans, [first.id, second.id, third.id]);
+  });
+
+  testWidgets('refresh does not scan a suggested source excluded by its configured shelves', (tester) async {
+    const booksOnly = FileSource(
+      id: 'opds-books-only',
+      profileId: 'alice',
+      kind: FileSourceKind.opds,
+      name: 'Books only',
+      options: {'shelves': 'ebooks'},
+    );
+    sources.sources = [booksOnly];
+    await pump(tester, const SourcesScreen(shelf: PublicationShelf.magazines), MonoPalette.dark, const Size(820, 860));
+
+    final refresh = find.byTooltip(t.fileSources.refresh);
+    expect(refresh, findsOneWidget);
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+
+    expect(sources.scans, isEmpty);
+  });
+
+  testWidgets('cloud setup exposes missing registration and uses Microsoft sign-in artwork', (tester) async {
+    await pump(tester, AddSourceScreen(existing: sources.sources[1]), MonoPalette.light, const Size(390, 844));
+    expect(find.text(t.fileSources.microsoftSignIn), findsOneWidget);
+    expect(find.text(t.fileSources.clientId), findsOneWidget);
+    expect(find.byType(ProviderMark), findsWidgets);
+    await capture(tester, 'onedrive-setup-light');
+  });
+
+  testWidgets('Open media clears validation errors when the mode or address changes', (tester) async {
+    await pump(tester, const OpenMediaScreen(), MonoPalette.dark, const Size(390, 844));
+
+    final playNow = find.widgetWithText(FilledButton, t.universalMedia.playNow);
+    expect(tester.widget<FilledButton>(playNow).onPressed, isNull);
+    await tester.tap(playNow);
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'not a media address');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(playNow).onPressed, isNotNull);
+    await tester.tap(playNow);
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsOneWidget);
+
+    await tester.tap(find.text(t.universalMedia.stream).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.universalMedia.files).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsNothing);
+
+    await tester.tap(find.text(t.universalMedia.files).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.universalMedia.playlist).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    final openPlaylist = find.widgetWithText(FilledButton, t.universalMedia.openPlaylist);
+    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNull);
+    await tester.tap(openPlaylist);
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'not a playlist address');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNotNull);
+    await tester.tap(openPlaylist);
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'https://radio.example/stations.m3u');
+    await tester.pumpAndSettle();
+    expect(find.byType(SourceErrorMessage), findsNothing);
+    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNotNull);
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(openPlaylist).onPressed, isNull);
   });
 
   testWidgets('switching source kinds clears validation from replaced fields', (tester) async {
@@ -534,14 +628,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.fileSources.smbEndpointInvalid), findsOneWidget);
     expect(find.text(localFolderRequired), findsNothing);
-  });
-
-  testWidgets('cloud setup exposes missing registration and uses Microsoft sign-in artwork', (tester) async {
-    await pump(tester, AddSourceScreen(existing: sources.sources[1]), MonoPalette.light, const Size(390, 844));
-    expect(find.text(t.fileSources.microsoftSignIn), findsOneWidget);
-    expect(find.text(t.fileSources.clientId), findsOneWidget);
-    expect(find.byType(ProviderMark), findsWidgets);
-    await capture(tester, 'onedrive-setup-light');
   });
 
   testWidgets('S3 folder guidance is hidden from SFTP and WebDAV forms', (tester) async {

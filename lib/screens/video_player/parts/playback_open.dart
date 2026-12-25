@@ -1587,9 +1587,8 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     void Function()? onOpened,
     void Function(bool available)? onMediaAvailabilityChanged,
   }) async {
-    // CPU HLS transcodes may withhold the first segment while the server
-    // encodes it. Match the resolved route's longer budget before opening so
-    // the 30-second default cannot pre-empt MPV's 60-second network read.
+    // CPU HLS transcodes can withhold their first segment while the server
+    // encodes it. Apply the resolved route's longer budget before opening.
     outcome.setDeadline(playbackOpenDeadlineFor(isTranscoding: result.isTranscoding));
 
     final activeProfile = context.read<ActiveProfileProvider?>();

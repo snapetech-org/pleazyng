@@ -455,6 +455,7 @@ class NgLibrarySearchPanelState extends State<NgLibrarySearchPanel> with NgSearc
                 text: _text,
                 recents: recentQueries,
                 onType: _type,
+                onEdit: _setText,
                 onDelete: _delete,
                 onClear: () => _setText(''),
                 onManageHistory: () => unawaited(manageSearchHistory((q) => _setText(q, immediate: true))),

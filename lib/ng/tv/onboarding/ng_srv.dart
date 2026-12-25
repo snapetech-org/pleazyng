@@ -1,3 +1,5 @@
+import '../../../private_network/labels.dart';
+import '../../../private_network/screen.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -65,6 +67,12 @@ class NgAddConnection extends StatelessWidget {
               caption: o.mediaBrowserCaption,
               onPressed: open,
             ),
+        NgListEntry(
+          icon: "link",
+          label: privateLabel(context, PrivateLabel.title),
+          caption: privateLabel(context, PrivateLabel.subtitle),
+          onPressed: () => showPrivateConnections(context),
+        ),
         if (onLiveTv != null) NgListEntry(icon: 'live', label: s.liveTv, caption: s.liveTvCaption, onPressed: onLiveTv),
         if (onFiles != null) NgListEntry(icon: 'folder', label: s.files, caption: s.filesCaption, onPressed: onFiles),
         if (onBorrow != null)

@@ -16,6 +16,16 @@ sub Init()
     m.spotlight = m.top.FindNode("spotlight")
     m.selection = m.top.FindNode("selection")
     m.position = m.top.FindNode("position")
+    m.privatePairOverlay = m.top.FindNode("privatePair")
+    m.privatePairCodeNode = m.top.FindNode("privatePairCode")
+    m.privatePairHeading = m.top.FindNode("privatePairHeading")
+    m.privatePairInstructions = m.top.FindNode("privatePairInstructions")
+    m.privatePairStatus = m.top.FindNode("privatePairStatus")
+    m.privatePairTask = m.top.FindNode("privatePairTask")
+    m.privatePairTask.ObserveField("pairCode", "OnPrivatePairCode")
+    m.privatePairTask.ObserveField("status", "OnPrivatePairStatus")
+    m.privatePairTask.ObserveField("result", "OnPrivatePairResult")
+    m.privateProfile = RokuPrivateLoadProfile()
     m.menu.ObserveField("itemFocused", "OnMenuFocus")
     m.menu.ObserveField("itemSelected", "OnMenuSelection")
     m.player.ObserveField("state", "OnPlayerState")
@@ -70,6 +80,18 @@ sub ShowHome(message as string)
     entries.Push({title:"Listen to an HTTPS audio file", action:"audio"})
     entries.Push({title:"Play Steam Remote Play", action:"steam"})
     entries.Push({title:"Play Moonlight", action:"moonlight"})
+    if m.privateProfile = invalid
+        entries.Push({title:"Pair a private connection from your phone", action:"privatePair"})
+    else if m.privateProfile.locked = true
+        entries.Push({title:"Repair saved private connection", action:"privatePair"})
+        entries.Push({title:"Forget saved private connection", action:"forgetPrivate"})
+    else
+        entries.Push({title:"Connect to saved Jellyfin over private connection", action:"privateJellyfin"})
+        entries.Push({title:"Connect to saved Emby over private connection", action:"privateEmby"})
+        entries.Push({title:"Connect to saved Plex over private connection", action:"privatePlex"})
+        entries.Push({title:"Pair another private connection", action:"privatePair"})
+        entries.Push({title:"Forget saved private connection", action:"forgetPrivate"})
+    end if
     if m.episodes.Count() > 0 then entries.Push({title:"Return to podcast episodes", action:"episodes"})
     if m.mediaToken <> ""
         entries.Push({title:"Browse connected library", action:"library"})
@@ -100,10 +122,13 @@ sub OnMenuSelection(event as object)
     entry = m.entries[index]
     action = entry.action
     if action = "jellyfin"
+        m.pendingSource = "jellyfin"
         Prompt("server", "Jellyfin HTTPS server")
     else if action = "emby"
+        m.pendingSource = "emby"
         Prompt("server", "Emby HTTPS server")
     else if action = "plex"
+        m.pendingSource = "plex"
         Prompt("plexServer", "Plex HTTPS server")
     else if action = "quality"
         m.highBitrate = not m.highBitrate
@@ -124,6 +149,32 @@ sub OnMenuSelection(event as object)
         Prompt("steam", "HTTPS Steam gateway invitation")
     else if action = "moonlight"
         Prompt("moonlight", "HTTPS Moonlight gateway invitation")
+    else if action = "privatePair"
+        StartPrivatePairing()
+    else if action = "forgetPrivate"
+        if RokuPrivateForgetProfile()
+            m.privateProfile = invalid
+            ShowHome("The encrypted private connection was forgotten.")
+        else
+            ShowHome("Roku could not remove the saved private connection.")
+        end if
+    else if action = "privateJellyfin" or action = "privateEmby" or action = "privatePlex"
+        if not RokuPrivateValidProfile(m.privateProfile)
+            ShowHome("The saved connection could not be opened. Pair it again or forget it.")
+            return
+        end if
+        m.pendingServer = m.privateProfile.server
+        if action = "privateJellyfin"
+            m.pendingSource = "jellyfin"
+            Prompt("mediaUser", "Jellyfin user name")
+        else if action = "privateEmby"
+            m.pendingSource = "emby"
+            Prompt("mediaUser", "Emby user name")
+        else
+            m.pendingSource = "plex"
+            m.mediaSource = "plex"
+            Prompt("plexToken", "Plex server access token")
+        end if
     else if action = "podcast"
         Prompt("podcast", "Public HTTPS RSS feed URL")
     else if action = "audio"
@@ -301,9 +352,25 @@ end sub
 
 sub SendRequest(operation as string, url as string, body as dynamic, headers as object)
     if m.request <> invalid then return
+    originalUrl = url
+    certificatePath = ""
+    mapped = RokuPrivateMapURL(m.privateProfile, originalUrl)
+    if mapped.matched
+        if mapped.blocked
+            m.status.text = "This saved server is locked until its private connection is repaired or forgotten."
+            return
+        end if
+        certificatePath = RokuPrivateCertificatePath(m.privateProfile)
+        if certificatePath = ""
+            m.status.text = "The private gateway certificate is unavailable. Pair the connection again."
+            return
+        end if
+        headers = RokuPrivateHeaders(headers, m.privateProfile, originalUrl)
+        url = mapped.url
+    end if
     m.request = CreateObject("roSGNode", "ApiTask")
     m.request.ObserveField("result", "OnResponse")
-    m.request.request = {operation:operation, url:url, body:body, headers:headers}
+    m.request.request = {operation:operation, url:url, body:body, headers:headers, certificatePath:certificatePath}
     m.request.control = "RUN"
     m.status.text = "Working…"
 end sub
@@ -373,7 +440,7 @@ sub OnResponse(event as object)
             return
         end if
         m.server = m.pendingServer
-        m.mediaSource = "jellyfin"
+        m.mediaSource = m.pendingSource
         m.mediaUserId = data.User.Id
         m.mediaToken = data.AccessToken
         LoadLibrary(0)
@@ -481,11 +548,33 @@ function RokuID(value as dynamic, maxLength as integer) as boolean
 end function
 
 sub PlayVideo(url as string, format as string, token as string)
+    originalUrl = url
+    certificatePath = ""
+    mapped = RokuPrivateMapURL(m.privateProfile, originalUrl)
+    if mapped.matched
+        if mapped.blocked
+            m.status.text = "This saved server is locked until its private connection is repaired or forgotten."
+            return
+        end if
+        certificatePath = RokuPrivateCertificatePath(m.privateProfile)
+        if certificatePath = ""
+            m.status.text = "The private gateway certificate is unavailable. Pair the connection again."
+            return
+        end if
+        url = mapped.url
+    end if
     item = CreateObject("roSGNode", "ContentNode")
     item.url = url
     item.streamFormat = format
-    m.player.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    m.player.SetHttpHeaders(MediaHeaders(token))
+    headers = MediaHeaders(token)
+    if mapped.matched
+        headers = RokuPrivateHeaders(headers, m.privateProfile, originalUrl)
+        item.HttpCertificatesFile = certificatePath
+        item.HttpHeaders = RokuPrivateHeaderArray(headers)
+    else
+        item.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
+        item.HttpHeaders = RokuPrivateHeaderArray(headers)
+    end if
     m.player.content = item
     m.player.visible = true
     m.player.SetFocus(true)
@@ -495,9 +584,67 @@ end sub
 sub StopVideo()
     m.player.control = "stop"
     m.player.visible = false
-    m.player.SetHttpHeaders({})
     m.menu.SetFocus(true)
 end sub
+
+sub StartPrivatePairing()
+    m.privatePairTask.cancel = false
+    m.privatePairTask.pairCode = ""
+    m.privatePairTask.pairId = ""
+    m.privatePairTask.status = "Opening a one-time local listener…"
+    m.privatePairTask.result = {}
+    m.privatePairOverlay.visible = true
+    m.privatePairHeading.text = "Pair a private connection"
+    m.privatePairInstructions.text = "Scan this code in Pleazyng on your phone. Compare the short code on both screens before sharing a route. The code works once, expires after three minutes, and is encrypted for this Roku."
+    m.privatePairCodeNode.text = ""
+    m.privatePairStatus.text = "Opening a one-time local listener…"
+    m.privatePairTask.control = "RUN"
+end sub
+
+sub StopPrivatePairing()
+    m.privatePairTask.cancel = true
+    m.privatePairTask.control = "STOP"
+    m.privatePairOverlay.visible = false
+end sub
+
+sub OnPrivatePairCode(event as object)
+    code = event.GetData()
+    if code <> invalid and code <> ""
+        m.privatePairCodeNode.text = code
+        pairId = m.privatePairTask.pairId
+        if pairId <> invalid and Len(pairId) >= 8
+            shortId = UCase(Left(pairId, 4) + "-" + Mid(pairId, 5, 4))
+            m.privatePairStatus.text = "Confirm code " + shortId + " on your phone. Keep this screen open."
+        else
+            m.privatePairStatus.text = "Waiting for your phone. Keep this screen open."
+        end if
+    end if
+end sub
+
+sub OnPrivatePairStatus(event as object)
+    value = event.GetData()
+    if value <> invalid and value <> "" then m.privatePairStatus.text = value
+end sub
+
+sub OnPrivatePairResult(event as object)
+    result = event.GetData()
+    m.privatePairOverlay.visible = false
+    m.privatePairTask.cancel = true
+    if result <> invalid and result.ok = true
+        m.privateProfile = RokuPrivateLoadProfile()
+    end if
+    message = "Pairing failed. Open a new code to try again."
+    if result <> invalid and result.message <> invalid then message = result.message
+    ShowHome(message)
+end sub
+
+function RokuPrivateHeaderArray(headers as object) as object
+    result = []
+    for each key in headers
+        result.Push(key + ": " + headers[key])
+    end for
+    return result
+end function
 
 sub OnPlayerState(event as object)
     if event.GetData() = "error" or event.GetData() = "finished"
@@ -577,6 +724,13 @@ sub ClearGift()
 end sub
 
 function OnKeyEvent(key as string, press as boolean) as boolean
+    if m.privatePairOverlay.visible
+        if press and key = "back"
+            StopPrivatePairing()
+            ShowHome("Pairing cancelled.")
+        end if
+        return true
+    end if
     if m.steamGame <> invalid and m.screen = "steam"
         if key = "back"
             if press then StopSteamGame()

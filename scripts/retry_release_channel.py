@@ -24,8 +24,12 @@ def lane_fields(title: str, tag: str) -> dict[str, str]:
         raise ReleaseError("Run title contains ambiguous duplicate lane fields.")
     if fields.get("tag") != tag or not fields.get("action") or not fields.get("pool"):
         raise ReleaseError("Previous run does not identify this exact release tag and publication lane.")
-    return {"action": fields["action"], "runner_pool": fields["pool"], "release_tag": tag,
-            **{key: value for key, value in fields.items() if key not in {"action", "pool", "tag"}}}
+    lane = {key: value for key, value in fields.items() if key not in {"action", "pool", "tag"}}
+    # The display title retains the short historical suffix, while the
+    # dispatcher accepts the current workflow input name.
+    if lane.get("channel") == "amazon-appstore" and "mode" in lane:
+        lane["amazon_mode"] = lane.pop("mode")
+    return {"action": fields["action"], "runner_pool": fields["pool"], "release_tag": tag, **lane}
 
 
 def workflow_file(path: str) -> str:
@@ -68,8 +72,8 @@ def retry(tag: str, run_id: int, inputs: list[str], *, retry_failed: bool, wait:
     if fields.get("channel") == "google-play":
         if not {"play_track", "play_release_status"}.issubset(fields):
             raise ReleaseError("Specify --input play_track=... and play_release_status=... for Google Play.")
-        if fields["play_track"] not in {"internal", "alpha", "beta"} or fields["play_release_status"] not in {"draft", "completed"}:
-            raise ReleaseError("Automatic Play retries support internal/closed testing and draft/completed only.")
+        if fields["play_track"] not in {"internal", "alpha", "beta", "production"} or fields["play_release_status"] not in {"draft", "completed"}:
+            raise ReleaseError("Play retries support production/testing tracks and draft/completed releases only.")
     # Reuse newer successful/in-flight attempts of this exact lane across
     # publisher revisions. A repaired main must not force an application rebuild.
     candidates = [run for run in workflow_runs(PLEZY_REPO, workflow, ref="main")

@@ -1,2 +1,2 @@
-# Pin encoders so generate_brand_assets.py --check is reproducible.
-Pillow==13.0.0
+# Pin the upstream fix commit until Pillow publishes a fixed PyPI release.
+Pillow @ git+https://github.com/python-pillow/Pillow.git@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08

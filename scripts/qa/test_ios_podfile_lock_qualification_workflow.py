@@ -12,7 +12,10 @@ class IOSPodfileLockQualificationWorkflowTests(unittest.TestCase):
 
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("workflow_call:", workflow)
-        self.assertIn("ref: ${{ inputs.source_sha }}", workflow)
+        self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)
+        self.assertIn("SOURCE_SHA: ${{ inputs.source_sha || github.sha }}", workflow)
+        self.assertIn("workflow_dispatch:\n\npermissions:", workflow)
+        self.assertIn("source_sha: ${{ github.sha }}", dispatcher)
         self.assertIn('[[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]', workflow)
         self.assertIn("runs-on: macos-26", workflow)
         self.assertIn("scripts/flutter/load_sdk_pin.py --github-env", workflow)

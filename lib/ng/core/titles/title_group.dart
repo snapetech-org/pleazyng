@@ -132,28 +132,15 @@ class TitleGroup {
     return (offset / duration).clamp(0.0, 1.0);
   }
 
-  /// The item to display and open.
-  ///
-  /// When [shared] is true, returns [display] carrying the group's watched
-  /// state and [resumeCopy]'s progress offset/timestamp when another copy has
-  /// active progress. When [shared] is false, returns [display] unchanged.
+  /// Keep the preferred artwork and metadata on the card.
+  MediaItem cardItem({required bool shared}) =>
+      shared && watched && !display.isWatched ? display.withWatchedFlag(true) : display;
+
+  /// An offset belongs to its own edition, even when two cuts have similar runtimes.
   MediaItem watchItem({required bool shared}) {
     if (!shared) return display;
-
-    var item = display;
-    if (watched && !item.isWatched) {
-      item = item.withWatchedFlag(true);
-    }
-
-    final resume = resumeCopy;
-    if (resume != null && resume.item.globalKey != display.globalKey) {
-      item = item.copyWith(
-        viewOffsetMs: resume.item.viewOffsetMs,
-        lastViewedAt: resume.item.lastViewedAt ?? item.lastViewedAt,
-        durationMs: item.durationMs ?? resume.item.durationMs,
-      );
-    }
-    return item;
+    final item = resumeCopy?.item ?? display;
+    return watched && !item.isWatched ? item.withWatchedFlag(true) : item;
   }
 
   List<MediaItem> get items => [for (final copy in copies) copy.item];

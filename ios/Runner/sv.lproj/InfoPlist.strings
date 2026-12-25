@@ -2,4 +2,4 @@
 "NSLocalNetworkUsageDescription" = "Pleazyng ansluter till dina medieservrar och uppspelningsenheter i ditt lokala nätverk.";
 "NSLocationWhenInUseUsageDescription" = "Pleazyng använder platsåtkomst när iOS kräver det för att upptäcka ditt lokala nätverk och ansluta till dina media servrar.";
 "NSPhotoLibraryUsageDescription" = "Välj bilder från ditt bildbibliotek som omslag och illustrationer till medieinnehåll.";
-"NSCameraUsageDescription" = "Skann QR-koder för att koppla en Companion Remote.";
+"NSCameraUsageDescription" = "Skanna en QR-kod för att konfigurera en privat anslutning eller parkoppla en Companion Remote.";

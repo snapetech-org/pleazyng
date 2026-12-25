@@ -1,5 +1,6 @@
-import { http } from '@kit.NetworkKit';
+import { connection, http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
+import { PrivateRoute } from './PrivateConnection';
 
 interface Item { Id: string; Name: string; MediaType?: string; IsFolder?: boolean; }
 interface Items { Items: Item[]; TotalRecordCount?: number; }
@@ -19,11 +20,13 @@ export class Library {
   private secret: string = '';
   private userId: string = '';
   private device: string = util.generateRandomUUID();
-  constructor(address: string, plex: boolean) {
+  private privateRoute?: PrivateRoute;
+  constructor(address: string, plex: boolean, privateRoute?: PrivateRoute) {
     const base = address.trim().replace(/\/+$/, '');
     if (!/^https?:\/\/[^\s/?#@]+(\/[^\s?#]*)?$/i.test(base)) throw new Error('Invalid server address');
     this.base = base;
     this.plex = plex;
+    this.privateRoute = privateRoute;
   }
 
   headers(): Record<string, string> {
@@ -44,7 +47,10 @@ export class Library {
       const result = await request.request(this.base + path, {
         method: body ? http.RequestMethod.POST : http.RequestMethod.GET, header: headers,
         extraData: body, expectDataType: http.HttpDataType.STRING, readTimeout: 15000, connectTimeout: 10000,
-        usingCache: false, maxLimit: 4194304
+        usingCache: false, maxLimit: 4194304,
+        ...(this.privateRoute ? {
+          usingProxy: { host: this.privateRoute.httpHost, port: this.privateRoute.httpPort } as connection.HttpProxy
+        } : {})
       });
       if (result.responseCode !== 200 || typeof result.result !== 'string') throw new Error('Server request failed');
       return result.result;
@@ -95,5 +101,9 @@ export class Library {
     return { entries: entries, more: !!parent && start + size < (data.TotalRecordCount ?? 0) };
   }
 
-  mediaUrl(entry: Entry): string { return this.base + entry.id; }
+  mediaUrl(entry: Entry): string {
+    const address = new URL(this.base + entry.id);
+    if (!this.privateRoute) return address.href;
+    return this.privateRoute.proxy + address.pathname.replace(/^\/+/, '') + address.search;
+  }
 }

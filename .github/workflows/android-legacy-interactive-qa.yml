@@ -69,15 +69,17 @@ jobs:
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '21'
+          verify-signature: true
+          force-download: true
 
       - name: Load the pinned Flutter version
         shell: bash
         run: python3 scripts/flutter/load_sdk_pin.py --github-env
 
       - name: Set up pinned Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}

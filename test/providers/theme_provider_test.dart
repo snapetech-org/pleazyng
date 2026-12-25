@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' as material;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:plezy/i18n/strings.g.dart';
@@ -487,6 +488,26 @@ void main() {
         expect(identical(ThemeProvider.darkThemeFor(startup.palette), p.darkTheme), isTrue);
       });
     });
+  });
+
+  test('with no activity to answer, the launch-screen mode is skipped without an error', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await expectLater(ThemeProvider.pushSplashMode('oled'), completes);
+  });
+
+  test('the activity gets the launch-screen mode', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('com.plezy/theme');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await ThemeProvider.pushSplashMode('oled');
+    expect(calls.single.method, 'setSplashTheme');
+    expect(calls.single.arguments, {'mode': 'oled'});
   });
 
   testWidgets('regex dialog localizes its field label and validation error', (tester) async {

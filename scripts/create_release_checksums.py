@@ -17,6 +17,7 @@ from release_sizes import measure_release
 
 
 ASSET_SUFFIXES = (
+    ".ffpfsc",
     ".hap",
     ".vpk",
     ".vpkg",
@@ -34,6 +35,7 @@ ASSET_SUFFIXES = (
     ".rpm",
     ".snap",
     ".tar.gz",
+    ".tar.xz",
     ".tpk",
     ".7z",
     ".zip",

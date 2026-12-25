@@ -71,9 +71,8 @@ class SettingsMutationService {
   /// them. Prefs without an entry are plain stored values.
   static final List<_SettingsEffect> _effects = [
     _SettingsEffect(SettingsService.appLocale, _applyAppLocale, rebuildsRoot: true),
-    // Regional formatting and metadata language update saved settings and
-    // runtime services directly. Users should stay on the screen where they
-    // changed these preferences.
+    // Presentation-only locale changes update their listeners without
+    // resetting the current navigation route.
     _SettingsEffect(SettingsService.formatLocale, _applyAppLocale),
     _SettingsEffect(SettingsService.metadataLocale, _applyAppLocale),
     _SettingsEffect(SettingsService.showTopShelfContent, (context, settings, checkCurrent) async {
@@ -236,8 +235,8 @@ class SettingsMutationService {
     ];
   }
 
-  /// Locale changes can outlive a settings screen while providers rebuild, so
-  /// bulk mutations apply them only when one of the locale preferences moved.
+  /// Locale preferences are live settings, but bulk mutations only need to
+  /// replay the locale effect if at least one of them actually changed.
   static List<Object?> captureLocaleConfiguration() {
     final settings = SettingsService.instance;
     return [
@@ -247,9 +246,9 @@ class SettingsMutationService {
     ];
   }
 
-  /// Apply bulk runtime effects. One declining effect must not abandon the
-  /// rest — a reset that stops halfway leaves the remaining prefs stored but
-  /// unapplied — so failures are collected and returned together.
+  /// Replay every effect. One declining effect must not abandon the rest — a
+  /// reset that stops halfway leaves the remaining prefs stored but unapplied —
+  /// so failures are collected and returned together.
   Future<List<SettingsEffectFailure>> applyStoredEffects(
     BuildContext context, {
     required List<Object?> previousRootConfiguration,
@@ -269,9 +268,7 @@ class SettingsMutationService {
     }
     // A locale change can rebuild TranslationProvider and unmount the screen
     // that initiated a reset or import. Apply locale-dependent effects last so
-    // provider-dependent effects still have a live BuildContext. Apply them
-    // when a locale preference actually changed: regional formatting and
-    // metadata language are live preferences but do not reset navigation.
+    // provider-dependent effects still have a live BuildContext.
     final rootConfigurationChanged = !listEquals(previousRootConfiguration, captureRootConfiguration());
     final localeConfigurationChanged = !listEquals(previousLocaleConfiguration, captureLocaleConfiguration());
     if (context.mounted && localeConfigurationChanged && localeEffects.isNotEmpty) {

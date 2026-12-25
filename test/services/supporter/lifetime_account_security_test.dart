@@ -1,12 +1,56 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:plezy/billing_environment.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:plezy/services/supporter/lifetime_account_client.dart';
 
 void main() {
+  test('account initialization reads the cache for the active billing environment', () async {
+    final keys = <String>[];
+    final account = LifetimeAccountClient(
+      store: 'play',
+      client: MockClient((_) async => http.Response('', 503)),
+      read: (key) async {
+        keys.add(key);
+        return null;
+      },
+      write: (_, _) async {},
+    );
+    addTearDown(account.dispose);
+
+    await expectLater(account.refresh(), throwsA(isA<LifetimeAccountFailure>()));
+
+    expect(keys, [
+      LifetimeAccountClient.cacheKeyForTesting(
+        sandbox: billingSandbox,
+        nativeCredentialStore: Platform.isWindows || const bool.fromEnvironment('TVOS_BUILD'),
+      ),
+    ]);
+  });
+
+  test('sandbox account cache remains separate on native credential platforms', () {
+    expect(
+      LifetimeAccountClient.cacheKeyForTesting(sandbox: true, nativeCredentialStore: true),
+      'pleazyng-lifetime-account-sandbox-v1',
+    );
+    expect(
+      LifetimeAccountClient.cacheKeyForTesting(sandbox: true, nativeCredentialStore: false),
+      'pleazyng-lifetime-account-sandbox-v1',
+    );
+    expect(
+      LifetimeAccountClient.cacheKeyForTesting(sandbox: false, nativeCredentialStore: true),
+      'pleazyng-lifetime-account-v1',
+    );
+    expect(
+      LifetimeAccountClient.cacheKeyForTesting(sandbox: false, nativeCredentialStore: false),
+      'pleazyng.lifetime.account.v1',
+    );
+  });
+
   test('offline grant expires at 30 days across restart and renews only on verification', () async {
     final fixture = await _AccountFixture.create();
     final first = fixture.client();

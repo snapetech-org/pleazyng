@@ -37,12 +37,20 @@ class LifetimeAccountClient extends ChangeNotifier {
        _write = write ?? CredentialKeyStore.write,
        _now = now ?? DateTime.now;
 
-  // Windows and tvOS use native credential channels with restricted key names.
-  static final _cacheKey = Platform.isWindows || const bool.fromEnvironment('TVOS_BUILD')
-      ? 'pleazyng-lifetime-account-v1'
-      : billingSandbox
-      ? 'pleazyng.sandbox.account.v1'
-      : 'pleazyng.lifetime.account.v1';
+  // Keep LOCALTEST credentials isolated on every platform. Windows and tvOS
+  // use native credential channels that accept lowercase letters, digits, and
+  // hyphens only, so the sandbox key follows that restricted format too.
+  static final _cacheKey = cacheKeyForTesting(
+    sandbox: billingSandbox,
+    nativeCredentialStore: Platform.isWindows || const bool.fromEnvironment('TVOS_BUILD'),
+  );
+
+  @visibleForTesting
+  static String cacheKeyForTesting({required bool sandbox, required bool nativeCredentialStore}) {
+    if (sandbox) return 'pleazyng-lifetime-account-sandbox-v1';
+    return nativeCredentialStore ? 'pleazyng-lifetime-account-v1' : 'pleazyng.lifetime.account.v1';
+  }
+
   static const _offlineGrace = Duration(days: 3);
   static final _handlePattern = RegExp(r'^[a-z0-9][a-z0-9._-]{3,39}$');
   static final _tokenPattern = RegExp(r'^[0-9a-f]{64}$');

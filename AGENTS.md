@@ -30,6 +30,15 @@ Public pull-request code runs without secrets and with minimal permissions.
 Use GitHub-hosted disposable execution for untrusted code; never widen trusted
 runner-group access to admit it.
 
+## Build scratch and simulator preservation
+
+On `kspld0`, use the mounted NFS/LVM share at
+`/mnt/datapool_lvm_media/.codex-tasks/<task>/` for large release and test
+scratch. Verify the host, mount and available space before writing. Record
+retained output paths and clean task-owned outputs only after their consumers
+exit. Preserve installed iOS simulator runtimes and devices when reclaiming
+space; use task-scoped cleanup or the network share instead.
+
 ## CodeQL — owner directive, 2026-11-21
 
 Keep GitHub CodeQL default setup enabled for this repository. The owner has
@@ -53,11 +62,14 @@ review and removal.
 
 ## Release coverage — owner directive, 2026-11-05
 
-Versioned GitHub releases include Android, Linux x64/arm64, Windows x64/arm64,
-universal macOS, iOS, tvOS, Tizen, and webOS artifacts. Fix failed platform
-builds and validate their outputs; do not omit a platform to get a green run
-without the owner's explicit approval. A published release missing a required
-platform is incomplete. Keep artifact provenance and qualification truthful.
+Versioned GitHub releases include Android, Amazon Fire OS, PS5, Linux
+x64/arm64, Windows x64/arm64, universal macOS, iOS, tvOS, Tizen, and webOS
+artifacts. PS5 assets are required starting with v3.0.62; historical releases
+before that remain valid without them. The PS5 package uses the unique
+PPSA98637 title ID. Fix failed platform builds and validate their outputs; do
+not omit a platform to get a green run without the owner's explicit approval.
+A published release missing a required platform is incomplete. Keep artifact
+provenance and qualification truthful.
 
 The complete build published on GitHub is the successful core release. Treat
 notification, store and package-channel delivery failures as separate follow-up

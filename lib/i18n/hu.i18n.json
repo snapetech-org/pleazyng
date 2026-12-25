@@ -3961,7 +3961,7 @@
     "localNetworkPermission": "A Pleazyng a helyi hálózaton keresztül csatlakozik a média szerverekhez és a lejátszó eszközökhöz.",
     "locationPermission": "A Pleazyng akkor használja a helyadatokhoz való hozzáférést, ha az iOS ezt megköveteli a helyi hálózat felismeréséhez és a médiaszerverekhez való csatlakozáshoz.",
     "photoLibraryPermission": "Válassz képeket a fotókönyvtáradból a médiatartalmak borítóképeihez és illusztrációihoz.",
-    "cameraPermission": "QR kódok szkennelése a Companion Remote párosításához."
+    "cameraPermission": "Olvassa be a QR-kódot privát kapcsolat beállításához vagy a Companion Remote párosításához."
   },
   "universalMedia": {
     "title": "Nyílt média",
@@ -6457,6 +6457,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

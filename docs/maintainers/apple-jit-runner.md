@@ -1,15 +1,21 @@
 # Pleazyng Apple JIT runner
 
-Apple CI and unsigned packages default to public GitHub-hosted macOS runners.
-iOS, macOS and tvOS qualification run as three independent jobs. For captured
-main releases the repository variable `APPLE_NATIVE_CI_RUNNER_POOL=private`
-selects the private Mac for qualification. Package signing is selected
-independently. Hosted finishers poll Apple's notarization service, staple the
-signed app and deliver an exported Mac App Store package.
+Apple CI and unsigned packages select compatible hosted/private capacity from a
+fresh broker receipt, the workflow admission, and the reported hosted allowance.
+When a ready private Apple slot is admitted and hosted allowance is unknown or
+exhausted, trusted main work can use that slot; compatible hosted runners remain
+the fallback when private capacity is absent or stale. Pull-request code stays
+on hosted runners. iOS, macOS and tvOS qualification run as three independent
+jobs. Package signing is selected and qualified separately. Hosted finishers
+poll Apple's notarization service, staple the signed app and deliver an exported
+Mac App Store package.
 
-Hosted queue delays and build failures never trigger an automatic private retry.
-Preserve active jobs and diagnose the exact failure. Reuse successful immutable
-artifacts for a signed-only recovery when their source and digests match.
+A queue delay by itself is not proof of private capacity. Preserve the failed
+job evidence and passing artifacts, refresh the broker receipt, and use a
+private runner only when that receipt confirms a compatible admitted slot. A
+powered-off signing service suppresses signed Store or notarized outputs while
+unsigned Apple builds and ordinary tests continue on an available compatible
+route.
 
 The private Mac SSH target is `keith@100.64.0.2`; its pinned host key is stored
 under the stable alias `100.64.0.3`. Release preflight and the Apple JIT
@@ -22,21 +28,35 @@ A verified private Apple recovery completed iOS in 1h43 and tvOS in 26 minutes
 ([hosted release](https://github.com/snapetech-org/pleazyng/actions/runs/42992562384),
 [iOS recovery](https://github.com/snapetech-org/pleazyng/actions/runs/43120491761),
 [tvOS recovery](https://github.com/snapetech-org/pleazyng/actions/runs/43115287017)).
-The historical recovery used private Apple JIT after hosted queue delays. That
-fallback was removed. The current controller keeps unsigned Apple artifacts on
-public hosted Macs and does not switch routes after a queue delay. Signed
-packages may select private Apple JIT explicitly when the Mac is online.
-`--tvos-runner-pool hosted|private` selects the signed iOS/tvOS package route;
-`--apple-arm-runner-pool hosted|private` selects the signed/notarized macOS
-package route. `--ios-runner-pool private` selects the explicitly requested
-signed Apple route. Each private native CI job uses its run-scoped
-`gha-<run-id>-apple-native-test` label. The Intel emulator containment check defaults to the MacBook Air for trusted
-captured releases with available capacity. It builds x86_64 binaries and checks
-their architecture before running the packaged tests under Rosetta. Hosted-only
-runs, pull requests and releases without private capacity use hosted Apple
-Silicon with Rosetta. The job has read-only access and no signing inputs.
+The historical recovery used private Apple JIT after hosted queue delays. The
+current selector makes that route conditional on fresh broker evidence and the
+job's Xcode/runtime requirements. `--tvos-runner-pool hosted|private`,
+`--apple-arm-runner-pool hosted|private`, and `--ios-runner-pool hosted|private`
+are explicit overrides; `auto` follows the capacity selector. Each private
+native CI job uses its run-scoped
+`gha-<run-id>-apple-native-test` label. The Intel emulator containment check
+uses admitted private Apple capacity when the fresh receipt selects it and
+otherwise uses hosted Apple Silicon with Rosetta. It builds x86_64 binaries and
+checks their architecture before running packaged tests. The job has read-only
+access and no signing inputs.
 Hosted Apple compilation selects the newest installed stable Xcode 27.x
 starting at 27.1. Private iOS tests require Xcode and simulator SDK 27.1 or newer.
+
+## Unsigned release on the MacBook Air
+
+For a trusted hybrid release with confirmed Mac capacity, pass
+`--tvos-runner-pool private` to `scripts/release_all_platforms.py`. This
+selects the Mac for iOS, tvOS, macOS, native qualification and Rosetta.
+It does not enable signing. The shared broker assigns one job at a time
+with a literal platform suffix and the current run ID. Leave the local
+signing launcher off for unsigned releases.
+
+Keep Xcode 27.0 as the default for macOS and tvOS. Install Xcode 27.1
+alongside it at `/Applications/Xcode_27.1.app` and complete first launch.
+Only iOS jobs select that developer directory. Verify the 27.1 device
+and simulator SDKs, the matching simulator runtime and an iOS 26 runtime
+for the compatibility launch. Private iOS tests launch the same tested
+app locally. Hosted tests use the separate checkpoint job.
 
 ## Pinned tvOS host tools on Apple silicon
 
@@ -61,8 +81,15 @@ provisioning, and reassess it when the pinned engine's host tools change.
 
 ## Automatic queue handling
 
-The release orchestrator starts `scripts/launch_queued_apple_jit_jobs.py` when a
-PlezyNG run contains queued or active Apple JIT jobs. The controller watches
+The shared runner broker owns automatic Rosetta jobs on captured releases.
+The orchestrator watches their GitHub status without launching a second runner
+or querying the organization runner group. The workflow still requires a fresh
+capacity receipt, trusted main source and a run-scoped label. Use the local
+controller for selected private Apple lanes so each admitted job is tied to
+its exact run and job label.
+
+The release orchestrator starts `scripts/launch_queued_apple_jit_jobs.py` for
+selected private Apple jobs. The controller watches
 the run, launches one job at a time on the single Mac slot, waits for each job
 to finish, archives its runner diagnostics, and removes only that completed
 run/job/attempt directory before starting the next Apple job. The GitHub run is

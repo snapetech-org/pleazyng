@@ -134,7 +134,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Pleazyng uses your microphone only when you enable karaoke pitch feedback or private recording.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan QR codes to pair a Companion Remote.</string>
+	<string>Scan QR codes for private connections or to pair a Companion Remote.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

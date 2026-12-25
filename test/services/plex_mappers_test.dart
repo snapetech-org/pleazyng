@@ -663,6 +663,30 @@ void main() {
       expect(audio.selected, isTrue);
     });
 
+    test('HLG transfer survives mapping a Plex video stream', () {
+      final item = _mediaItemFromJson({
+        'ratingKey': '7',
+        'type': 'movie',
+        'title': 'Test',
+        'Media': [
+          {
+            'id': 1,
+            'Part': [
+              {
+                'id': 2,
+                'Stream': [
+                  {'id': 3, 'streamType': 1, 'colorTrc': 'arib-std-b67'},
+                ],
+              },
+            ],
+          },
+        ],
+      }, serverId: ServerId(_serverId));
+      final video = item.mediaVersions!.single.parts.single.streams.single;
+      expect(video.hdr, isTrue);
+      expect(video.hdrType, MediaHdrType.hlg);
+    });
+
     test('Media-level audio and file hints backfill streams when Part.Stream is absent', () {
       final json = {
         'ratingKey': '6048',

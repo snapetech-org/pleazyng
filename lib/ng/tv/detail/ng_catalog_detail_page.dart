@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../i18n/strings.g.dart';
 import '../../../navigation/tv_screen_hooks.dart';
+import '../kit/ng_buttons.dart';
 import '../kit/ng_glyph.dart';
 import '../kit/ng_kit_theme.dart';
 import '../onboarding/ng_onb_page.dart';
@@ -164,30 +165,36 @@ class _NgCatalogDetailPageState extends State<_NgCatalogDetailPage> {
                   ),
                 ],
                 const SizedBox(height: 22),
-                // Action pill row
-                if (req.actions.isNotEmpty)
+                // One row of the kit's pills, as on the movie page. A title the viewer already has leads with its
+                // library copy ("In Movies"), so OK goes to the page that plays it; the catalog actions follow.
+                if (req.actions.isNotEmpty || req.libraryCopies.isNotEmpty)
                   Wrap(
-                    spacing: 12,
+                    spacing: ngPillGap,
                     runSpacing: 10,
                     children: [
+                      for (var i = 0; i < req.libraryCopies.length; i++)
+                        NgPill(
+                          key: ValueKey('catalog-copy-$i'),
+                          label: t.ng.inLibrary(title: req.libraryCopies[i].title),
+                          detail: req.libraryCopies.length > 1 && req.libraryCopies[i].subtitle.isNotEmpty
+                              ? req.libraryCopies[i].subtitle
+                              : null,
+                          icon: 'play',
+                          overArt: true,
+                          autofocus: i == 0,
+                          onPressed: req.libraryCopies[i].onOpen,
+                        ),
                       for (var i = 0; i < req.actions.length; i++)
-                        _CatalogPill(action: req.actions[i], autofocus: i == 0),
+                        NgPill(
+                          key: ValueKey(req.actions[i].id),
+                          label: req.actions[i].label,
+                          icon: req.actions[i].glyph,
+                          overArt: true,
+                          autofocus: i == 0 && req.libraryCopies.isEmpty,
+                          onPressed: req.actions[i].onPressed,
+                        ),
                     ],
                   ),
-                // Owned copies in user's libraries
-                if (req.libraryCopies.isNotEmpty) ...[
-                  const SizedBox(height: 30),
-                  Text(
-                    t.explore.inTheseLibraries,
-                    style: NgKit.text(16, 22, tokens.textPrimary, weight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    children: [for (final copy in req.libraryCopies) _LibraryCopyCard(copy: copy)],
-                  ),
-                ],
                 // Cast & Crew horizontal strip
                 if (req.cast.isNotEmpty) ...[
                   const SizedBox(height: 32),
@@ -243,130 +250,6 @@ class _NgCatalogDetailPageState extends State<_NgCatalogDetailPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CatalogPill extends StatefulWidget {
-  const _CatalogPill({required this.action, required this.autofocus});
-
-  final TvCatalogAction action;
-  final bool autofocus;
-
-  @override
-  State<_CatalogPill> createState() => _CatalogPillState();
-}
-
-class _CatalogPillState extends State<_CatalogPill> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = NgTokens.of(context);
-    final bg = _focused ? tokens.accent : (widget.action.primary ? tokens.currentFill : tokens.restFillOverArt);
-    final fg = _focused ? tokens.accentInk : tokens.textPrimary;
-
-    return Focus(
-      autofocus: widget.autofocus,
-      onFocusChange: (f) {
-        if (_focused != f) setState(() => _focused = f);
-      },
-      onKeyEvent: (_, event) {
-        if (event is KeyDownEvent &&
-            (event.logicalKey == LogicalKeyboardKey.select || event.logicalKey == LogicalKeyboardKey.enter)) {
-          widget.action.onPressed();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: GestureDetector(
-        onTap: widget.action.onPressed,
-        child: AnimatedScale(
-          scale: _focused ? 1.04 : 1.0,
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOutCubic,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _focused ? Colors.transparent : tokens.hairline),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                NgGlyph(widget.action.glyph, size: 16, color: fg),
-                const SizedBox(width: 8),
-                Text(widget.action.label, style: NgKit.text(14, 18, fg, weight: FontWeight.w600)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LibraryCopyCard extends StatefulWidget {
-  const _LibraryCopyCard({required this.copy});
-
-  final TvCatalogCopy copy;
-
-  @override
-  State<_LibraryCopyCard> createState() => _LibraryCopyCardState();
-}
-
-class _LibraryCopyCardState extends State<_LibraryCopyCard> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = NgTokens.of(context);
-    final bg = _focused ? tokens.accent : tokens.restFill;
-    final fg = _focused ? tokens.accentInk : tokens.textPrimary;
-    final sub = _focused ? tokens.accentInk.withValues(alpha: 0.72) : tokens.textSecondary;
-
-    return Focus(
-      onFocusChange: (f) {
-        if (_focused != f) setState(() => _focused = f);
-      },
-      onKeyEvent: (_, event) {
-        if (event is KeyDownEvent &&
-            (event.logicalKey == LogicalKeyboardKey.select || event.logicalKey == LogicalKeyboardKey.enter)) {
-          widget.copy.onOpen();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: GestureDetector(
-        onTap: widget.copy.onOpen,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _focused ? Colors.transparent : tokens.hairline),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              NgGlyph('play', size: 15, color: fg),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(widget.copy.title, style: NgKit.text(14, 18, fg, weight: FontWeight.w600)),
-                  if (widget.copy.subtitle.isNotEmpty)
-                    Text(widget.copy.subtitle, style: NgKit.text(12, 16, sub, weight: FontWeight.w500)),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

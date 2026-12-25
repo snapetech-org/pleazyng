@@ -707,6 +707,7 @@ class SourceRepository {
     String source,
     int generation, {
     required bool Function() isCurrent,
+    bool podcastsOnly = false,
   }) => database.transaction(() async {
     _writable(profile);
     if (!isCurrent()) {
@@ -744,6 +745,7 @@ class SourceRepository {
           .customSelect(
             'SELECT rowid AS scan_row,id,payload FROM entries '
             'WHERE profile=? AND source=? AND scan_generation<? AND rowid>? '
+            "${podcastsOnly ? "AND json_extract(payload,'\$.identifiers.podcast') IN ('show','episode') " : ''}"
             'ORDER BY rowid LIMIT 128',
             variables: [Variable(profile), Variable(source), Variable(generation), Variable(afterRowId)],
           )
@@ -1945,13 +1947,22 @@ class SourceRepository {
     return row == null ? {} : sourceMap(jsonDecode(row.read<String>('payload')));
   }
 
-  Future<void> savePreference(String profile, String key, Map<String, dynamic> value) {
+  /// The preferences table uses custom statements, so publish invalidations
+  /// explicitly. Drift defers them until the enclosing transaction commits.
+  Stream<void> preferenceChanges(Set<String> keys) => database
+      .tableUpdates(TableUpdateQuery.allOf([for (final key in keys) TableUpdateQuery.onTableName('preferences:$key')]))
+      .map((_) {});
+
+  void _preferenceChanged(String key) => database.notifyUpdates({TableUpdate('preferences:$key')});
+
+  Future<void> savePreference(String profile, String key, Map<String, dynamic> value) async {
     _writable(profile);
-    return database.customStatement('INSERT OR REPLACE INTO preferences VALUES (?,?,?)', [
+    await database.customStatement('INSERT OR REPLACE INTO preferences VALUES (?,?,?)', [
       profile,
       key,
       jsonEncode(value),
     ]);
+    _preferenceChanged(key);
   }
 
   Future<Map<String, dynamic>> updatePreferenceAtomically(
@@ -1982,6 +1993,7 @@ class SourceRepository {
       key,
       jsonEncode(next),
     ]);
+    _preferenceChanged(key);
     return next;
   });
 
@@ -2000,8 +2012,10 @@ class SourceRepository {
   Future<void> savePrivatePreference(String profile, String key, Map<String, dynamic> value) async =>
       savePreference(profile, key, {'sealed': await protect(jsonEncode(value))});
 
-  Future<void> forgetPreference(String profile, String key) =>
-      database.customStatement('DELETE FROM preferences WHERE profile=? AND key=?', [profile, key]);
+  Future<void> forgetPreference(String profile, String key) async {
+    await database.customStatement('DELETE FROM preferences WHERE profile=? AND key=?', [profile, key]);
+    _preferenceChanged(key);
+  }
 
   /// Deletes a known set of private integration preferences across profiles
   /// during app-wide sign-out without removing the profiles' source files.
@@ -2016,6 +2030,9 @@ class SourceRepository {
         keys.toList(growable: false),
       ),
     );
+    for (final key in keys) {
+      _preferenceChanged(key);
+    }
   }
 
   Future<void> recordDownload(

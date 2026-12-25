@@ -19,6 +19,7 @@ import '../kit/ng_rows.dart';
 import '../kit/ng_states.dart';
 import '../theme/ng_tokens.dart';
 import 'ng_music_parts.dart';
+import '../kit/ng_transient.dart' show NgRaisesToasts;
 
 /// What the Now playing page does besides drawing. The app version drives Keith's `MusicPlaybackService` and his
 /// screens; tests record the calls.
@@ -88,7 +89,7 @@ class NgPlayerPage extends StatefulWidget {
   State<NgPlayerPage> createState() => _NgPlayerPageState();
 }
 
-class _NgPlayerPageState extends State<NgPlayerPage> {
+class _NgPlayerPageState extends State<NgPlayerPage> with NgRaisesToasts {
   // Lyrics view (cover small on the left, lines on the right).
   static const double _left = 48;
   static const double _cover = 260;

@@ -41,6 +41,7 @@ import 'library_server_label.dart';
 import 'state_messages.dart';
 import '../sources/sources_screen.dart';
 import '../sources/source_navigation.dart';
+import '../sources/podcasts_screen.dart';
 import '../discovery/find_next_screen.dart';
 import '../../sources/publication_shelf.dart';
 import '../../sources/source_controller.dart';
@@ -1032,6 +1033,9 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     // Compute visible libraries (filtered from all libraries)
     final visibleLibraries = visibleMediaLibraries(allLibraries, hiddenKeys: hiddenKeys, hideEmpty: hideEmptyLibraries);
     context.watch<SourceController?>();
+    if (_selectedLibraryGlobalKey == podcastSourceKey) {
+      return FocusScope(node: _sourceFocus, child: const PodcastsScreen(embedded: true));
+    }
     if (_selectedLibraryGlobalKey?.startsWith('source:') == true) {
       final shelf = PublicationShelf.values.where((s) => 'source:${s.name}' == _selectedLibraryGlobalKey).firstOrNull;
       return FocusScope(

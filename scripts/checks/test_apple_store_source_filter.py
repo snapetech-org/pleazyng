@@ -21,6 +21,7 @@ BASE = (
 )
 BOOTSTRAP = "lib/ng/ng_bootstrap.dart"
 SHELL = "lib/ng/tv/shell/ng_tv_shell.dart"
+DESTINATIONS = "lib/ng/tv/shell/ng_configured_destinations.dart"
 SYSTEM = "lib/ng/tv/settings/pages/ng_set_system.dart"
 
 
@@ -29,19 +30,23 @@ class AppleStoreSourceFilterTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for relative in (*BASE, BOOTSTRAP, SHELL, SYSTEM):
+        for relative in (*BASE, BOOTSTRAP, SHELL, SYSTEM, DESTINATIONS):
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, target)
 
     def test_both_tv_routes_are_removed_and_restored(self):
         originals, receipt = apply_apple_store_source_filter(self.root)
-        self.assertEqual({entry["path"] for entry in receipt["files"]}, {*BASE, SHELL, SYSTEM})
-        for relative in (SHELL, SYSTEM):
+        self.assertEqual({entry["path"] for entry in receipt["files"]}, {*BASE, SHELL, SYSTEM, DESTINATIONS})
+        for relative in (SHELL, SYSTEM, DESTINATIONS):
             text = (self.root / relative).read_text()
             self.assertNotIn("/games/", text)
+            self.assertNotIn("GameLibraryController", text)
+            self.assertNotIn("RommController", text)
+            self.assertNotIn("tab:games", text)
             self.assertNotIn("NgGamesHost", text)
             self.assertNotIn("NgGameSettingsRow", text)
+        self.assertIn("DiscoveryStore.preferenceKey", (self.root / DESTINATIONS).read_text())
         restore_apple_store_source_filter(originals)
         for path in originals:
             self.assertEqual(path.read_bytes(), (ROOT / path.relative_to(self.root)).read_bytes())

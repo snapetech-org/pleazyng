@@ -7,6 +7,7 @@ import '../../media/canonical_library.dart';
 import '../../media/ids.dart';
 import '../../media/library_query.dart';
 import '../../media/media_kind.dart';
+import '../../media/media_backend.dart';
 import '../../providers/libraries_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../widgets/media_card.dart';
@@ -30,6 +31,9 @@ import '../../sources/offline_readiness.dart';
 import '../../sources/publication_library.dart';
 import '../../services/remote_streams/remote_stream_models.dart';
 import '../../services/remote_streams/remote_streaming_provider.dart';
+import '../../services/jellyfin_client.dart';
+import '../../sources/adapters/jellyfin_publication_source.dart';
+import '../../sources/source_transport.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/apple_store_profile.dart';
 import '../../utils/formatters.dart';
@@ -114,6 +118,9 @@ class _SourcesScreenState extends State<SourcesScreen> {
   bool _canonicalIndexing = false;
   String? _canonicalIndexedProfile;
   DateTime? _canonicalIndexedAt;
+  String? _jellyfinLibrarySignature;
+  String? _jellyfinIndexedProfile;
+  final Set<String> _indexedJellyfinSources = {};
   bool get _mergedVideos => widget.shelf == PublicationShelf.videos && widget.source == null && !widget.offlineOnly;
 
   Future<void> _indexCanonicalServers(SourceController sources) async {
@@ -343,6 +350,132 @@ class _SourcesScreenState extends State<SourcesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final libraries = context.watch<LibrariesProvider>().libraries;
+    final profile = context.watch<SourceController>().profileId ?? '';
+    final signatureItems =
+        libraries
+            .where(
+              (library) =>
+                  library.backend == MediaBackend.jellyfin &&
+                  const {'books', 'music'}.contains(library.collectionType?.trim().toLowerCase()) &&
+                  library.serverId != null,
+            )
+            .map((library) => '${library.globalKey}:${library.collectionType}:${library.title}')
+            .toList()
+          ..sort();
+    final signature = '$profile|${signatureItems.join('|')}';
+    if (_jellyfinLibrarySignature != null && signature != _jellyfinLibrarySignature) {
+      _jellyfinLibrarySignature = signature;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_load(refresh: true));
+      });
+    } else {
+      _jellyfinLibrarySignature = signature;
+    }
+  }
+
+  Future<void> _syncJellyfinPublicationSources(
+    SourceController controller,
+    MultiServerProvider servers,
+    String profile,
+    int epoch, {
+    required bool refresh,
+  }) async {
+    final libraries = context.read<LibrariesProvider>().libraries.where(
+      (library) =>
+          library.backend == MediaBackend.jellyfin &&
+          const {'books', 'music'}.contains(library.collectionType?.trim().toLowerCase()) &&
+          library.serverId != null,
+    );
+    final virtualSources = <FileSource>[];
+    for (final library in libraries) {
+      final serverId = ServerId(library.serverId!);
+      final client = servers.getClientForServer(serverId);
+      if (client != null && (client is! JellyfinClient || client.backend != MediaBackend.jellyfin)) continue;
+      final id = 'jellyfin-publication-${sourceDigest(library.globalKey)}';
+      final collectionType = library.collectionType!.trim().toLowerCase();
+      virtualSources.add(
+        FileSource(
+          id: id,
+          profileId: profile,
+          kind: FileSourceKind.local,
+          name: '${library.serverName ?? 'Jellyfin'} · ${library.title}',
+          endpoint: client is JellyfinClient ? client.connection.baseUrl : '',
+          root: library.id,
+          options: {
+            'serverId': library.serverId!,
+            'collectionType': collectionType,
+            'shelves': collectionType == 'books' ? 'ebooks,audiobooks,comics' : 'audiobooks',
+          },
+        ),
+      );
+    }
+    await controller.replaceVirtualSources(
+      virtualSources,
+      createAdapter: (source) {
+        final rawServerId = source.options['serverId'];
+        if (rawServerId == null || rawServerId.isEmpty) throw const SourceException(SourceFailure.invalidData);
+        final id = ServerId(rawServerId);
+        JellyfinClient? currentClient() {
+          final candidate = servers.getClientForServer(id);
+          return candidate is JellyfinClient && candidate.backend == MediaBackend.jellyfin ? candidate : null;
+        }
+
+        final collectionType = source.options['collectionType'] ?? '';
+        return JellyfinPublicationSourceAdapter(
+          source,
+          SourceTransport(allowHttp: true),
+          collectionType: collectionType,
+          fetchPage: (libraryId, query) {
+            final client = currentClient();
+            if (client == null) throw const SourceException(SourceFailure.unavailable);
+            return client.fetchPublicationLibraryPage(libraryId, query: query);
+          },
+          fetchItem: (itemId) {
+            final client = currentClient();
+            if (client == null) throw const SourceException(SourceFailure.unavailable);
+            return client.fetchItem(itemId);
+          },
+          bookUri: (itemId) {
+            final client = currentClient();
+            if (client == null) throw const SourceException(SourceFailure.unavailable);
+            return Uri.parse(client.buildItemDownloadUrl(itemId));
+          },
+          audioUri: (itemId) {
+            final client = currentClient();
+            if (client == null) throw const SourceException(SourceFailure.unavailable);
+            return Uri.parse(client.buildAudioDirectStreamUrl(itemId, containerExtension: true));
+          },
+          coverUri: (itemId) {
+            final client = currentClient();
+            if (client == null) throw const SourceException(SourceFailure.unavailable);
+            return Uri.parse(client.buildItemPrimaryImageUrl(itemId));
+          },
+        );
+      },
+    );
+    controller.requireSession(epoch);
+    if (_jellyfinIndexedProfile != profile) {
+      _indexedJellyfinSources.clear();
+      _jellyfinIndexedProfile = profile;
+    }
+    if (refresh) _indexedJellyfinSources.clear();
+    for (final source in virtualSources) {
+      if (_indexedJellyfinSources.contains(source.id)) continue;
+      try {
+        await controller.scan(source.id);
+        controller.requireSession(epoch);
+        if (!controller.scanning.containsKey(source.id)) _indexedJellyfinSources.add(source.id);
+      } catch (error) {
+        _error ??= error;
+      }
+      if (!mounted || !controller.current(epoch)) return;
+    }
+  }
+
   Future<void> _chooseMagazine(SourceController sources) async {
     final list = _magazinePublications, epoch = sources.generation;
     final choice = await showScopedDialog<int>(
@@ -373,7 +506,12 @@ class _SourcesScreenState extends State<SourcesScreen> {
     await _load();
   }
 
-  Future<void> _load({bool more = false, bool reindex = true, bool refresh = false}) async {
+  Future<void> _load({
+    bool more = false,
+    bool reindex = true,
+    bool refresh = false,
+    Set<String> addedSources = const {},
+  }) async {
     if (refresh) _canonicalIndexedAt = null;
     if (!mounted) return;
     final controller = context.read<SourceController>(), request = ++_request;
@@ -399,6 +537,31 @@ class _SourcesScreenState extends State<SourcesScreen> {
         _sort = savedSort != null && _sortOptions.contains(savedSort) ? savedSort : _defaultSort;
         _status = PublicationStatus.values.where((v) => v.name == prefs['status']).firstOrNull ?? PublicationStatus.all;
         _preferenceProfile = profile;
+      }
+      await _syncJellyfinPublicationSources(controller, servers, profile, epoch, refresh: refresh);
+      if (!mounted || !controller.current(epoch) || request != _request) return;
+      if (_isReadingShelf && (refresh || addedSources.isNotEmpty)) {
+        final candidates = controller.sources.where((source) {
+          if (refresh) return _canScanPublicationSource(source);
+          return addedSources.contains(source.id) && _canScanPublicationSource(source);
+        }).toList();
+        Object? scanError;
+        for (final source in candidates) {
+          controller.requireSession(epoch);
+          try {
+            await controller.scan(source.id);
+          } on SourceException catch (error) {
+            if (error.reason != SourceFailure.cancelled) scanError ??= error;
+          } catch (error) {
+            scanError ??= error;
+          }
+          if (!mounted || !controller.current(epoch)) return;
+        }
+        if (request != _request) {
+          if (candidates.isNotEmpty) unawaited(_load());
+          return;
+        }
+        _error ??= scanError;
       }
       if (widget.shelf == PublicationShelf.magazines && !more) {
         final list = await controller.repository.magazinePublications(profile);
@@ -982,21 +1145,34 @@ class _SourcesScreenState extends State<SourcesScreen> {
     );
   }
 
+  bool get _isReadingShelf =>
+      widget.source == null &&
+      widget.folder == null &&
+      !widget.offlineOnly &&
+      readingPublicationShelves.contains(widget.shelf);
+
+  bool _canScanPublicationSource(FileSource source) {
+    if (source.options['imported'] == 'true' ||
+        source.id.startsWith('jellyfin-publication-') ||
+        source.kind == FileSourceKind.podcastRss ||
+        source.kind == FileSourceKind.remoteCloud) {
+      return false;
+    }
+    final configured = source.options['shelves'];
+    if (configured != null) return configured.split(',').contains(widget.shelf!.name);
+    return defaultPublicationShelves(source.kind).contains(widget.shelf) ||
+        suggestedPublicationSources(widget.shelf).contains(source.kind);
+  }
+
   List<FileSourceKind> _publicationSetupOptions(SourceController sources) {
-    if (widget.offlineOnly ||
-        widget.source != null ||
-        widget.folder != null ||
-        sources.blocked ||
-        _loading ||
-        _error != null ||
-        _entries.isNotEmpty ||
-        _query.isNotEmpty) {
+    if (!_isReadingShelf || sources.blocked || _loading || _entries.isNotEmpty || _query.isNotEmpty) {
       return const [];
     }
     return suggestedPublicationSources(widget.shelf);
   }
 
   String _publicationSetupHelp(FileSourceKind kind) => switch (kind) {
+    FileSourceKind.opds when widget.shelf == PublicationShelf.magazines => t.fileSources.endpoint,
     FileSourceKind.opds => t.connectorBrowser.opds,
     FileSourceKind.audiobookshelf => t.connectorBrowser.audiobookshelf,
     FileSourceKind.komga => t.connectorBrowser.komga,
@@ -1004,7 +1180,19 @@ class _SourcesScreenState extends State<SourcesScreen> {
     _ => '',
   };
 
-  void _addPublicationSource(FileSourceKind kind) => unawaited(_pushThenLoad(AddSourceScreen(initialKind: kind)));
+  Future<void> _addPublicationSource([FileSourceKind? kind]) async {
+    final controller = context.read<SourceController>();
+    final epoch = controller.generation;
+    final existing = controller.sources.map((source) => source.id).toSet();
+    final added = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddSourceScreen(initialKind: kind, initialShelf: widget.shelf),
+      ),
+    );
+    if (!mounted || !controller.current(epoch) || added != true) return;
+    await _load(addedSources: controller.sources.map((source) => source.id).toSet().difference(existing));
+  }
 
   /// The data of the TV front end's page: the same rows, filters, options and actions as the Material build.
   TvSources _tvData({
@@ -1024,6 +1212,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
     if (publicationSetup.isNotEmpty) {
       sections.add(
         TvSourcesSection(
+          title: t.fileSources.add,
           rows: [
             for (final kind in publicationSetup)
               TvSourcesRow(
@@ -1032,7 +1221,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                 glyph: TvSourcesGlyph.source,
                 marker: FileSourceMark(kind),
                 chevron: true,
-                onTap: () => _addPublicationSource(kind),
+                onTap: () => unawaited(_addPublicationSource(kind)),
               ),
             TvSourcesRow(
               title: t.fileSources.importFiles,
@@ -1224,6 +1413,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
             item(t.fileSources.offlineQuota, () => run('offline-quota')),
           ],
         ),
+      if (_isReadingShelf && !sources.blocked)
+        TvSourcesMenuGroup(items: [item(t.fileSources.title, () => run('manage-publication-sources'))]),
       if (widget.source?.kind == FileSourceKind.remoteCloud)
         TvSourcesMenuGroup(items: [item(t.streaming.manageConnections, () => run('manage-streaming-connections'))]),
       if (root)
@@ -1257,7 +1448,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ComicReadingListsScreen())),
           ),
         ),
-      if (root)
+      if (root || _isReadingShelf && !sources.blocked && publicationSetup.isEmpty)
         TvSourcesAction(
           label: t.fileSources.importFiles,
           glyph: 'file',
@@ -1269,6 +1460,15 @@ class _SourcesScreenState extends State<SourcesScreen> {
           label: t.fileSources.add,
           glyph: 'plus',
           onTap: () => unawaited(_pushThenLoad(const AddSourceScreen())),
+        ),
+      if (_isReadingShelf && !sources.blocked && publicationSetup.isEmpty)
+        TvSourcesAction(label: t.fileSources.add, glyph: 'plus', onTap: () => unawaited(_addPublicationSource())),
+      if (_isReadingShelf)
+        TvSourcesAction(
+          label: t.fileSources.refresh,
+          glyph: 'refresh',
+          enabled: !_loading,
+          onTap: () => run('refresh'),
         ),
       if (widget.folder != null && _entries.any((entry) => entry.isFolder || entry.audio.isNotEmpty))
         TvSourcesAction(
@@ -1349,6 +1549,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
       if (mounted) await _load();
     } else if (action == 'offline-quota') {
       await _editOfflineQuota(sources);
+    } else if (action == 'manage-publication-sources') {
+      await _pushThenLoad(const SourcesScreen());
     } else if (action == 'manage-streaming-connections') {
       await _manageRemoteStreaming();
     } else if (action == 'podcasts') {
@@ -1497,6 +1699,12 @@ class _SourcesScreenState extends State<SourcesScreen> {
               ),
               AppMenuItem(value: 'offline-quota', label: t.fileSources.offlineQuota, icon: Symbols.storage_rounded),
             ],
+            if (_isReadingShelf && !sources.blocked)
+              AppMenuItem(
+                value: 'manage-publication-sources',
+                label: t.fileSources.title,
+                icon: Symbols.folder_open_rounded,
+              ),
             if (widget.source?.kind == FileSourceKind.remoteCloud) ...[
               const AppMenuDivider(),
               AppMenuItem(
@@ -1526,7 +1734,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
           ],
           onSelected: (action) => _optionsAction(action, sources),
         ),
-        if (root)
+        if (root || _isReadingShelf && !sources.blocked && publicationSetup.isEmpty)
           IconButton(
             tooltip: t.fileSources.importFiles,
             onPressed: _loading ? null : () => sourceAction(context, _import),
@@ -1540,6 +1748,18 @@ class _SourcesScreenState extends State<SourcesScreen> {
               if (mounted) await _load();
             },
             icon: const AppIcon(Symbols.add_rounded),
+          ),
+        if (_isReadingShelf && !sources.blocked && publicationSetup.isEmpty)
+          IconButton(
+            tooltip: t.fileSources.add,
+            onPressed: () => unawaited(_addPublicationSource()),
+            icon: const AppIcon(Symbols.add_rounded),
+          ),
+        if (_isReadingShelf)
+          IconButton(
+            tooltip: t.fileSources.refresh,
+            onPressed: _loading ? null : () => _load(refresh: true),
+            icon: const AppIcon(Symbols.refresh_rounded),
           ),
         if (widget.folder != null && _entries.any((entry) => entry.isFolder || entry.audio.isNotEmpty))
           IconButton(
@@ -1705,6 +1925,25 @@ class _SourcesScreenState extends State<SourcesScreen> {
                     ],
                   const SizedBox(height: 16),
                 ],
+                if (publicationSetup.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(t.fileSources.add, style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                  for (final kind in publicationSetup)
+                    SourceTile(
+                      title: sourceKindName(kind),
+                      subtitle: _publicationSetupHelp(kind),
+                      leading: FileSourceMark(kind),
+                      onTap: () => unawaited(_addPublicationSource(kind)),
+                    ),
+                  SourceTile(
+                    title: t.fileSources.importFiles,
+                    icon: Symbols.file_open_rounded,
+                    onTap: () => unawaited(sourceAction(context, _import)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 FocusableTextField(
                   controller: _searchController,
                   textInputAction: TextInputAction.search,
@@ -1745,21 +1984,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   ),
                 if (_loading)
                   const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator()),
-                if (publicationSetup.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  for (final kind in publicationSetup)
-                    SourceTile(
-                      title: sourceKindName(kind),
-                      subtitle: _publicationSetupHelp(kind),
-                      leading: FileSourceMark(kind),
-                      onTap: () => _addPublicationSource(kind),
-                    ),
-                  SourceTile(
-                    title: t.fileSources.importFiles,
-                    icon: Symbols.file_open_rounded,
-                    onTap: () => unawaited(sourceAction(context, _import)),
-                  ),
-                ] else if (entries.isEmpty && !_loading)
+                if (publicationSetup.isEmpty && entries.isEmpty && !_loading)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Text(root ? t.fileSources.emptyHint : t.fileSources.empty),

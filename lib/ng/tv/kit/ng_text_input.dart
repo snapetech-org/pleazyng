@@ -28,6 +28,7 @@ class NgFieldView extends StatelessWidget {
     this.label,
     this.placeholder = '',
     this.message,
+    this.refused = false,
     this.icon,
     this.obscure = false,
     this.width,
@@ -38,6 +39,9 @@ class NgFieldView extends StatelessWidget {
   final String? label;
   final String placeholder;
   final String? message;
+
+  /// [message] says what is wrong with the text, also while the field is focused.
+  final bool refused;
   final String? icon;
   final bool obscure;
   final double? width;
@@ -47,6 +51,7 @@ class NgFieldView extends StatelessWidget {
     final tokens = NgTokens.of(context);
     final disabled = mode == NgFieldMode.disabled;
     final focused = mode == NgFieldMode.focused;
+    final wrong = refused || mode == NgFieldMode.error;
     final Color fill;
     BorderSide side;
     if (disabled) {
@@ -120,22 +125,14 @@ class NgFieldView extends StatelessWidget {
             const SizedBox(height: 5),
             Row(
               children: [
-                if (mode == NgFieldMode.error) ...[
-                  const NgGlyph('alert', size: 13, color: NgKit.error),
-                  const SizedBox(width: 5),
-                ],
+                if (wrong) ...[const NgGlyph('alert', size: 13, color: NgKit.error), const SizedBox(width: 5)],
                 Flexible(
                   child: Text(
                     message!,
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
-                    style: NgKit.text(
-                      12,
-                      16,
-                      mode == NgFieldMode.error ? NgKit.error : tokens.textTertiary,
-                      weight: FontWeight.w500,
-                    ),
+                    style: NgKit.text(12, 16, wrong ? NgKit.error : tokens.textTertiary, weight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -220,6 +217,7 @@ class NgTextField extends StatelessWidget {
         obscure: obscure,
         width: width,
         message: error ?? helper,
+        refused: error != null,
         mode: !enabled
             ? NgFieldMode.disabled
             : editing

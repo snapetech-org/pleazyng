@@ -1,3 +1,4 @@
+import '../private_network/network.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -15,6 +16,11 @@ import 'certificate_trust.dart';
 /// requests are handed back plain: the SDK tunnels and secures those on its
 /// own.
 Future<ConnectionTask<Socket>> happyEyeballsConnectionFactory(Uri url, String? proxyHost, int? proxyPort) {
+  final route = PrivateNetworks.forUri(url);
+  if (route != null) {
+    if (proxyHost != null) throw const SocketException('Private connection cannot use a system proxy.');
+    return Future.value(route.connect(url));
+  }
   if (proxyHost != null) return Socket.startConnect(proxyHost, proxyPort!);
   final secure = url.isScheme('https');
   // WebSocket.connect supplies port 0 when a ws/wss URL omits its port.

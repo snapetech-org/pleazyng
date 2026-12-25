@@ -12,6 +12,29 @@ BUILDER = ROOT / "tools/webos/build_engine.sh"
 
 
 class SourceNdkEnvironmentTests(unittest.TestCase):
+    def test_network_link_preserves_hardening_without_lg_loader_prefix(self):
+        builder = (ROOT / "tools/webos/build_ipk.sh").read_text(encoding="utf-8")
+        # Exercise the actual cgo invocation without downloading the LG SDK.
+        command = builder[builder.index("  network_ldflags="):].split("\n)", 1)[0]
+        flags = "-Wl,--as-needed -Wl,-z,relro,-z,now"
+        cases = (
+            (flags + " --dyld-prefix=/usr", flags),
+            (flags, flags),
+            (flags + " --dyld-prefix=/usr/local", flags + " --dyld-prefix=/usr/local"),
+            (
+                flags + " --dyld-prefix=/usr -lresolv --dyld-prefix=/usr -lpthread --dyld-prefix=/usr",
+                flags + " -lresolv -lpthread",
+            ),
+        )
+        for linker_flags, expected in cases:
+            with self.subTest(linker_flags=linker_flags):
+                output = subprocess.check_output(
+                    ["bash", "-eu", "-c", 'go() { echo "$CGO_LDFLAGS"; }\n' + command],
+                    env={"CC": "arm-gcc", "ROOT": "/fixture", "LDFLAGS": linker_flags},
+                    text=True,
+                )
+                self.assertEqual(output.strip(), expected)
+
     def test_ipk_builder_also_isolates_the_setup_python_loader_path(self):
         builder = (ROOT / "tools/webos/build_ipk.sh").read_text(encoding="utf-8")
         self.assertIn('source "$ROOT/tools/webos/source_ndk_environment.sh"', builder)

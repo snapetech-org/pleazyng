@@ -3961,7 +3961,7 @@
     "localNetworkPermission": "Pleazyng আপনার স্থানীয় নেটওয়ার্কে আপনার মিডিয়া সার্ভার এবং প্লেব্যাক ডিভাইসের সাথে সংযোগ করে।",
     "locationPermission": "Pleazyng আপনার স্থানীয় নেটওয়ার্ক এবং আপনার মিডিয়া সার্ভারগুলিতে সংযোগ করার জন্য iOS এর প্রয়োজনীয় অবস্থান অ্যাক্সেস ব্যবহার করে।",
     "photoLibraryPermission": "আপনার ফটো লাইব্রেরি থেকে ছবিগুলি মিডিয়া শিল্প হিসেবে ব্যবহার করার জন্য নির্বাচন করুন।",
-    "cameraPermission": "Companion Remote জোড়া লাগাতে QR কোড স্ক্যান করুন।"
+    "cameraPermission": "ব্যক্তিগত সংযোগ সেট আপ করতে বা Companion Remote যুক্ত করতে QR কোড স্ক্যান করুন।"
   },
   "universalMedia": {
     "title": "খোলা মিডিয়া",
@@ -6457,6 +6457,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

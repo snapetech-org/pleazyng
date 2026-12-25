@@ -24,7 +24,6 @@ import '../home/ng_home_cards.dart';
 import '../kit/ng_buttons.dart';
 import '../kit/ng_kit_theme.dart';
 import '../parts/ng_art.dart';
-import '../parts/ng_fit_lines.dart';
 import '../theme/ng_tokens.dart';
 import '../widgets/ng_surfaces.dart';
 
@@ -165,12 +164,35 @@ class NgPersonTile extends StatefulWidget {
   static const double pitch = 94;
   static const double textWidth = 88;
 
+  /// The size of a name, and the smallest a long one is drawn at (the role's size) before it is cut.
+  static const double nameSize = 11.25;
+  static const double minNameSize = 10;
+
   @override
   State<NgPersonTile> createState() => _NgPersonTileState();
 }
 
 class _NgPersonTileState extends State<NgPersonTile> {
   bool _focused = false;
+
+  /// The size at which [name] fits the card's width, down to [NgPersonTile.minNameSize].
+  static double _nameSize(String name, TextStyle style, TextScaler scaler) {
+    final painter = TextPainter(
+      text: TextSpan(text: name, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      textScaler: scaler,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    if (width <= NgPersonTile.textWidth) return NgPersonTile.nameSize;
+    // Half a dp of room, so rounding never cuts a name that fits.
+    final fit = NgPersonTile.nameSize * (NgPersonTile.textWidth - .5) / width;
+    return fit.clamp(NgPersonTile.minNameSize, NgPersonTile.nameSize);
+  }
+
+  static Widget _line(String text, TextStyle style) =>
+      Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: style);
 
   @override
   Widget build(BuildContext context) {
@@ -191,12 +213,13 @@ class _NgPersonTileState extends State<NgPersonTile> {
     );
     final role = p.isDirector ? t.ng.s3c.detail.director : p.role;
     final textStyle = NgKit.text(
-      11.25,
+      NgPersonTile.nameSize,
       15,
       _focused ? tokens.textPrimary : tokens.textSecondary,
       weight: FontWeight.w600,
     );
-    final roleStyle = NgKit.text(10, 15, tokens.textTertiary, weight: FontWeight.w500);
+    final size = _nameSize(p.name, textStyle, MediaQuery.textScalerOf(context));
+    final roleStyle = NgKit.text(NgPersonTile.minNameSize, 15, tokens.textTertiary, weight: FontWeight.w500);
     return Focus(
       focusNode: widget.focusNode,
       canRequestFocus: widget.onPressed != null,
@@ -219,9 +242,10 @@ class _NgPersonTileState extends State<NgPersonTile> {
               photo,
               if (!widget.peek) ...[
                 const SizedBox(height: 5),
-                // Name and role are one line each (ellipsis), so every card in the row is the same height.
-                NgFitLines(p.name, maxLines: 1, style: textStyle),
-                if (role != null && role.isNotEmpty) NgFitLines(role, maxLines: 1, style: roleStyle),
+                // Name and role are one line each, so every card in the row is the same height. They are cut inside a
+                // word where the line ends: at the word before, "Dan Castellaneta" was only "Dan…".
+                _line(p.name, textStyle.copyWith(fontSize: size, height: 15 / size)),
+                if (role != null && role.isNotEmpty) _line(role, roleStyle),
               ],
             ],
           ),

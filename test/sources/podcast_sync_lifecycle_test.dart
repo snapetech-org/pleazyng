@@ -76,7 +76,7 @@ void main() {
     expect(sync.phase, PodcastSyncPhase.disabled);
   });
 
-  test('policy save uses the persisted subscription while the active source list refreshes', () async {
+  test('policy save uses a persisted subscription while the active source list refreshes', () async {
     const feed = FileSource(
       id: 'show',
       profileId: 'profile',

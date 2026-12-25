@@ -1,8 +1,32 @@
 # Files, books and listening
 
-Choose **Use files and books** on the sign-in screen to start with a local profile and no media server. Existing profile PINs still apply. Open **Libraries → Files and books** to connect a source or import a file. Choose which shelves a connection contributes to: **Ebooks**, **Audiobooks**, **Music**, **Comics**, and **Videos** appear in the same library picker and navigation rail as existing media libraries. A discovered comic also makes its shelf available. Public libraries are linked from the Files and books screen; their loans remain separate from files you own.
+Choose **Use files and books** on the sign-in screen to start with a local profile and no media server. Existing profile PINs still apply. Open **Libraries → Files and books** to connect a source or import a file. Choose which shelves a connection contributes to: **Ebooks**, **Audiobooks**, **Music**, **Comics**, **Magazines**, and **Videos** appear in the same library picker and navigation rail as existing media libraries. A discovered comic also makes its shelf available. Public libraries are linked from the Files and books screen; their loans remain separate from files you own.
 
 The screens use PlezyNG's Mono theme, connected settings rows, cover grids, shared menus, focus controls and confirmation dialogs. Provider marks retain their official colours and proportions. Settings → Appearance → Accessibility applies across the existing app as well as these screens. Source progress, metadata/subtitle lookup and download states have screen-reader labels and live announcements; setup screens explain compatibility, privacy and recovery steps.
+
+## Set up a shelf
+
+Open **Ebooks**, **Audiobooks**, **Comics**, or **Magazines** in the sidebar.
+An empty shelf shows compatible connectors and an **Import files** action.
+For a second library, use **Add source** again. The connection form preselects
+the shelf. Use **Options → Files and books** to browse, edit, or disconnect
+individual sources.
+
+| Shelf | Start here |
+| --- | --- |
+| Ebooks | Add an OPDS catalog, BookOrbit, or Audiobookshelf with ebooks. |
+| Audiobooks | Add Audiobookshelf or BookOrbit, or import audiobook files. |
+| Comics | Add Komga or an OPDS catalog with comics, or import comic archives. |
+| Magazines | Add an OPDS catalog that supplies periodical metadata. For a local issue, import it and set its publication and issue details. |
+
+New sources added directly from a shelf are scanned after connection. For
+sources added through **Connectors**, use **Refresh** on the shelf to pick up
+nested content. The shelf combines indexed publications across sources. If a
+source is unreachable, its cached entries remain visible and other sources
+continue scanning. Jellyfin book and audiobook libraries are picked up from
+the connected server account. Use Files and books or Connectors for local
+folders and network shares. Music and video have their own browse and
+playback surfaces under the same source system.
 
 ## Sources
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
+import '../../../focus/back_press.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../media/catalog_item_ref.dart';
 import '../../../media/library_filter_result.dart';
@@ -522,14 +523,11 @@ class _NgHubGridState extends State<NgHubGrid> {
     return KeyEventResult.ignored;
   }
 
-  KeyEventResult _onPageKey(FocusNode node, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        (event.logicalKey == LogicalKeyboardKey.escape || event.logicalKey == LogicalKeyboardKey.goBack)) {
-      unawaited(Navigator.of(context).maybePop());
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
+  // Back pops on its release, for a press this page saw begin, so the release never reaches the page below.
+  final _backGate = BackPressGate();
+
+  KeyEventResult _onPageKey(FocusNode node, KeyEvent event) =>
+      _backGate.handle(event, () => unawaited(Navigator.of(context).maybePop()));
 
   // ---- Build ----
 

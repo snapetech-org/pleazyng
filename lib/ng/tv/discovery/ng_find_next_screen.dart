@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../utils/platform_detector.dart';
 import 'package:provider/provider.dart';
 
 import '../../../discovery/discovery_choice.dart';
@@ -407,14 +408,26 @@ class _NgFindNextScreenState extends State<NgFindNextScreen> with FindNextLegacy
     await sessionOpenHistory();
   }
 
+  bool _tuning = false;
+
   Future<void> _openTuneScreen() async {
-    final delegate = widget.delegate;
-    if (delegate != null) {
-      await delegate.openTune(context);
-      return;
+    if (_tuning) return;
+    setState(() => _tuning = true);
+    try {
+      final delegate = widget.delegate;
+      if (delegate != null) {
+        await delegate.openTune(context);
+      } else {
+        await sessionOpenTune();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _tuning = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_tuning && ModalRoute.of(context)?.isCurrent != false) _focusKey(NgFindNextKeys.tune);
+        });
+      }
     }
-    // ASSUMED: Opens legacy Filters modal, which also contains Taste controls and AI ranking.
-    await sessionOpenTune();
   }
 
   void _turnPrevious() {
@@ -546,7 +559,7 @@ class _NgFindNextScreenState extends State<NgFindNextScreen> with FindNextLegacy
     if (NgFocusScope.maybeOf(context) == null && _ownedFocus != null) {
       content = NgFocusScope(memory: _focusMemory, controller: _ownedFocus, child: content);
     }
-    return content;
+    return ExcludeFocus(excluding: _tuning, child: content);
   }
 
   Widget _page(BuildContext context, Size size) {
@@ -568,6 +581,16 @@ class _NgFindNextScreenState extends State<NgFindNextScreen> with FindNextLegacy
         clipBehavior: Clip.hardEdge,
         children: [
           if (current != null) NgDetailBackdrop(item: _backdropItem(current), size: size),
+          if (PlatformDetector.isDesktopOS() && Navigator.canPop(context))
+            const Positioned(
+              left: 4,
+              top: 12,
+              child: Material(
+                color: Colors.black54,
+                shape: CircleBorder(),
+                child: SizedBox.square(dimension: 40, child: BackButton(color: Colors.white)),
+              ),
+            ),
           Positioned(
             key: const ValueKey('find-next-label'),
             left: NgMovieLayout.hubLeft,

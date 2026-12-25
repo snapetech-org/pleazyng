@@ -86,6 +86,20 @@ class FlutterSdkCacheTest(unittest.TestCase):
         (workspace / "_temp").symlink_to(local_temp, target_is_directory=True)
         return home, runner / "_work/_temp", local_temp
 
+    def test_job_temp_cannot_authorize_an_external_volume_or_the_home_itself(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            home = root / "home"
+            home.mkdir()
+            temp = root / "external" / "runs" / ("a" * 32) / "runner/_work/_temp"
+            temp.mkdir(parents=True)
+            selected = require_per_job_cache_root(temp / "flutter-sdk", str(temp))
+            with patch("scripts.cache_macos_flutter_sdk.Path.home", return_value=home):
+                for path in (selected, home):
+                    with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, "home directory"):
+                        _ensure_private_directory(path)
+            self.assertFalse(selected.exists())
+
     def test_runner_work_and_temp_aliases_select_the_physical_job_cache(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home, runner_temp, local_temp = self.runner_temp_aliases(Path(directory).resolve())

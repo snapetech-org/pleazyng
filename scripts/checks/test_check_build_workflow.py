@@ -36,20 +36,131 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_apple_and_tv_builds_install_go_before_private_network_compilation(self):
+        jobs = yaml.safe_load(self._workflow())['jobs']
+        apple = '.github/actions/setup-flutter-apple'
+        for job in ('build-ios', 'build-tvos', 'build-macos'):
+            self.assertIn('./' + apple, [s.get('uses') for s in jobs[job]['steps']])
+        apple_steps = yaml.safe_load((ROOT / apple / 'action.yml').read_text())['runs']['steps']
+        tizen = yaml.safe_load((ROOT / '.github/workflows/tizen.yml').read_text())['jobs']['package']
+        for steps, consumer in (
+            (apple_steps, 'Add cached Flutter SDK to PATH'),
+            (jobs['build-webos']['steps'], 'Build and verify the WebOS ARM package'),
+            (tizen['steps'], 'Build and inspect signed TV package'),
+        ):
+            with self.subTest(consumer=consumer):
+                go = next(s for s in steps if s.get('uses', '').startswith('actions/setup-go@'))
+                self.assertRegex(go['uses'], r'^actions/setup-go@[a-f0-9]{40}$')
+                self.assertEqual(go['with']['go-version-file'], 'native/private_network/go.mod')
+                self.assertIs(go['with']['cache'], False)
+                self.assertLess(steps.index(go), [s.get('name') for s in steps].index(consumer))
+
+    def test_linux_flutter_jobs_install_go_before_native_hooks(self):
+        for workflow, consumers in {
+            'ci': ('analyze', 'test-shards', 'test-extras', 'linux-native-test', 'linux-packages'),
+            'build': ('linux-bundle', 'linux-bundle-arm64', 'android-variant'),
+            'tizen': ('validate',),
+        }.items():
+            jobs = yaml.safe_load((ROOT / '.github/workflows' / f'{workflow}.yml').read_text())['jobs']
+            for job in consumers:
+                with self.subTest(workflow=workflow, job=job):
+                    steps = jobs[job]['steps']
+                    go = next(s for s in steps if s.get('uses', '').startswith('actions/setup-go@'))
+                    self.assertRegex(go['uses'], r'^actions/setup-go@[a-f0-9]{40}$')
+                    self.assertEqual(go['with']['go-version-file'], 'native/private_network/go.mod')
+                    self.assertIs(go['with']['cache'], False)
+                    flutter = next(s for s in steps if s.get('uses', '').startswith('subosito/flutter-action@'))
+                    self.assertLess(steps.index(go), steps.index(flutter))
+
+    def test_windows_build_installs_private_network_go_before_flutter_assets(self):
+        workflow = yaml.safe_load(self._workflow())
+        steps = workflow['jobs']['build-windows']['steps']
+        go = next(step for step in steps if step.get('name') == 'Set up private-network Go toolchain')
+        self.assertEqual(go['with']['go-version-file'], 'native/private_network/go.mod')
+        self.assertFalse(go['with']['cache'])
+        compiler = next(step for step in steps if step.get('name') == 'Set up Windows ARM64 C compiler')
+        self.assertEqual(compiler['if'], "matrix.arch == 'arm64'")
+        self.assertEqual(compiler['with']['msystem'], 'CLANGARM64')
+        self.assertEqual(compiler['with']['install'], 'mingw-w64-clang-aarch64-clang')
+        self.assertIn('msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e', compiler['uses'])
+        self.assertLess(steps.index(go), steps.index(compiler))
+        expose = next(step for step in steps if step.get('name') == 'Expose ARM64 MinGW Clang to the Go asset hook')
+        self.assertEqual(expose['if'], "matrix.arch == 'arm64'")
+        self.assertEqual(expose['shell'], 'pwsh')
+        self.assertIn(f"steps.{compiler['id']}.outputs.msys2-location", expose['env']['MSYS_ROOT'])
+        self.assertIn(r"clangarm64\bin", expose['run'])
+        self.assertIn('$bin >> $env:GITHUB_PATH', expose['run'])
+        self.assertNotIn('GITHUB_ENV', expose['run'])
+        self.assertLess(steps.index(compiler), steps.index(expose))
+        self.assertLess(steps.index(expose), next(i for i, step in enumerate(steps) if step.get('name') == 'Install dependencies'))
+        self.assertFalse(any(step.get('name') == 'Use ARM64 Clang for private-network Go assets' for step in steps))
+
+    def test_windows_ci_installs_private_network_go_before_flutter_assets(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8'))
+        steps = workflow['jobs']['windows-native-test']['steps']
+        go = next(step for step in steps if step.get('name') == 'Set up private-network Go toolchain')
+        self.assertEqual(go['with']['go-version-file'], 'native/private_network/go.mod')
+        self.assertFalse(go['with']['cache'])
+        compiler = next(step for step in steps if step.get('name') == 'Set up Windows ARM64 C compiler')
+        self.assertEqual(compiler['if'], "matrix.arch == 'arm64'")
+        self.assertEqual(compiler['with']['msystem'], 'CLANGARM64')
+        self.assertEqual(compiler['with']['install'], 'mingw-w64-clang-aarch64-clang')
+        self.assertIn('msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e', compiler['uses'])
+        self.assertLess(steps.index(go), steps.index(compiler))
+        expose = next(step for step in steps if step.get('name') == 'Expose ARM64 MinGW Clang to the Go asset hook')
+        self.assertEqual(expose['if'], "matrix.arch == 'arm64'")
+        self.assertEqual(expose['shell'], 'pwsh')
+        self.assertIn(f"steps.{compiler['id']}.outputs.msys2-location", expose['env']['MSYS_ROOT'])
+        self.assertIn(r"clangarm64\bin", expose['run'])
+        self.assertIn('$bin >> $env:GITHUB_PATH', expose['run'])
+        self.assertNotIn('GITHUB_ENV', expose['run'])
+        self.assertLess(steps.index(compiler), steps.index(expose))
+        self.assertLess(steps.index(expose), next(i for i, step in enumerate(steps) if step.get('name') == 'Install locked Dart dependencies'))
+        self.assertLess(steps.index(go), next(i for i, step in enumerate(steps) if step.get('name') == 'Run the vendored Windows preference store tests'))
+
     def test_play_billing_sandbox_build_is_signed_scoped_and_not_submitted(self):
         workflow = yaml.safe_load(self._workflow())
         dispatch = workflow.get(True, workflow.get('on', {}))['workflow_dispatch']['inputs']
         self.assertIn('play-billing-sandbox', dispatch['mode']['options'])
 
         android = workflow['jobs']['android-variant']
+        self.assertIn('select-runners', android['needs'])
+        self.assertIn("needs.select-runners.outputs.linux_x64 == 'private'", android['runs-on'])
+        self.assertIn('gha-{0}-{1}-android-variant', android['runs-on'])
         self.assertIn("needs.validate-trusted-ref.outputs.mode == 'play-billing-sandbox' && '[\"play\"]'",
                       android['strategy']['matrix']['variant'])
         steps = {step.get('name'): step for step in android['steps']}
+        self.assertEqual(
+            steps['Configure Java and Gradle for the private runner proxy']['if'],
+            "${{ runner.environment == 'self-hosted' }}",
+        )
+        self.assertEqual(
+            steps['Configure Java and Gradle for the private runner proxy']['run'],
+            'python3 scripts/prepare_android_sdk.py proxy',
+        )
+        rust_launcher = steps['Install pinned Rust launcher for Android runtime staging']
+        self.assertIn('rustup_version=1.29.3', rust_launcher['run'])
+        self.assertIn('rustup_sha256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55',
+                      rust_launcher['run'])
+        self.assertIn("matrix.variant != 'automotive'", rust_launcher['if'])
+        self.assertLess(android['steps'].index(rust_launcher),
+                        android['steps'].index(steps['Build signed Android App Bundle']))
         self.assertIn("play_billing_sandbox == 'true'", steps['Build signed Android App Bundle']['if'])
         self.assertIn("steps.android-signing.outputs.configured == 'true'",
                       steps['Build signed Android App Bundle']['if'])
+        bundle_run = steps['Build signed Android App Bundle']['run']
+        self.assertIn('TARGET_PLATFORM_ARGS=()', bundle_run)
+        self.assertIn('play_billing_sandbox }}" == "true"', bundle_run)
+        self.assertIn('TARGET_PLATFORM_ARGS+=(--target-platform=android-arm64,android-x64)', bundle_run)
+        self.assertIn('export ORG_GRADLE_PROJECT_pleazyngMilkRustAbis="arm64-v8a,x86_64"', bundle_run)
+        gradle = (ROOT / 'android/app/build.gradle.kts').read_text()
+        self.assertIn('providers.gradleProperty("pleazyngMilkRustAbis")', gradle)
+        self.assertIn('"--architectures", milkRustAbis.joinToString(",")', gradle)
+        self.assertIn('"${TARGET_PLATFORM_ARGS[@]}"', bundle_run)
 
         package = workflow['jobs']['build-android']
+        self.assertIn('select-runners', package['needs'])
+        self.assertIn('gha-{0}-build-android', package['runs-on'])
         steps = {step.get('name'): step for step in package['steps']}
         self.assertEqual(steps['Verify Play billing sandbox output']['run'], 'test -s pleazyng-android-play.aab')
         self.assertEqual(steps['Attest Play billing sandbox bundle']['with']['subject-path'],
@@ -113,11 +224,20 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         run_name = next(line for line in workflow.splitlines() if line.startswith('run-name:'))
         self.assertIn("startsWith(inputs.macos_compilation_job_id, 'retry-after:')", run_name)
         self.assertIn("format(':{0}', inputs.macos_compilation_job_id)", run_name)
+        self.assertIn("inputs.action == 'release' && inputs.mode == 'release'", run_name)
+        self.assertIn("inputs.candidate_ref != '' && format('action:release:pool:{0}:tag:v{1}:runner-retry-of:{2}'", run_name)
         validate = yaml.safe_load(workflow)['jobs']['validate-trusted-ref']
+        self.assertEqual(validate['permissions'].get('checks'), 'read')
         request = next(step['run'] for step in validate['steps']
                        if step.get('name') == 'Resolve release request')
         self.assertIn('retry-after:[1-9][0-9]*', request)
         self.assertIn('Recovery retry identity requires a valid failed run', request)
+        self.assertIn('Hosted full-release retry requires the exact frozen candidate', request)
+        verify = next(step for step in validate['steps']
+                      if step.get('name') == 'Verify hosted Apple runner-acquisition retry source')
+        self.assertEqual(verify['env']['CANDIDATE_REF'], '${{ inputs.candidate_ref }}')
+        self.assertIn('--candidate-ref "$CANDIDATE_REF"', verify['run'])
+        self.assertIn('verify_tvos_runner_acquisition.py', verify['run'])
 
     def test_macos_signing_handles_empty_optional_flag_arrays_under_nounset(self):
         workflow = yaml.safe_load(self._workflow())
@@ -149,8 +269,8 @@ class BuildWorkflowGuardTest(unittest.TestCase):
         ios = jobs['build-ios']
         self.assertIn('preflight-ios-store-signing', ios['needs'])
         self.assertNotIn("needs.preflight-ios-store-signing.result == 'success'", ios['if'])
-        self.assertIn("needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private'", ios['runs-on'])
-        self.assertIn("needs.validate-trusted-ref.outputs.tvos_runner_pool != 'private'", next(
+        self.assertIn("needs.select-runners.outputs.macos_arm64 == 'private'", ios['runs-on'])
+        self.assertIn("needs.select-runners.outputs.macos_arm64 == 'unavailable'", next(
             step['if'] for step in ios['steps'] if step.get('name') == 'Require available runner capacity'))
         self.assertIn('select-runners', ios['needs'])
         steps = {step.get('name'): step for step in ios['steps']}
@@ -570,7 +690,7 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             ("|| 'xcode-27'", "|| 'macos-15'"),
             ("needs.select-runners.outputs.macos_arm64 == 'private' && ", ""),
             ('"ng-main-run-{0}",', ''),
-            ('"gha-{0}-apple-native-test-{1}"', '"gha-apple-native-test-{1}"'),
+            ('"gha-{0}-apple-native-test-macos"', '"gha-apple-native-test-macos"'),
             ("hosted-xcode-version: '27.x'", "hosted-xcode-version: '26.3'"),
             ('test "$(uname -m)" = arm64', 'true'),
         ]
@@ -595,8 +715,18 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         original = Path.read_text
         ci = original(ci_path, encoding='utf-8')
         changes = [
-            ('    needs: apple-native-ios-suite\n    runs-on: macos-26',
-             '    needs: apple-native-suite\n    runs-on: macos-26'),
+            ('group: xcode-hosted-${{ github.run_id }}-hosted',
+             'group: xcode-qualification-${{ github.run_id }}-hosted'),
+            ('    needs: apple-native-ios-suite\n'
+             '    concurrency:\n'
+             '      group: xcode-hosted-${{ github.run_id }}-hosted\n'
+             '      queue: max\n'
+             '    runs-on: macos-26',
+             '    needs: apple-native-suite\n'
+             '    concurrency:\n'
+             '      group: xcode-hosted-${{ github.run_id }}-hosted\n'
+             '      queue: max\n'
+             '    runs-on: macos-26'),
             ('--workflow-sha "$PRODUCT_SOURCE_SHA"', '--workflow-sha "$GITHUB_SHA"'),
             ('--require-installed-runtime', ''),
             ('test "$IOS_COMPATIBILITY_RESULT" = success', 'test "$IOS_COMPATIBILITY_RESULT" = skipped'),
@@ -910,8 +1040,10 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
             '      - name: Setup Java\n'
             '        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0\n'
             '        with:\n'
-            '          distribution: "temurin"\n'
+            '          distribution: microsoft\n'
             '          java-version: "21"\n'
+            '          verify-signature: true\n'
+            '          force-download: true\n'
             "          architecture: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}\n"
         )
         self.assertIn(java_step, windows)
@@ -921,9 +1053,36 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
-            "Windows release builds must provision pinned native JDK 21 for JNI",
+            "Windows release builds must provision signature-verified native JDK 21 for JNI",
             result.stderr,
         )
+
+    def test_java_workflows_require_verified_microsoft_jdk_downloads(self) -> None:
+        mutations = (
+            (
+                '          distribution: microsoft\n',
+                '          distribution: temurin\n',
+                "actions/setup-java must use Microsoft OpenJDK",
+            ),
+            (
+                '          verify-signature: true\n',
+                '          verify-signature: false\n',
+                "setup-java must download and enforce JDK package signatures",
+            ),
+            (
+                '          force-download: true\n',
+                '          force-download: false\n',
+                "setup-java must download and enforce JDK package signatures",
+            ),
+        )
+        for original, replacement, expected in mutations:
+            with self.subTest(expected=expected):
+                workflow = self._workflow()
+                self.assertIn(original, workflow, "JDK setup fixture changed")
+                result = self._run(workflow.replace(original, replacement, 1))
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
 
     def test_sdk_manifest_loader_cannot_be_removed(self) -> None:
         workflow = self._workflow().replace(
@@ -1328,25 +1487,6 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
                     runpy.run_path(str(CHECKER), run_name='__main__')
                 self.assertEqual(result.exception.code, 1)
                 self.assertIn('provision and verify rustup', errors.getvalue())
-
-    def test_tizen_qa_tester_package_stays_public_and_non_store(self):
-        path = ROOT / '.github/workflows/tizen.yml'
-        original = Path.read_text
-        workflow = original(path)
-        invalid = workflow.replace('!inputs.store_build', 'inputs.store_build', 1)
-        self.assertNotEqual(invalid, workflow, 'fixture mutation no longer matches Tizen tester guard')
-
-        def read(candidate, *args, **kwargs):
-            return invalid if candidate == path else original(candidate, *args, **kwargs)
-
-        errors = io.StringIO()
-        with patch.object(Path, 'read_text', read), patch.object(sys, 'argv', [str(CHECKER)]), \
-                patch.object(sys, 'path', [str(CHECKER.parent), *sys.path]), \
-                redirect_stderr(errors), self.assertRaises(SystemExit) as result:
-            runpy.run_path(str(CHECKER), run_name='__main__')
-
-        self.assertEqual(result.exception.code, 1)
-        self.assertIn('branch Tizen tester packages must use public runners', errors.getvalue())
 
     def test_versioned_tizen_build_stays_arm_and_store_gated(self) -> None:
         workflow = self._workflow().replace(

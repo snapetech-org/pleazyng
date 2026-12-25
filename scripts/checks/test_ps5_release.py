@@ -1,0 +1,72 @@
+from pathlib import Path
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "ps5"))
+import create_release_checksums as checksums
+import release_coverage
+import release as native
+from release_sizes import policy_for, POLICY_PATH
+
+
+class PS5Release(unittest.TestCase):
+    def test_required_ps5_assets_match_checksum_and_size_rules(self):
+        files = {native.IMAGE, native.FOLDER, native.SOURCE, native.PROVENANCE, "pleazyng-ps5-linux-x64.tar.xz"}
+        self.assertEqual(set(release_coverage.REQUIRED["PS5"]), files)
+        policy = json.loads(POLICY_PATH.read_text())
+        for file in files:
+            self.assertTrue(checksums.is_release_asset(Path(file)), file)
+            rule = policy_for(file, policy)
+            if file == native.SOURCE:
+                self.assertEqual(rule["kind"], "source")
+            if file in (native.IMAGE, native.FOLDER):
+                self.assertEqual(rule["kind"], "runtime")
+                self.assertEqual(rule["maximum_archive_bytes"], 512 * 1024**2)
+
+    def test_release_waits_for_native_build_and_validates_matching_revision(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())["jobs"]
+        job = jobs["build-ps5"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        self.assertEqual(job["uses"], "./.github/workflows/build-ps5.yml")
+        self.assertIn("build-ps5", jobs["create-release"]["needs"])
+        self.assertIn("needs.build-ps5.result == 'success'", jobs["create-release"]["if"])
+        steps = {s.get("name"): s for s in jobs["create-release"]["steps"]}
+        verify = steps["Verify native PS5 packages"]
+        self.assertEqual(verify["env"]["PRODUCT_SHA"], job["with"]["source"])
+        self.assertEqual(verify["env"]["PS5_VERSION"], job["with"]["version"])
+        self.assertIn("append_only != 'true'", verify["if"])
+        self.assertIn("artifacts/ps5/*", steps["Collect release files"]["run"])
+
+    def test_linux_variant_retained_in_portable_job_and_release(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())["jobs"]
+        run = "\n".join(s.get("run", "") for s in jobs["linux-format"]["steps"])
+        self.assertIn('package-ps5-linux.py "$BUNDLE_DIR"', run)
+        name = "pleazyng-ps5-linux-x64.tar.xz"
+        for job in ("linux-format", "build-linux"):
+            paths = [s.get("with", {}).get("path", "") for s in jobs[job]["steps"]]
+            self.assertTrue(any(name in value for value in paths))
+        self.assertIn(name, next(s["with"]["subject-path"] for s in jobs["build-linux"]["steps"]
+                                 if "subject-path" in s.get("with", {})))
+
+    def test_linux_launch_is_session_only_and_preserves_arguments(self):
+        with tempfile.TemporaryDirectory(prefix="ps5 tv ") as tmp:
+            folder = Path(tmp)
+            run = folder / "pleazyng-ps5.sh"
+            run.write_bytes((ROOT / "linux/packaging/pleazyng-ps5.sh").read_bytes())
+            command = ["bash", str(run), "my film.mkv", "--extra=two words"]
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            for name in ("pleazyng", "pleazyng.sh"):
+                app = folder / name
+                app.write_text('#!/bin/sh\nprintf "%s\\n" "$PLEAZYNG_PS5_LINUX" "$@"\n')
+                app.chmod(0o755)
+            old = os.environ.get("PLEAZYNG_PS5_LINUX")
+            result = subprocess.run(command, text=True, check=True, capture_output=True)
+            self.assertEqual(result.stdout.splitlines(), ["1", *command[2:]])
+            self.assertEqual(os.environ.get("PLEAZYNG_PS5_LINUX"), old)

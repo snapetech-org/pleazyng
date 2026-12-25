@@ -40,59 +40,62 @@ String _glyph(TvSourcesGlyph g) => switch (g) {
   TvSourcesGlyph.comic => 'cards',
 };
 
+/// Asks for a search text and hands it to [onSearch]; saving it empty clears the search.
+Future<void> ngSourcesSearch(BuildContext context, String label, String query, void Function(String) onSearch) async {
+  final text = await showNgInputDialog(context, title: label, initial: query, placeholder: label, required: false);
+  if (text != null) onSearch(text.trim());
+}
+
+/// The large page title of the Sources pages.
+TextStyle ngSourcesTitle(NgTokens tokens) =>
+    NgKit.text(34, 38, tokens.textPrimary, weight: FontWeight.w700).copyWith(letterSpacing: -0.34);
+
+/// The title over a shelf or a group of tiles.
+TextStyle ngShelfTitle(NgTokens tokens) => NgKit.text(17, 22, tokens.textPrimary, weight: FontWeight.w700);
+
+/// The side panel of a page's Options or of one row: the groups of [groups] under each other.
+Future<void> ngSourcesMenu(BuildContext context, String title, List<TvSourcesMenuGroup> groups) async {
+  final tokens = NgTokens.of(context);
+  final pick = await showNgOverlay<TvSourcesMenuItem>(
+    context,
+    name: 'ng-sources-menu',
+    dim: NgKit.sheetDim,
+    motion: NgOverlayMotion.fromRight,
+    builder: (sheet) {
+      var first = true;
+      return NgSheetFrame(
+        title: title,
+        width: 380,
+        child: NgSheetList(
+          children: [
+            for (final g in groups) ...[
+              if (g.header != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  child: Text(g.header!, style: NgKit.text(12, 16, tokens.textSecondary, weight: FontWeight.w700)),
+                ),
+              for (final item in g.items)
+                NgRow(
+                  label: item.label,
+                  enabled: item.enabled,
+                  destructive: item.destructive,
+                  autofocus: first && item.enabled ? (first = false) == false : false,
+                  end: item.selected ? NgRowEnd.check() : null,
+                  onPressed: () => Navigator.of(sheet).pop(item),
+                ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+  pick?.onTap();
+}
+
 class _NgSources extends StatelessWidget {
   const _NgSources({required this.page});
 
   final TvSources page;
-
-  Future<void> _search(BuildContext context) async {
-    final text = await showNgInputDialog(
-      context,
-      title: page.searchLabel,
-      initial: page.query,
-      placeholder: page.searchLabel,
-      required: false,
-    );
-    if (text != null) page.onSearch(text.trim());
-  }
-
-  Future<void> _pick(BuildContext context, String title, List<TvSourcesMenuGroup> groups) async {
-    final tokens = NgTokens.of(context);
-    final pick = await showNgOverlay<TvSourcesMenuItem>(
-      context,
-      name: 'ng-sources-menu',
-      dim: NgKit.sheetDim,
-      motion: NgOverlayMotion.fromRight,
-      builder: (sheet) {
-        var first = true;
-        return NgSheetFrame(
-          title: title,
-          width: 380,
-          child: NgSheetList(
-            children: [
-              for (final g in groups) ...[
-                if (g.header != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                    child: Text(g.header!, style: NgKit.text(12, 16, tokens.textSecondary, weight: FontWeight.w700)),
-                  ),
-                for (final item in g.items)
-                  NgRow(
-                    label: item.label,
-                    enabled: item.enabled,
-                    destructive: item.destructive,
-                    autofocus: first && item.enabled ? (first = false) == false : false,
-                    end: item.selected ? NgRowEnd.check() : null,
-                    onPressed: () => Navigator.of(sheet).pop(item),
-                  ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-    pick?.onTap();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,17 +111,7 @@ class _NgSources extends StatelessWidget {
             Row(
               children: [
                 Flexible(
-                  child: Text(
-                    p.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: NgKit.text(
-                      34,
-                      38,
-                      tokens.textPrimary,
-                      weight: FontWeight.w700,
-                    ).copyWith(letterSpacing: -0.34),
-                  ),
+                  child: Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ngSourcesTitle(tokens)),
                 ),
                 if (p.loading || p.indexing) ...[const SizedBox(width: 14), const NgSpinnerMark(size: 18)],
               ],
@@ -138,7 +131,7 @@ class _NgSources extends StatelessWidget {
                   icon: 'search',
                   small: true,
                   autofocus: true,
-                  onPressed: () => unawaited(_search(context)),
+                  onPressed: () => unawaited(ngSourcesSearch(context, p.searchLabel, p.query, p.onSearch)),
                 ),
                 for (final a in p.actions)
                   NgPill(label: a.label, icon: a.glyph, small: true, enabled: a.enabled, onPressed: a.onTap),
@@ -146,7 +139,7 @@ class _NgSources extends StatelessWidget {
                   label: p.optionsLabel,
                   icon: 'more',
                   small: true,
-                  onPressed: () => unawaited(_pick(context, p.optionsLabel, p.menu)),
+                  onPressed: () => unawaited(ngSourcesMenu(context, p.optionsLabel, p.menu)),
                 ),
               ],
             ),
@@ -170,10 +163,10 @@ class _NgSources extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
                   child: Text(s.title!, style: NgKit.text(14, 18, tokens.textSecondary, weight: FontWeight.w700)),
                 ),
-              for (final r in s.rows) _SourceRow(row: r, title: r.title, pick: _pick),
+              for (final r in s.rows) NgSourceRow(row: r),
               const SizedBox(height: 8),
             ],
-            for (final r in p.rows) _SourceRow(row: r, title: r.title, pick: _pick),
+            for (final r in p.rows) NgSourceRow(row: r),
             if (p.posters.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -199,12 +192,11 @@ class _NgSources extends StatelessWidget {
   }
 }
 
-class _SourceRow extends StatelessWidget {
-  const _SourceRow({required this.row, required this.title, required this.pick});
+/// A source, a file, a download or a link.
+class NgSourceRow extends StatelessWidget {
+  const NgSourceRow({super.key, required this.row});
 
   final TvSourcesRow row;
-  final String title;
-  final Future<void> Function(BuildContext, String, List<TvSourcesMenuGroup>) pick;
 
   @override
   Widget build(BuildContext context) {
@@ -216,33 +208,73 @@ class _SourceRow extends StatelessWidget {
         label: r.title,
         caption: r.subtitle == null || r.subtitle!.isEmpty ? null : r.subtitle,
         icon: _glyph(r.glyph),
-        leading: r.marker == null ? null : SizedBox(width: 22, height: 22, child: r.marker),
+        leading: r.marker == null ? null : SizedBox(width: 22, height: 22, child: FittedBox(child: r.marker)),
         enabled: r.onTap != null,
         end: percent != null ? NgRowEnd.value(percent, chevron: false) : (r.chevron ? NgRowEnd.chevron() : null),
         onPressed: r.onTap,
-        onMenu: r.menu.isEmpty ? null : () => unawaited(pick(context, r.title, [TvSourcesMenuGroup(items: r.menu)])),
+        onMenu: r.menu.isEmpty
+            ? null
+            : () => unawaited(ngSourcesMenu(context, r.title, [TvSourcesMenuGroup(items: r.menu)])),
       ),
     );
   }
 }
 
-/// A poster of a shelf: the cover with the kit's card frame, the title and the author under it.
+/// A poster of a shelf.
 class _Poster extends StatelessWidget {
   const _Poster({required this.poster});
 
   final TvSourcePoster poster;
 
-  static const Size size = Size(150, 225);
+  @override
+  Widget build(BuildContext context) => NgSourceCard(
+    title: poster.title,
+    subtitle: poster.subtitle,
+    cover: poster.cover,
+    progress: poster.progress,
+    size: const Size(150, 225),
+    onTap: poster.onTap,
+    semanticLabel: poster.semanticLabel,
+  );
+}
+
+/// A cover with the kit's card frame, the title and a second line under it.
+class NgSourceCard extends StatelessWidget {
+  const NgSourceCard({
+    super.key,
+    required this.title,
+    required this.cover,
+    required this.size,
+    required this.onTap,
+    this.subtitle,
+    this.progress,
+    this.semanticLabel,
+    this.onMenu,
+    this.focusNode,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget cover;
+  final double? progress;
+  final Size size;
+  final VoidCallback? onTap;
+
+  /// Hold OK or the Menu key.
+  final VoidCallback? onMenu;
+  final String? semanticLabel;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
     final tokens = NgTokens.of(context);
-    final p = poster;
     return SizedBox(
       width: size.width,
       child: NgPressable(
-        onPressed: p.onTap,
-        semanticLabel: p.semanticLabel ?? p.title,
+        onPressed: onTap,
+        onLongPress: onMenu,
+        focusNode: focusNode,
+        semanticLabel: semanticLabel ?? (subtitle == null ? title : '$title, $subtitle'),
         builder: (context, state) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -256,12 +288,12 @@ class _Poster extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    p.cover,
-                    if (p.progress != null)
+                    cover,
+                    if (progress != null)
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: LinearProgressIndicator(
-                          value: p.progress!.clamp(0, 1),
+                          value: progress!.clamp(0, 1),
                           minHeight: 3,
                           backgroundColor: const Color(0x66000000),
                           color: tokens.accent,
@@ -273,14 +305,14 @@ class _Poster extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              p.title,
+              title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: NgKit.text(13, 17, state.focused ? tokens.textPrimary : tokens.textBody, weight: FontWeight.w600),
             ),
-            if (p.subtitle != null)
+            if (subtitle != null)
               Text(
-                p.subtitle!,
+                subtitle!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: NgKit.text(12, 16, tokens.textSecondary, weight: FontWeight.w500),

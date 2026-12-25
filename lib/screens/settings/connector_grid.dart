@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
+import '../../navigation/ui_hooks.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
 import '../../utils/platform_detector.dart';
@@ -105,6 +106,55 @@ class _ConnectorGridState extends State<ConnectorGrid> {
           ),
     ].where((group) => group.entries.isNotEmpty).toList(growable: false);
     final onSettings = widget.onSettings;
+    // Opened on its own (no settings button to keep), the TV design draws the same groups as tiles.
+    final tvPage = onSettings == null ? UiHooks.tvScreens?.connectors : null;
+    if (tvPage != null) {
+      final built = tvPage(
+        context,
+        TvConnectors(
+          title: t.connectorBrowser.title,
+          query: _search.text,
+          onSearch: (query) {
+            if (!mounted) return;
+            _search.text = query;
+            _setFilter(query);
+          },
+          categories: [
+            TvSourcesKind(
+              label: t.fileSources.all,
+              selected: _groupId == null,
+              onTap: () => setState(() => _groupId = null),
+            ),
+            for (final group in widget.groups)
+              if (group.entries.isNotEmpty)
+                TvSourcesKind(
+                  label: group.title,
+                  selected: _groupId == group.id,
+                  onTap: () => setState(() => _groupId = group.id),
+                ),
+          ],
+          groups: [
+            for (final group in groups)
+              TvConnectorGroup(
+                title: group.title,
+                tiles: [
+                  for (final entry in group.entries)
+                    TvConnectorTile(
+                      id: entry.id,
+                      title: entry.title,
+                      caption: entry.description,
+                      mark: ConnectorEmblem(entry.artwork, size: 34),
+                      onOpen: entry.onOpen,
+                      status: _statusLabel(entry.status),
+                      connected: entry.status == ConnectorStatus.connected,
+                    ),
+                ],
+              ),
+          ],
+        ),
+      );
+      if (built != null) return built;
+    }
     final isTV = PlatformDetector.usesTvHomeLayout();
     final layoutScale = isTV ? 1.3 * TvLayoutConstants.scaleOf(context) : 1.0;
     final typography = Theme.of(context).textTheme;

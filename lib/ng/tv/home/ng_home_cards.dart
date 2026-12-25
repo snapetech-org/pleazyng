@@ -396,10 +396,9 @@ class _NgHomeCardState extends State<NgHomeCard> {
                   NgDetailLink(
                     item: widget.item,
                     target: MediaDetailLinkTarget.title,
-                    child: Text(
+                    child: NgSlideText(
                       widget.item.displayTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      active: _focused,
                       style: tokens
                           .captionTitle(_focused ? tokens.textPrimary : tokens.textBody)
                           .copyWith(

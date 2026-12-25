@@ -35,7 +35,7 @@ void main() {
 
   Future<({AppDatabase database, PlexHomeService plexHome, ActiveProfileProvider activeProfile})> pumpGeneralScreen(
     WidgetTester tester, {
-    Widget home = const GeneralSettingsScreen(),
+    Widget? home,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 1400);
@@ -71,7 +71,7 @@ void main() {
           ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
         ],
-        child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: home),
+        child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: home ?? const GeneralSettingsScreen()),
       ),
     );
     await tester.pumpAndSettle();

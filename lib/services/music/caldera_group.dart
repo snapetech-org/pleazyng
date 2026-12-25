@@ -5,6 +5,15 @@ import 'dart:io';
 import 'package:uuid/uuid.dart';
 import 'package:xml/xml.dart';
 
+/// Caldera peers are validated private-LAN endpoints. Their HTTP and WebSocket
+/// traffic must reach the selected peer directly instead of going through a
+/// process-wide HTTP proxy, which cannot route to that private address.
+HttpClient createCalderaLanHttpClient({Duration connectionTimeout = const Duration(seconds: 5)}) {
+  final client = HttpClient()..connectionTimeout = connectionTimeout;
+  client.findProxy = (_) => 'DIRECT';
+  return client;
+}
+
 /// The native Snapjack controller contract observed with Caldera 1.0.44.
 /// This controls native players; it does not advertise a Pleazyng audio sink.
 class CalderaNode {
@@ -255,7 +264,7 @@ class CalderaGroupClient {
         !current()) {
       throw ArgumentError('Invalid native endpoint');
     }
-    final http = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    final http = createCalderaLanHttpClient();
     WebSocket? socket;
     try {
       socket = await WebSocket.connect(
@@ -314,7 +323,7 @@ class CalderaGroupClient {
     required bool Function() current,
   }) async {
     if (!current() || !CalderaNode.privateAddress(node.address)) throw StateError('Native group source changed');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    final client = createCalderaLanHttpClient();
     HttpClientRequest? request;
     final deadline = Timer(const Duration(seconds: 5), () => client.close(force: true));
     try {

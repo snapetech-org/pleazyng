@@ -14,6 +14,7 @@ import 'package:plezy/ng/tv/focus/ng_back_ladder.dart';
 import 'package:plezy/ng/tv/library/ng_library_actions.dart';
 import 'package:plezy/ng/tv/search/ng_global_search.dart';
 import 'package:plezy/ng/tv/theme/ng_tokens.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 import '../../../test_helpers/media_items.dart';
 import '../../../test_helpers/prefs.dart';
@@ -151,6 +152,7 @@ Future<_Rig> _pump(
   _FakeSearchSource source, {
   bool canRequest = false,
   List<String>? requests,
+  Future<List<MediaItem>> Function()? newestMovies,
   Duration debounce = const Duration(milliseconds: 500),
 }) async {
   final screen = GlobalKey<NgGlobalSearchScreenState>();
@@ -167,6 +169,7 @@ Future<_Rig> _pump(
         actions: actions,
         canRequest: canRequest,
         onRequest: requests == null && !canRequest ? null : capturedRequests.add,
+        newestMovies: newestMovies,
         debounce: debounce,
       ),
     ),
@@ -190,6 +193,90 @@ void main() {
     resetSharedPreferencesForTest();
   });
 
+  group('before anything is typed', () {
+    final newest = [for (var i = 0; i < 15; i++) _movie('n$i', 'Newest $i', year: 2026)];
+
+    testWidgets('the newest movies fill the page: asked once, at most twelve, Left returns to the keys, OK opens', (
+      tester,
+    ) async {
+      var asked = 0;
+      final rig = await _pump(
+        tester,
+        _FakeSearchSource((_) async => const []),
+        newestMovies: () async {
+          asked++;
+          return newest;
+        },
+      );
+      expect(asked, 1);
+      expect(find.text(t.ng.justAddedMovies), findsOneWidget);
+      expect(find.text(t.ng.typeToSearch), findsOneWidget);
+      expect(find.text('Newest 0'), findsOneWidget);
+      expect(ngTvController.nodeFor(NgGlobalSearchKeys.start(11)), isNotNull);
+      expect(ngTvController.nodeFor(NgGlobalSearchKeys.start(12)), isNull);
+
+      // The keys keep focus; Right from the last key of a row reaches the first card.
+      expect(ngTvController.focusedKey, NgGlobalSearchKeys.keyboard.key(0));
+      ngTvController.focus(NgGlobalSearchKeys.start(0));
+      await tester.pump();
+      await pressKey(tester, LogicalKeyboardKey.arrowRight);
+      expect(ngTvController.focusedKey, NgGlobalSearchKeys.start(1));
+      await pressKey(tester, LogicalKeyboardKey.select);
+      expect(rig.actions.opened, [newest[1]]);
+      await pressKey(tester, LogicalKeyboardKey.arrowLeft);
+      await pressKey(tester, LogicalKeyboardKey.arrowLeft);
+      expect(ngTvController.focusedKey?.isWithin(NgGlobalSearchKeys.keyboard.keyboard), isTrue);
+
+      // Coming back to the page does not ask again.
+      rig.state.focusFirst();
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+    });
+
+    testWidgets('typing replaces the row with results; clearing brings it back', (tester) async {
+      await _pump(
+        tester,
+        _FakeSearchSource((_) async => [_movie('a1', 'Avatar')]),
+        newestMovies: () async => newest,
+        debounce: Duration.zero,
+      );
+      expect(find.text(t.ng.justAddedMovies), findsOneWidget);
+      await _typeAv(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+      expect(find.text('Avatar'), findsWidgets);
+    });
+
+    testWidgets('no newest movies anywhere: the hint alone, as before', (tester) async {
+      await _pump(tester, _FakeSearchSource((_) async => const []), newestMovies: () async => const []);
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+      expect(find.text(t.ng.typeToSearch), findsOneWidget);
+    });
+
+    testWidgets('reopening Search retries a cold library', (tester) async {
+      var attempts = 0;
+      final rig = await _pump(
+        tester,
+        _FakeSearchSource((_) async => const []),
+        newestMovies: () async => ++attempts == 1 ? [] : newest,
+      );
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+      rig.state.focusFirst();
+      await tester.pumpAndSettle();
+      expect(find.text('Newest 0'), findsOneWidget);
+    });
+
+    testWidgets('a failing library leaves the page as it was', (tester) async {
+      await _pump(
+        tester,
+        _FakeSearchSource((_) async => const []),
+        newestMovies: () async => throw StateError('offline'),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text(t.ng.justAddedMovies), findsNothing);
+    });
+  });
+
   const kinds = [
     MediaKind.movie,
     MediaKind.show,
@@ -207,6 +294,18 @@ void main() {
     for (final k in kk)
       testMediaItem(id: k.name, kind: k, title: 'Signal ${k.name}', serverId: 'one', libraryId: 'abc'),
   ];
+  testWidgets('desktop search edits directly in its native text field', (tester) async {
+    final rig = await _pump(tester, _FakeSearchSource((_) async => const []));
+    PlatformDetector.debugSetIsDesktopOSOverride(true);
+    rig.state.searchFor('');
+    await tester.pump();
+    final field = find.byKey(const ValueKey('ng-search-field'));
+    expect(field, findsOneWidget);
+    await tester.enterText(field, 'signal');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(rig.source.queries, ['signal']);
+  });
+
   testWidgets('new query immediately invalidates an old result', (tester) async {
     final later = Completer<List<MediaItem>>();
     final rig = await _pump(
@@ -296,6 +395,18 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await _pump(tester, _FakeSearchSource((_) async => []));
     expect(find.text('first profile query'), findsNothing);
+  });
+  testWidgets('half-typed searches are not kept as recent, the one used is', (tester) async {
+    final rig = await _pump(tester, _FakeSearchSource((_) async => [_movie('m', 'The Simpsons Movie')]));
+    rig.state.searchFor('s');
+    await tester.pumpAndSettle();
+    rig.state.searchFor('simps');
+    await tester.pumpAndSettle();
+    expect(rig.state.recentQueries, isEmpty);
+    ngTvController.focus(NgGlobalSearchKeys.result(NgSearchKind.movies, 0));
+    await tester.pumpAndSettle();
+    await pressKey(tester, LogicalKeyboardKey.select);
+    expect(rig.state.recentQueries, ['simps']);
   });
   test('Seerr survives a server failure', () async {
     final fake = _FailingMedia();
@@ -504,6 +615,25 @@ void main() {
     await pressKey(tester, LogicalKeyboardKey.select);
     expect(requests, ['av', 'empty']);
   });
+
+  for (final cancel in [false, true]) {
+    testWidgets('Right during search waits for hits, cancelled by Left: $cancel', (tester) async {
+      final gate = Completer<List<MediaItem>>();
+      await _pump(tester, _FakeSearchSource((_) => gate.future));
+      await _typeAv(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      for (var i = 0; i < 3; i++) {
+        await pressKey(tester, LogicalKeyboardKey.arrowRight);
+      }
+      if (cancel) await pressKey(tester, LogicalKeyboardKey.arrowLeft);
+      gate.complete([_movie('av', 'Avatar')]);
+      await tester.pumpAndSettle();
+      expect(
+        focusedNgKey(tester),
+        cancel ? NgGlobalSearchKeys.keyboard.key(22) : NgGlobalSearchKeys.result(NgSearchKind.movies, 0),
+      );
+    });
+  }
 
   testWidgets('searchFor fills query and searches immediately, dropping stale answers', (tester) async {
     final slow = Completer<List<MediaItem>>();

@@ -95,6 +95,46 @@ void main() {
     await expectCanvas('s3c-discovery-saved-1200');
   });
 
+  testWidgets('Back pops the list on release, and the release never reaches the page below (12-17)', (tester) async {
+    final below = <String>[];
+    late BuildContext root;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            root = context;
+            return Focus(
+              autofocus: true,
+              onKeyEvent: (node, event) {
+                below.add(event.runtimeType.toString());
+                return KeyEventResult.handled;
+              },
+              child: const SizedBox.expand(),
+            );
+          },
+        ),
+      ),
+    );
+    final log = <String>[];
+    Navigator.of(root).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NgDiscoveryList(
+          request: _list(log, rows: const [], emptyText: 'Nothing saved yet.'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(NgDiscoveryList), findsOneWidget);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(NgDiscoveryList), findsOneWidget, reason: 'nothing pops on the press');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(NgDiscoveryList), findsNothing);
+    expect(below, isEmpty, reason: 'the release was spent on the list, not passed to the page under it');
+  });
+
   testWidgets('chips run his actions (a disabled one does nothing); OK opens; Right opens the row actions', (
     tester,
   ) async {

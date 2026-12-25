@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/library_query.dart';
 import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/media/media_item.dart';
+import 'package:plezy/media/media_library.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_playlist.dart';
 import 'package:plezy/providers/playback_state_provider.dart';
@@ -178,6 +179,44 @@ void main() {
   }
 
   group('JellyfinSequentialLauncher', () {
+    test('shuffle capability matches supported single-kind libraries', () {
+      const mixed = MediaLibrary(
+        id: 'mixed',
+        backend: MediaBackend.jellyfin,
+        title: 'Mixed',
+        kind: MediaKind.folder,
+        defaultBrowseKinds: [MediaKind.movie, MediaKind.show],
+        serverId: 'server',
+      );
+      const unknown = MediaLibrary(
+        id: 'unknown',
+        backend: MediaBackend.emby,
+        title: 'Unknown',
+        kind: MediaKind.unknown,
+        defaultBrowseKinds: [MediaKind.movie, MediaKind.show],
+        serverId: 'server',
+      );
+      const movies = MediaLibrary(
+        id: 'movies',
+        backend: MediaBackend.jellyfin,
+        title: 'Movies',
+        kind: MediaKind.movie,
+        serverId: 'server',
+      );
+      const shows = MediaLibrary(
+        id: 'shows',
+        backend: MediaBackend.emby,
+        title: 'Shows',
+        kind: MediaKind.show,
+        serverId: 'server',
+      );
+
+      expect(MediaListPlaybackLauncher.canShuffleLibrary(mixed), isFalse);
+      expect(MediaListPlaybackLauncher.canShuffleLibrary(unknown), isFalse);
+      expect(MediaListPlaybackLauncher.canShuffleLibrary(movies), isTrue);
+      expect(MediaListPlaybackLauncher.canShuffleLibrary(shows), isTrue);
+    });
+
     testWidgets('input guard rejects strings (neither MediaItem nor MediaPlaylist)', (tester) async {
       final ctx = await pumpContext(tester);
       final launcher = JellyfinSequentialLauncher(context: ctx);

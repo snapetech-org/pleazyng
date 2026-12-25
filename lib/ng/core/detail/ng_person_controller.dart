@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../../media/media_item.dart';
 import '../../../media/media_kind.dart';
 import '../../../utils/app_logger.dart';
+import '../library/ng_copy_watch_sync.dart';
+import '../titles/title_grouper.dart';
 
 /// One title a person worked on: the [item], the character they play in it (when the title's cast says), and
 /// whether it is on one of the viewer's servers.
@@ -46,6 +48,8 @@ class NgPersonController extends ChangeNotifier {
     this.role,
     this.thumbServerId,
     this.serverName,
+    this.mergeCopies = true,
+    this.excludedLibraries = const {},
     required this.source,
   });
 
@@ -61,6 +65,8 @@ class NgPersonController extends ChangeNotifier {
   /// The server the page was opened on: the row says "On (server name)" when the titles carry no server name.
   final String? serverName;
   final NgPersonSource source;
+  final bool mergeCopies;
+  final Set<String> excludedLibraries;
 
   String? _bio;
   String? _facts;
@@ -163,6 +169,37 @@ class NgPersonController extends ChangeNotifier {
     _notify();
   }
 
+  final _registryGeneration = NgCopyRegistry.instance.generation;
+
+  // Group only after paging is complete. Keep outside results, shows and
+  // libraries explicitly excluded from merging in their original positions.
+  List<NgPersonTitle> _groupMovies(List<NgPersonTitle> titles) {
+    bool eligible(NgPersonTitle t) =>
+        t.onServer && t.item.kind == MediaKind.movie && !excludedLibraries.contains(t.item.libraryGlobalKey);
+    final groups = groupTitles([
+      for (final t in titles)
+        if (eligible(t)) t.item,
+    ]);
+    final registry = NgCopyRegistry.instance;
+    // Do not replace a broader library group with a partial filmography.
+    if (registry.generation == _registryGeneration) registry.addAll(groups);
+    final byCopy = {
+      for (final g in groups)
+        for (final item in g.items) item.globalKey: g,
+    };
+    final seen = <String>{};
+    final result = <NgPersonTitle>[];
+    for (final title in titles) {
+      final group = eligible(title) ? byCopy[title.item.globalKey] : null;
+      if (group == null) {
+        result.add(title);
+      } else if (seen.add(group.key)) {
+        result.add((item: group.display, role: title.role, onServer: true));
+      }
+    }
+    return result;
+  }
+
   Future<void> _loadTitles() async {
     final found = await _guard('titles', source.titles);
     if (_disposed) return;
@@ -188,7 +225,7 @@ class NgPersonController extends ChangeNotifier {
         }
         out.add((item: item, role: played, onServer: (item.serverId ?? '').isNotEmpty));
       }
-      _titles = List.unmodifiable(out);
+      _titles = List.unmodifiable(mergeCopies ? _groupMovies(out) : out);
       _acts = acts;
       _directs = directs;
       // Nothing on a server: open on the outside titles rather than on an empty row.

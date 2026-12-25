@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:uuid/uuid.dart';
+
 import '../../mpv/player/music_pcm_capture_source.dart';
 import 'caldera_group.dart';
 import 'caldera_audio_output.dart';
@@ -276,7 +278,7 @@ class CalderaAudioSource {
   Future<_SourcePeer> _connect(CalderaNode node, {bool Function()? selecting}) async {
     bool valid() => _valid && selecting?.call() != false;
     if (!valid()) throw StateError('Native music selection changed');
-    final http = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    final http = createCalderaLanHttpClient();
     // Ownership transfers to _peers after the asynchronous connection is checked.
     // ignore: close_sinks
     late final WebSocket socket;

@@ -3959,7 +3959,7 @@
     "localNetworkPermission": "Pleazyng 会连接到您本地网络中的媒体服务器和播放设备。",
     "locationPermission": "当 iOS 要求提供位置权限才能检测本地网络并连接媒体服务器时，Pleazyng 会使用此权限。",
     "photoLibraryPermission": "从照片图库中选择图片，用作媒体封面等图像。",
-    "cameraPermission": "扫描二维码以配对 Companion Remote。"
+    "cameraPermission": "扫描二维码以设置专用连接或配对 Companion Remote。"
   },
   "universalMedia": {
     "title": "开放媒体",
@@ -6485,6 +6485,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

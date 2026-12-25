@@ -15,6 +15,11 @@ class MediaLibrary {
   /// (poster shape, sort options). For mixed libraries this is [MediaKind.unknown].
   final MediaKind kind;
 
+  /// Original collection type reported by the server (for example Jellyfin
+  /// `books` or `music`). Kept separately because both can map to
+  /// [MediaKind.unknown] while still carrying useful publication semantics.
+  final String? collectionType;
+
   /// Explicit item kinds for this library's flat root browse. Mixed libraries
   /// use this when no single [kind] can describe the server's root view.
   final List<MediaKind> defaultBrowseKinds;
@@ -45,6 +50,7 @@ class MediaLibrary {
     required this.backend,
     required this.title,
     this.kind = MediaKind.unknown,
+    this.collectionType,
     this.defaultBrowseKinds = const [],
     this.language,
     this.updatedAt,

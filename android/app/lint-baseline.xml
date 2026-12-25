@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<issues format="6" by="lint 9.3.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.3.1)" variant="all" version="9.3.1">
+<issues format="6" by="lint 9.3.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.3.3)" variant="all" version="9.3.3">
 
     <issue
         id="GestureBackNavigation"
@@ -8,7 +8,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/PlezyActivity.kt"
-            line="196"
+            line="211"
             column="5"/>
     </issue>
 
@@ -151,7 +151,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/DoviBridge.kt"
-            line="123"
+            line="126"
             column="31"/>
     </issue>
 
@@ -327,7 +327,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="44"
+            line="48"
             column="9"/>
     </issue>
 
@@ -338,7 +338,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="46"
+            line="50"
             column="9"/>
     </issue>
 
@@ -349,7 +349,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="105"
+            line="109"
             column="13"/>
     </issue>
 
@@ -360,10 +360,9 @@
         errorLine2="     ~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="39"
+            line="43"
             column="6"/>
     </issue>
-
 
     <issue
         id="GradleDependency"
@@ -372,7 +371,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="1364"
+            line="1695"
             column="18"/>
     </issue>
 
@@ -383,106 +382,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="1380"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-decoder than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-decoder:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1383"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-exoplayer:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1384"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer-hls than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-exoplayer-hls:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1385"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer-dash than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-exoplayer-dash:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1386"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer-smoothstreaming than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-exoplayer-smoothstreaming:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1387"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer-rtsp than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-exoplayer-rtsp:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1388"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-effect than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-effect:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1390"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-ui than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-ui:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1391"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-common than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-common:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1392"
+            line="1715"
             column="18"/>
     </issue>
 
@@ -493,18 +393,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="1393"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-datasource-cronet than 1.11.0 is available: 1.11.1"
-        errorLine1="  implementation(&quot;androidx.media3:media3-datasource-cronet:$media3Version&quot;)"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle.kts"
-            line="1396"
+            line="1728"
             column="18"/>
     </issue>
 
@@ -515,7 +404,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="1414"
+            line="1749"
             column="22"/>
     </issue>
 
@@ -3349,22 +3238,22 @@
     <issue
         id="ChromeOsAbiSupport"
         message="Missing x86_64 ABI support for ChromeOS"
-        errorLine1="        abiFilters += mpvAbis"
-        errorLine2="                      ~~~~~~~">
+        errorLine1="        abiFilters += androidPackageAbis"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="1123"
+            line="1343"
             column="23"/>
     </issue>
 
     <issue
         id="ChromeOsAbiSupport"
         message="Missing x86_64 ABI support for ChromeOS"
-        errorLine1="        abiFilters += listOf(&quot;armeabi-v7a&quot;, &quot;arm64-v8a&quot;)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="        abiFilters += mpvAbis"
+        errorLine2="                      ~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="1142"
+            line="1350"
             column="23"/>
     </issue>
 
@@ -3393,7 +3282,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="738"
+            line="743"
             column="10"/>
     </issue>
 
@@ -3404,7 +3293,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="65"
+            line="69"
             column="10"/>
     </issue>
 
@@ -3437,18 +3326,18 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/DoviBridge.kt"
-            line="152"
+            line="172"
             column="9"/>
     </issue>
 
     <issue
         id="ObsoleteSdkInt"
         message="Unnecessary; `SDK_INT` is never &lt; 25"
-        errorLine1="    if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N) return false"
+        errorLine1="    if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N || display == null) return IntArray(0)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/DoviBridge.kt"
-            line="174"
+            line="197"
             column="9"/>
     </issue>
 
@@ -3459,7 +3348,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/DoviBridge.kt"
-            line="184"
+            line="212"
             column="9"/>
     </issue>
 
@@ -4122,7 +4011,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="541"
+            line="542"
             column="20"/>
     </issue>
 
@@ -4133,7 +4022,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="2983"
+            line="2994"
             column="30"/>
     </issue>
 
@@ -4144,7 +4033,7 @@
         errorLine2="                                                           ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="3752"
+            line="3764"
             column="60"/>
     </issue>
 
@@ -4155,7 +4044,7 @@
         errorLine2="    ^">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="4017"
+            line="4029"
             column="5"/>
     </issue>
 
@@ -4166,7 +4055,7 @@
         errorLine2="                                                                   ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="4217"
+            line="4237"
             column="68"/>
     </issue>
 
@@ -4177,7 +4066,7 @@
         errorLine2="               ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="4274"
+            line="4294"
             column="16"/>
     </issue>
 
@@ -4188,7 +4077,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="4317"
+            line="4337"
             column="21"/>
     </issue>
 
@@ -4199,7 +4088,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="4319"
+            line="4339"
             column="24"/>
     </issue>
 
@@ -4210,7 +4099,7 @@
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/exoplayer/ExoPlayerCore.kt"
-            line="4322"
+            line="4342"
             column="23"/>
     </issue>
 
@@ -4254,7 +4143,7 @@
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/mpv/MpvPlayerPlugin.kt"
-            line="1955"
+            line="2265"
             column="19"/>
     </issue>
 
@@ -4265,7 +4154,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/PlezyActivity.kt"
-            line="371"
+            line="386"
             column="13"/>
     </issue>
 
@@ -4276,7 +4165,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/PlezyActivity.kt"
-            line="487"
+            line="502"
             column="9"/>
     </issue>
 
@@ -4287,7 +4176,7 @@
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/PlezyActivity.kt"
-            line="599"
+            line="620"
             column="12"/>
     </issue>
 
@@ -4298,7 +4187,7 @@
         errorLine2="          ^">
         <location
             file="src/main/kotlin/com/edde746/plezy/PlezyActivity.kt"
-            line="1166"
+            line="1199"
             column="11"/>
     </issue>
 
@@ -4441,7 +4330,7 @@
         errorLine2="                             ~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/shared/PlayerSurfaceHost.kt"
-            line="125"
+            line="136"
             column="30"/>
     </issue>
 
@@ -4452,7 +4341,7 @@
         errorLine2="                             ~~~~">
         <location
             file="src/main/kotlin/com/edde746/plezy/shared/PlayerSurfaceHost.kt"
-            line="125"
+            line="136"
             column="30"/>
     </issue>
 

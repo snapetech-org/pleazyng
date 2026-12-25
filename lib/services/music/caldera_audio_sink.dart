@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
+
 import 'caldera_group.dart';
 import 'caldera_mesh_volume.dart';
 import 'caldera_mesh_equalizer.dart';
@@ -193,7 +194,7 @@ class CalderaAudioSink {
           }
         }
       }, onError: (Object _) => unawaited(close()));
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+      final client = createCalderaLanHttpClient();
       try {
         _mesh = await WebSocket.connect(
           'ws://${leader.address.address}:${leader.meshPort}/',

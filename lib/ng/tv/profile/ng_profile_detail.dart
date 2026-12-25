@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../../focus/back_press.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../navigation/tv_screen_hooks.dart';
 import '../detail/ng_movie_page.dart' show NgMovieLayout;
@@ -12,6 +12,9 @@ import '../kit/ng_kit_theme.dart';
 import '../kit/ng_rows.dart';
 import '../onboarding/ng_onb_page.dart' show NgClock;
 import '../theme/ng_tokens.dart';
+
+/// One profile page takes Back at a time.
+final _profileBackGate = BackPressGate();
 
 /// Manage one profile (`set-02`) over Keith's ProfileDetailScreen: the avatar and name, then rows for the name, the
 /// PIN (On or Off only: no digit or hash ever reaches this page, and his own capture dialogs do the typing), the
@@ -70,14 +73,8 @@ class NgProfileDetail extends StatelessWidget {
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent &&
-            (event.logicalKey == LogicalKeyboardKey.escape || event.logicalKey == LogicalKeyboardKey.goBack)) {
-          unawaited(Navigator.of(context).maybePop());
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
+      // Back pops on its release, for a press this page saw begin, so the release never reaches the page below.
+      onKeyEvent: (node, event) => _profileBackGate.handle(event, () => unawaited(Navigator.of(context).maybePop())),
       child: Scaffold(
         backgroundColor: tokens.base,
         body: Stack(

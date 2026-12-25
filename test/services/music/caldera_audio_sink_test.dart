@@ -1,8 +1,10 @@
 import '../../test_helpers/native_music_socket_lease.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/services/music/caldera_audio_sink.dart';
 import 'package:plezy/services/music/caldera_group.dart';
@@ -56,7 +58,7 @@ class _Output
   }
 
   Object? owner;
-  final client = HttpClient();
+  final client = createCalderaLanHttpClient();
   StreamSubscription<List<int>>? subscription;
   final bytes = <int>[];
   int closes = 0;

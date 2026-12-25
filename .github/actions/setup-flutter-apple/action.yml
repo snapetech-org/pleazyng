@@ -69,6 +69,12 @@ runs:
           python3 -c 'import sys; assert tuple(map(int, sys.argv[1].split(".")[:2])) >= (27, 1), sys.argv[1]' "$version"
         done
 
+    - name: Set up private-network Go toolchain
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: native/private_network/go.mod
+        cache: false
+
     - name: Prepare the pinned Flutter SDK in local APFS cache
       shell: bash
       env:

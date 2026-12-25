@@ -3965,7 +3965,7 @@
     "localNetworkPermission": "Pleazyng מתחבר לשרתי המדיה ולמכשירי הניגון ברשת המקומית שלך.",
     "locationPermission": "Pleazyng משתמשת בגישה למיקום כאשר iOS דורש גישה כדי לזהות את הרשת המקומית שלך ולהתחבר לשרתי התקשורת שלך.",
     "photoLibraryPermission": "בחר תמונות מתוך ספריית התמונות שלך לשימוש כאמנות מדיה.",
-    "cameraPermission": "סריקת קודי QR לצימוד שלט Companion Remote."
+    "cameraPermission": "סרקו קוד QR להגדרת חיבור פרטי או לצימוד שלט Companion Remote."
   },
   "universalMedia": {
     "title": "מדיה פתוחה",
@@ -6467,6 +6467,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

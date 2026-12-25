@@ -496,7 +496,8 @@ mixin FindNextLegacySessionMixin<T extends StatefulWidget> on State<T> {
                                         avoided.remove(genre);
                                       }
                                     }),
-                                    autoScroll: false,
+                                    autofocus: PlatformDetector.isTV() && genre == shownGenres.first,
+                                    autoScroll: PlatformDetector.isTV(),
                                     child: FilterChip(
                                       label: Text(isolateDisplayText(genre)),
                                       selected: preferred.contains(genre),
@@ -528,7 +529,7 @@ mixin FindNextLegacySessionMixin<T extends StatefulWidget> on State<T> {
                                         preferred.remove(genre);
                                       }
                                     }),
-                                    autoScroll: false,
+                                    autoScroll: PlatformDetector.isTV(),
                                     child: FilterChip(
                                       label: Text(isolateDisplayText(genre)),
                                       selected: avoided.contains(genre),
@@ -706,6 +707,7 @@ mixin FindNextLegacySessionMixin<T extends StatefulWidget> on State<T> {
                   Text(t.discover.findNext.aiConsentBody, style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 16),
                   FocusableTextField(
+                    autofocus: PlatformDetector.isTV(),
                     controller: endpoint,
                     keyboardType: TextInputType.url,
                     decoration: InputDecoration(labelText: t.discover.findNext.aiEndpoint),

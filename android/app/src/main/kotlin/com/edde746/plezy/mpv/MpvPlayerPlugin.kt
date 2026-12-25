@@ -1218,6 +1218,11 @@ open class MpvPlayerPlugin(
           }
           finish()
         }
+        AiPackStatus.DOWNLOADING,
+        AiPackStatus.NOT_INSTALLED,
+        AiPackStatus.PENDING,
+        AiPackStatus.TRANSFERRING,
+        AiPackStatus.UNKNOWN -> Unit
       }
     }
 

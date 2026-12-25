@@ -101,6 +101,8 @@ class _NgShowPageState extends State<NgShowPage> {
   double _dy = 0;
   late final NgDetailScrimController _scrim = NgDetailScrimController(primary: () => _playNode);
   ScrollController? _episodes;
+  final _episodeEntry = FocusNode(debugLabel: 'ng-episode-entry');
+  FocusNode? _lastEpisodeFocus;
   final ScrollController _castScroll = ScrollController();
   String? _episodesFor;
 
@@ -142,6 +144,7 @@ class _NgShowPageState extends State<NgShowPage> {
     _c.removeListener(_changed);
     widget.extras?.removeListener(_changed);
     _playNode.dispose();
+    _episodeEntry.dispose();
     _seasonPillNode.dispose();
     _synopsisNode.dispose();
     _scrim.dispose();
@@ -166,6 +169,7 @@ class _NgShowPageState extends State<NgShowPage> {
     if (_episodesFor == key && _episodes != null) return _episodes!;
     _episodes?.dispose();
     _episodesFor = key;
+    _lastEpisodeFocus = null;
     final start = _startIndex(eps);
     _episodes = ScrollController(initialScrollOffset: start * NgEpisodeCard.pitch);
     return _episodes!;
@@ -388,7 +392,22 @@ class _NgShowPageState extends State<NgShowPage> {
           right: 300,
           child: _scrim.markAction(
             'tabs',
-            _tabs(tokens, season == null || eps == null || eps.isEmpty ? null : _seasonFacts(eps)),
+            Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: (node, event) {
+                if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.arrowDown) {
+                  return KeyEventResult.ignored;
+                }
+                // Near the end the scroll offset clamps, so the closest card can be several episodes early.
+                final previous = _lastEpisodeFocus;
+                final target = previous != null && previous.context?.mounted == true ? previous : _episodeEntry;
+                if (target.context?.mounted != true || !target.canRequestFocus) return KeyEventResult.ignored;
+                target.requestFocus();
+                return KeyEventResult.handled;
+              },
+              child: _tabs(tokens, season == null || eps == null || eps.isEmpty ? null : _seasonFacts(eps)),
+            ),
           ),
         ),
       if (season != null && eps != null && eps.isNotEmpty) ...[
@@ -565,7 +584,7 @@ class _NgShowPageState extends State<NgShowPage> {
         if (seasons > 0) seasons == 1 ? s.oneSeason : s.seasons(n: seasons),
       ].join(NgCaptions.separator),
       userRating: item.userRating,
-      onPage: {if (_c.trailer != null) 'play_trailer'},
+      onPage: {if (_c.trailer != null) 'play_trailer', ...NgTitleShortcuts.onPage},
     );
   }
 
@@ -585,11 +604,11 @@ class _NgShowPageState extends State<NgShowPage> {
     ];
   }
 
-  /// "2020 to 2023" when the last episode aired in another year, else the first year.
+  /// "2020 to 2023" when the newest episode aired in another year, else the first year.
   String? _yearRange(MediaItem show) {
     final from = show.year;
     if (from == null) return null;
-    final last = _c.seasons.map((s) => s.year).whereType<int>().fold<int>(from, math.max);
+    final last = math.max(from, _c.lastAiredYear ?? from);
     return last > from ? t.ng.s3c.detail.yearRange(from: '$from', to: '$last') : '$from';
   }
 
@@ -754,11 +773,7 @@ class _NgShowPageState extends State<NgShowPage> {
                   ),
                   const SizedBox(width: ngDetailPillGap),
                 ],
-                NgTitleShortcuts(
-                  item: _c.item,
-                  height: NgShowLayout.mainRow,
-                  bonus: widget.extras?.previews.isNotEmpty == true ? () => widget.extras!.browse(context) : null,
-                ),
+                NgTitleShortcuts(item: _c.item, height: NgShowLayout.mainRow),
                 Builder(
                   builder: (pillContext) => NgPill(
                     label: s.more,
@@ -818,18 +833,20 @@ class _NgShowPageState extends State<NgShowPage> {
     return out;
   }
 
-  /// The strip offset where slot [i] starts (the divider is narrower than a card slot).
-  static double _slotOffset(List<_Slot> slots, int i) {
+  /// How many slots start left of the page's edge with the strip scrolled to [offset] (they show dimmed).
+  static int _passedSlots(List<_Slot> slots, double offset) {
     var x = 0.0;
-    for (var k = 0; k < i && k < slots.length; k++) {
-      x += slots[k].label == null ? NgEpisodeCard.pitch : NgShowLayout.dividerWidth;
+    for (var i = 0; i < slots.length; i++) {
+      if (x >= offset - 1) return i;
+      x += slots[i].label == null ? NgEpisodeCard.pitch : NgShowLayout.dividerWidth;
     }
-    return x;
+    return slots.length;
   }
 
   Widget _episodeRow(BuildContext context, MediaItem season, List<MediaItem> eps, Size size) {
     final scroll = _episodeScroll(season, eps);
     final slots = _slots(season, eps);
+    final entry = _startIndex(eps);
     return Focus(
       skipTraversal: true,
       canRequestFocus: false,
@@ -856,10 +873,10 @@ class _NgShowPageState extends State<NgShowPage> {
       },
       child: NgRowHold(
         clipLeft: NgMovieLayout.left - 3,
-        child: ListenableBuilder(
-          listenable: scroll,
-          builder: (context, _) {
-            final offset = scroll.hasClients ? scroll.offset : scroll.initialScrollOffset;
+        child: _StripEdge(
+          scroll: scroll,
+          passedAt: (offset) => _passedSlots(slots, offset),
+          builder: (context, passed) {
             return ListView.builder(
               // A new season is a new strip: it opens at its own first unwatched episode, not at the old offset.
               key: ValueKey('ng-strip-${season.globalKey}'),
@@ -877,13 +894,12 @@ class _NgShowPageState extends State<NgShowPage> {
                     child: _SeasonDivider(key: ValueKey('ng-divider-${slot.season.globalKey}'), label: slot.label!),
                   );
                 }
-                final x = NgMovieLayout.left + _slotOffset(slots, i) - offset;
                 final e = slot.episode!;
                 final owner = slot.season;
                 return Align(
                   alignment: Alignment.topLeft,
                   child: Opacity(
-                    opacity: x < NgMovieLayout.left - 1 ? .55 : 1,
+                    opacity: i < passed ? .55 : 1,
                     child: widget.actions.decorate(
                       context,
                       e,
@@ -900,8 +916,10 @@ class _NgShowPageState extends State<NgShowPage> {
                           },
                           child: NgEpisodeCard(
                             key: ValueKey('ng-episode-${e.globalKey}'),
+                            focusNode: i == entry ? _episodeEntry : null,
+                            onFocused: () => _lastEpisodeFocus = FocusManager.instance.primaryFocus,
                             episode: e,
-                            peek: x < NgMovieLayout.left - 1,
+                            peek: i < passed,
                             // OK plays it (resuming when it is partly watched); hold OK or MENU opens the menu,
                             // whose Episode details entry opens the episode's page.
                             onPressed: () => widget.actions.playEpisode(context, e),
@@ -927,6 +945,51 @@ class _NgShowPageState extends State<NgShowPage> {
       ),
     );
   }
+}
+
+/// Rebuilds the episode strip when a card passes the page's left edge, not for every frame of a scroll.
+class _StripEdge extends StatefulWidget {
+  const _StripEdge({required this.scroll, required this.passedAt, required this.builder});
+
+  final ScrollController scroll;
+  final int Function(double offset) passedAt;
+  final Widget Function(BuildContext context, int passed) builder;
+
+  @override
+  State<_StripEdge> createState() => _StripEdgeState();
+}
+
+class _StripEdgeState extends State<_StripEdge> {
+  int _passed = 0;
+
+  int get _now => widget.passedAt(widget.scroll.hasClients ? widget.scroll.offset : widget.scroll.initialScrollOffset);
+
+  void _onScroll() {
+    if (_now != _passed) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(_StripEdge old) {
+    super.didUpdateWidget(old);
+    if (old.scroll == widget.scroll) return;
+    old.scroll.removeListener(_onScroll);
+    widget.scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.scroll.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _passed = _now);
 }
 
 /// One place in the episode strip: an episode, or the divider that names the season that follows.

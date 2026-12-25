@@ -1,3 +1,4 @@
+import '../private_network/network.dart';
 import 'dart:async';
 
 import 'package:http/http.dart' as http;
@@ -80,7 +81,7 @@ Future<http.StreamedResponse> sendWithSafeRedirects(
       throw const UnsafeRedirectException('HTTPS downgrade rejected');
     }
     final sameOrigin = _sameOrigin(current.url, next);
-    if (!sameOrigin && !allowCrossOrigin) {
+    if (!sameOrigin && (!allowCrossOrigin || PrivateNetworks.forUri(current.url) != null)) {
       throw const UnsafeRedirectException('Cross-origin redirect rejected');
     }
     final nextRequest = http.AbortableRequest(

@@ -1,5 +1,6 @@
 import '../../../utils/platform_detector.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../../media/ids.dart';
 import '../../../utils/provider_extensions.dart';
@@ -34,6 +35,7 @@ import '../../core/home/home_feed.dart';
 import '../../core/home/home_row.dart';
 import '../../core/home/home_title_key.dart';
 import '../../core/home/spotlight_picker.dart';
+import '../../core/library/ng_library_data.dart';
 import '../../core/library/ng_library_prefs.dart';
 import '../../core/prefs/ng_prefs.dart';
 import '../kit/ng_buttons.dart' show NgPill;
@@ -50,15 +52,138 @@ import 'ng_hero_band.dart';
 import 'ng_home_cards.dart';
 import 'ng_home_view_all.dart';
 import 'ng_spotlight.dart';
+import '../library/ng_library_screen.dart' show NgLibraryTabCache;
+
+/// Next episodes from the show libraries' own Continue Watching hubs (Plex `tv.inprogress`): a show the viewer is
+/// part way through, whose next episode the server-wide On Deck can leave out (it applies its own window). The
+/// TV Shows page lists them, so Home's Keep watching takes them too: a finished episode is followed by the next
+/// one (12-17).
+class NgLibraryNextUp extends ChangeNotifier {
+  NgLibraryNextUp(this._load);
+
+  /// Loads the episodes; [force] skips the library pages' cache (back from playback, progress just changed).
+  final Future<List<MediaItem>> Function({bool force}) _load;
+  List<MediaItem> _items = const [];
+  int _generation = 0;
+  bool _disposed = false;
+
+  List<MediaItem> get items => _items;
+
+  Future<void> refresh({bool force = false}) async {
+    final generation = ++_generation;
+    try {
+      final items = await _load(force: force);
+      if (_disposed || generation != _generation) return;
+      _items = List.unmodifiable(items);
+      notifyListeners();
+    } catch (_) {
+      // best-effort: Keep watching still has the server's Continue Watching and On Deck.
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// A Next Up row too short to fill its row (under [min] cards) joins the Continue Watching row of the same server:
+/// its episodes follow the titles in progress, instead of standing as a nearly empty row of their own. A longer
+/// Next Up row, and a Home without Continue Watching, stay as the viewer ordered them.
+List<HomeRow> ngFoldShortNextUp(List<HomeRow> rows, {int min = 4, List<MediaHub> hubs = const []}) {
+  final updated = List<HomeRow>.of(rows);
+  final removed = <int>{};
+  for (var up = 0; up < rows.length; up++) {
+    final short = rows[up];
+    // A short preview can still lead to a longer list. Keep its View all tile.
+    if (short.kind != HomeRowKind.keepWatching ||
+        !short.nextUp ||
+        short.items.length >= min ||
+        NgHomeViewAll.hubFor(short, hubs)?.more == true) {
+      continue;
+    }
+    final into = rows.indexWhere(
+      (r) =>
+          r.kind == HomeRowKind.keepWatching &&
+          !r.nextUp &&
+          r.shape == short.shape &&
+          r.sourceServerId == short.sourceServerId &&
+          r.sourceLibraryId == short.sourceLibraryId &&
+          (r.sourceServerId != null || r.serverName == short.serverName),
+    );
+    if (into < 0) continue;
+    final target = updated[into];
+    final have = {for (final item in target.items) item.globalKey};
+    final appended = short.items.where((item) => have.add(item.globalKey)).toList();
+    updated[into] = target.copyWith(
+      items: [...target.items, ...appended],
+      foldedNextUp: {...target.foldedNextUp, for (final item in appended) item.globalKey},
+    );
+    removed.add(up);
+  }
+  if (removed.isEmpty) return rows;
+  return [
+    for (final (i, row) in updated.indexed)
+      if (!removed.contains(i)) row,
+  ];
+}
+
+/// The unwatched episodes of a library's Continue Watching hubs, one per show.
+@visibleForTesting
+List<MediaItem> ngLibraryNextUpEpisodes(List<MediaHub> hubs) {
+  final seen = <String>{};
+  return [
+    for (final hub in hubs)
+      if (_isLibraryContinueHub(hub))
+        for (final item in hub.items)
+          if (item.kind == MediaKind.episode && !item.hasActiveProgress && seen.add(homeTitleKey(item))) item,
+  ];
+}
+
+bool _isLibraryContinueHub(MediaHub hub) {
+  final key = '${hub.identifier ?? ''} ${hub.id} ${hub.title}'.toLowerCase();
+  return key.contains('inprogress') || key.contains('continue') || key.contains('ondeck') || key.contains('on deck');
+}
+
+/// [onDeck] then the [extra] episodes of shows it does not already hold.
+@visibleForTesting
+List<MediaItem> ngMergeKeepWatching(List<MediaItem> onDeck, List<MediaItem> extra) {
+  if (extra.isEmpty) return onDeck;
+  final seen = {for (final item in onDeck) homeTitleKey(item)};
+  final added = [
+    for (final item in extra)
+      if (seen.add(homeTitleKey(item))) item,
+  ];
+  return added.isEmpty ? onDeck : [...onDeck, ...added];
+}
 
 /// Adapts `DiscoverProvider` (Keith's Home data: Continue Watching / Next Up and the server hubs) to the feed.
 class DiscoverShelfSource implements HomeShelfSource {
-  DiscoverShelfSource(this.discover);
+  DiscoverShelfSource(this.discover, {this.nextUp});
 
   final DiscoverProvider discover;
 
+  /// Next episodes from the show libraries, appended to Continue Watching.
+  final NgLibraryNextUp? nextUp;
+
+  List<MediaItem>? _base;
+  List<MediaItem>? _extra;
+  List<MediaItem> _merged = const [];
+
+  /// The same list instance until either part changes: the feed rebuilds only on a new list.
   @override
-  List<MediaItem> get onDeck => discover.onDeck;
+  List<MediaItem> get onDeck {
+    final base = discover.onDeck;
+    final extra = nextUp?.items ?? const <MediaItem>[];
+    if (!identical(base, _base) || !identical(extra, _extra)) {
+      _base = base;
+      _extra = extra;
+      // While Continue Watching itself is still out, wait for it: the extra row alone would flash first.
+      _merged = base.isEmpty && discover.isLoading ? base : ngMergeKeepWatching(base, extra);
+    }
+    return _merged;
+  }
 
   @override
   List<MediaHub> get hubs => discover.hubs;
@@ -70,13 +195,22 @@ class DiscoverShelfSource implements HomeShelfSource {
   bool get areHubsLoading => discover.areHubsLoading;
 
   @override
-  Future<void> load() => discover.load();
+  Future<void> load() {
+    unawaited(nextUp?.refresh());
+    return discover.load();
+  }
 
   @override
-  void addListener(VoidCallback listener) => discover.addListener(listener);
+  void addListener(VoidCallback listener) {
+    discover.addListener(listener);
+    nextUp?.addListener(listener);
+  }
 
   @override
-  void removeListener(VoidCallback listener) => discover.removeListener(listener);
+  void removeListener(VoidCallback listener) {
+    discover.removeListener(listener);
+    nextUp?.removeListener(listener);
+  }
 }
 
 /// Focus keys of Home.
@@ -185,6 +319,47 @@ class NgHomeScreenState extends State<NgHomeScreen>
   late final NgHomeActions _actions = NgCloudHomeActions.wrap(widget.actions ?? const AppHomeActions(), _cloud);
   NgCloudFeed? _cloud;
   DiscoverProvider? _discover;
+  NgLibraryNextUp? _nextUp;
+  LibrariesProvider? _libraries;
+  String _showLibraryKeys = '';
+
+  /// The libraries usually land after Home's first load: ask again once the show libraries are known (or change).
+  void _onLibraries() {
+    final libraries = _libraries;
+    if (libraries == null || !mounted) return;
+    final keys = [
+      for (final library in libraries.libraries)
+        if (library.kind == MediaKind.show) library.globalKey,
+    ].join(',');
+    if (keys == _showLibraryKeys) return;
+    _showLibraryKeys = keys;
+    if (keys.isNotEmpty) unawaited(_nextUp?.refresh());
+  }
+
+  /// The show libraries' Continue Watching hubs, from the library pages' cache when warm (fetching fills it, so
+  /// opening TV Shows next is instant). At most three libraries, the order the rail lists them.
+  Future<List<MediaItem>> _loadLibraryNextUp({bool force = false}) async {
+    if (!mounted) return const [];
+    final hidden = context.read<HiddenLibrariesProvider>().hiddenLibraryKeys;
+    final shows = context
+        .read<LibrariesProvider>()
+        .libraries
+        .where((library) => library.kind == MediaKind.show && !hidden.contains(library.globalKey))
+        .take(3)
+        .toList();
+    if (shows.isEmpty) return const [];
+    final data = AppLibraryData(context.read<MultiServerProvider>());
+    final result = <MediaItem>[];
+    for (final library in shows) {
+      try {
+        result.addAll(ngLibraryNextUpEpisodes(await NgLibraryTabCache.hubsForLibrary(data, library, force: force)));
+      } catch (_) {
+        // best-effort: one library failing leaves the others.
+      }
+    }
+    return result;
+  }
+
   final NgHeroFollow _follow = NgHeroFollow();
 
   Future<MediaItem?> _resolveLogo(MediaItem item) {
@@ -214,6 +389,12 @@ class NgHomeScreenState extends State<NgHomeScreen>
   /// (the one just played having moved to slot 1, off the left of a row scrolled to its 4th card). Each feed pass
   /// until a key is pressed puts the ring back on this title, wherever the row now has it.
   String? _returnTitle;
+
+  /// The card the ring is on in any row, noted on leaving Home and on each feed pass, until a key is pressed. A row
+  /// can drop out for a moment while Home refreshes after playback (Next Up does); Flutter then hands the ring to
+  /// the card focused before, which may be scrolled off the screen. [_returnLost] says that has happened.
+  ({String row, int rowIndex, String item})? _returnCard;
+  bool _returnLost = false;
   Timer? _rotation;
 
   /// The active profile's binding state, for the feed's one retry after a re-bind settles.
@@ -247,7 +428,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
       _feed = HomeFeed(
         binding: _binding,
         configured: true,
-        source: DiscoverShelfSource(discover),
+        source: DiscoverShelfSource(discover, nextUp: _nextUp = NgLibraryNextUp(_loadLibraryNextUp)),
         cache: const FileHomeCacheStore(),
         profileKey: profileId,
         titles: HomeRowTitles(
@@ -258,6 +439,12 @@ class NgHomeScreenState extends State<NgHomeScreen>
         ),
       );
       unawaited(discover.load());
+      try {
+        _libraries = context.read<LibrariesProvider>()..addListener(_onLibraries);
+      } on ProviderNotFoundException {
+        // No libraries above Home (a test shell): Keep watching is the server's rows only.
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onLibraries());
       _extras = _defaultExtras(profileId);
       _ownsExtras = _extras != null;
     }
@@ -371,7 +558,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
     }
     _spotlight = picks;
     final posterMode = settings?.read(SettingsService.episodePosterMode) ?? EpisodePosterMode.episodeThumbnail;
-    final base = <HomeRow>[];
+    final shown = <HomeRow>[];
     for (var row in model.rows) {
       if (row.kind == HomeRowKind.keepWatching) {
         final items = row.items.where((item) => item.hasActiveProgress ? continuing : nextUp).toList();
@@ -381,8 +568,9 @@ class NgHomeScreenState extends State<NgHomeScreen>
       if (posterMode != EpisodePosterMode.episodeThumbnail && row.items.any((item) => item.kind == MediaKind.episode)) {
         row = row.copyWith(shape: HomeCardShape.poster);
       }
-      base.add(row);
+      shown.add(row);
     }
+    final base = ngFoldShortNextUp(shown, hubs: _feed.source.hubs);
     if (_feed.configured) {
       final reserved = {
         for (final row in base)
@@ -432,6 +620,8 @@ class NgHomeScreenState extends State<NgHomeScreen>
       if (_tabVisible) {
         _keepWatchingFirstBefore = null;
         _returnTitle = null;
+        _returnCard = null;
+        _returnLost = false;
       }
     }
     return false;
@@ -451,6 +641,8 @@ class NgHomeScreenState extends State<NgHomeScreen>
     _homeSettings?.removeListener(_preferencesChanged);
     _feed.removeListener(_onFeed);
     if (_ownsFeed) _feed.dispose();
+    _libraries?.removeListener(_onLibraries);
+    _nextUp?.dispose();
     _extras?.removeListener(_onExtras);
     if (_ownsExtras) _extras?.dispose();
     _cloud?.dispose();
@@ -463,6 +655,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
     if (!mounted) return;
     final focused = FocusManager.instance.primaryFocus?.context;
     final hadFocus = focused != null && focused.findAncestorStateOfType<NgHomeScreenState>() == this;
+    if (hadFocus && _tabVisible) _returnCard ??= _focusedCard();
     setState(() {
       final picks = _spotlight.length;
       if (_heroIndex >= picks) _heroIndex = 0;
@@ -495,6 +688,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
       });
       return;
     }
+    if (_settleReturnCard()) return;
     if (hadFocus && !_wantsFirstFocus) {
       // The focused card may be gone (removed from Keep watching): focus must land on a neighbour, never get lost.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -530,6 +724,53 @@ class NgHomeScreenState extends State<NgHomeScreen>
     }
   }
 
+  ({String row, int rowIndex, String item})? _focusedCard() {
+    final focused = NgFocusScope.maybeOf(context)?.focusedKey;
+    if (focused == null) return null;
+    for (final (r, row) in _rows.indexed) {
+      if (!focused.isWithin(NgHomeKeys.row(row))) continue;
+      for (final item in row.items) {
+        if (focused == NgHomeKeys.item(row, item)) return (row: row.id, rowIndex: r, item: item.globalKey);
+      }
+    }
+    return null;
+  }
+
+  /// Once [_returnCard] has dropped out of the rows, the ring goes to the same title in another row, else to the row
+  /// now in its place, and back to the card when it returns. True when it took care of the ring.
+  bool _settleReturnCard() {
+    final card = _returnCard;
+    final rows = _rows;
+    if (card == null || _wantsFirstFocus || rows.isEmpty) return false;
+    var r = rows.indexWhere((row) => row.id == card.row && row.items.any((item) => item.globalKey == card.item));
+    if (r >= 0) {
+      if (!_returnLost) return false;
+      // Back while the player is still open: the ring is put on it when Home shows again.
+      if (_tabVisible) _returnLost = false;
+    } else {
+      _returnLost = true;
+      r = rows.indexWhere((row) => row.items.any((item) => item.globalKey == card.item));
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_tabVisible || _returnCard != card) return;
+      final primary = FocusManager.instance.primaryFocus;
+      final inHome = primary?.context?.findAncestorStateOfType<NgHomeScreenState>() == this;
+      if (primary != null && primary is! FocusScopeNode && !inHome) return;
+      final controller = NgFocusScope.maybeOf(context);
+      if (controller == null) return;
+      _follow.markNavigated();
+      final band = _band.currentState;
+      if (r < 0) {
+        band?.focusRow(math.min(card.rowIndex, rows.length - 1));
+        return;
+      }
+      final item = rows[r].items.firstWhere((item) => item.globalKey == card.item);
+      band?.scrollToRow(r);
+      if (!controller.focus(NgHomeKeys.item(rows[r], item))) band?.focusRow(r);
+    });
+    return true;
+  }
+
   // ---- Shell capabilities ----
 
   @override
@@ -538,6 +779,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
     _rememberKeepWatchingFocus(keepRemembered: true);
     final discover = _discover;
     if (discover == null) return;
+    unawaited(_nextUp?.refresh(force: true));
     if (discover.refreshIfStale()) return;
     unawaited(discover.refreshContinueWatching());
   }
@@ -594,6 +836,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
   @override
   void onTabShown() {
     _tabVisible = true;
+    if (_returnLost) _settleReturnCard();
     _discover?.refreshIfStale();
   }
 
@@ -601,6 +844,8 @@ class NgHomeScreenState extends State<NgHomeScreen>
   void onTabHidden() {
     // Leaving Home (the player or a page opens over it): note the card the ring is on, before focus goes.
     _rememberKeepWatchingFocus();
+    _returnCard = _focusedCard();
+    _returnLost = false;
     _tabVisible = false;
   }
 
@@ -608,6 +853,8 @@ class NgHomeScreenState extends State<NgHomeScreen>
   /// Play), else the hero's Play while no row has loaded.
   @override
   void focusActiveTabIfReady() {
+    _returnCard = null;
+    _returnLost = false;
     _follow.release();
     final controller = NgFocusScope.maybeOf(context);
     if (controller == null) return;
@@ -815,7 +1062,23 @@ class NgHomeScreenState extends State<NgHomeScreen>
         _follow.release();
         if (_showHero && _spotlight.isNotEmpty) {
           _band.currentState?.animateTop();
+          // While the hero follows a card it is in band mode; release() switches it back, and that rebuild undid a
+          // focus request made in the same frame (focus went to Play, then straight back to the card, so the hero
+          // showed its pick with the ring left on the row). Focus Play now and again once the hero has rebuilt.
+          void take(int framesLeft) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              final at = controller.focusedKey;
+              if (at != NgSpotlightKeys.play && at != NgSpotlightKeys.details) {
+                if (!controller.focus(NgSpotlightKeys.play)) controller.focusRegion(NgSpotlightKeys.region);
+              }
+              // Held for a few frames: the band's own rebuild can land a frame after the hero's.
+              if (framesLeft > 0) take(framesLeft - 1);
+            });
+          }
+
           controller.focus(NgSpotlightKeys.play);
+          take(3);
         }
         return true;
       case NgCardKey.select:
@@ -958,7 +1221,7 @@ class NgHomeScreenState extends State<NgHomeScreen>
                           : null,
                       cardBuilder: (context, row, r, i, card) {
                         final item = row.items[i];
-                        final keepWatching = rows[r].canRemoveFromWatching;
+                        final keepWatching = rows[r].canRemoveItem(item);
                         return _actions.decorate(
                           context,
                           item,

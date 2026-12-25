@@ -8,7 +8,9 @@ sub RunRequest()
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
     transfer.SetMessagePort(port)
-    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    certificates = "common:/certs/ca-bundle.crt"
+    if args.certificatePath <> invalid and args.certificatePath <> "" then certificates = args.certificatePath
+    transfer.SetCertificatesFile(certificates)
     transfer.EnablePeerVerification(true)
     transfer.EnableHostVerification(true)
     transfer.SetUrl(args.url)

@@ -8,17 +8,20 @@ private broker cannot strand selection itself.
 ## Dispatch controls
 
 `runner_pool=hybrid` is the default: use an admitted, ready JIT platform with an
-available slot, otherwise use its compatible hosted runner. `public` requests
-hosted capacity. `private` requires observed JIT capacity and fails promptly if
-it is absent. The public request retains the existing webOS storage exception:
-that workload needs the verified Linux JIT storage budget until a compatible
-larger hosted class is explicitly configured.
+available slot when hosted allowance is unknown or exhausted; otherwise use its
+compatible hosted runner. If private capacity is absent or stale, a compatible
+hosted runner remains the fallback. `public` requests hosted capacity. `private`
+requires observed JIT capacity and fails promptly if it is absent. The public
+request retains the existing webOS storage exception: that workload needs the
+verified Linux JIT storage budget until a compatible larger hosted class is
+explicitly configured.
 
-Apple selection defaults to `auto`. An explicit `hosted` or `private` Apple
-choice overrides the general pool for that platform, preserving a required
-signing environment. No selection drops required native architectures, Tizen,
-webOS or qualification suites. Native formatting and small control/aggregation
-jobs retain their existing hosted environments.
+Apple selection defaults to `auto` and follows the fresh hybrid receipt. An
+explicit `hosted` or `private` Apple choice overrides the general pool for that
+platform, preserving a required runner or signing environment. No selection drops
+required native architectures, Tizen, webOS or qualification suites. Native
+formatting and small control/aggregation jobs retain their existing hosted
+environments.
 
 Only the owner's manual dispatch from this repository's main branch may use
 the trusted JIT routes. Other refs and callers remain hosted; a version tag
@@ -39,8 +42,9 @@ observations never establish private availability. A fresh optional billing
 observation distinguishes free hosted capacity, allowed paid capacity and its
 remaining allowance. Without that billing observation, standard hosted runners
 for this public repository remain eligible and the report explicitly records
-that billing state is unknown. A confirmed exhausted allowance is a different
-state from a failed billing lookup.
+that billing state is unknown. Fresh admitted private capacity remains
+selectable. A confirmed exhausted allowance is a different state from a failed
+billing lookup.
 
 The existing webOS job still checks its actual mounted workspace before
 compiling. The selection precondition requires at least 60 GiB of reported

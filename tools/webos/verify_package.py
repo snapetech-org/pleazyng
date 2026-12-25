@@ -33,6 +33,7 @@ REQUIRED_NATIVE_LIBRARIES = (
     "libapp.so",
     "libpleazyng_tv_mpv.so",
     "libplezy_torrent.so",
+    "libpleazyng_network.so",
     "libflutter_secure_storage_webos_plugin.so",
     "libshared_preferences_webos_plugin.so",
     "libvideo_player_drm_plugin.so",

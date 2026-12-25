@@ -637,6 +637,7 @@ def stage_verified_app_for_xctestrun(
     expected_identity: dict[str, Any],
     expected_sha256: str,
     evidence_dir: Path,
+    evidence_prefix: str = "pleazyng-trial-review",
 ) -> tuple[Path, dict[str, Any]]:
     """Stage an unchanged retained app under TestROOT and associate the UI test."""
     xctestrun = xctestrun.resolve(strict=True)
@@ -645,6 +646,8 @@ def stage_verified_app_for_xctestrun(
     evidence_dir.mkdir(parents=True, exist_ok=True)
     if xctestrun.parent != built_products:
         raise ValueError("The xctestrun file must be directly under its built-products TestROOT")
+    if re.fullmatch(r"[a-z0-9-]+", evidence_prefix) is None:
+        raise ValueError("XCTest app-association evidence prefix is malformed")
     if app.name != "Pleazyng.app":
         raise ValueError(f"Unexpected retained app bundle name: {app.name!r}")
 
@@ -677,11 +680,11 @@ def stage_verified_app_for_xctestrun(
         raise ValueError("Staged UI target app code signature differs from the retained product app")
 
     before_plan_sha = sha256_file(xctestrun)
-    before_plan_copy = evidence_dir / "pleazyng-trial-review-before-association.xctestrun"
+    before_plan_copy = evidence_dir / f"{evidence_prefix}-before-association.xctestrun"
     shutil.copyfile(xctestrun, before_plan_copy)
     association = associate_xctestrun_with_app(xctestrun, app_relative_path)
     after_plan_sha = sha256_file(xctestrun)
-    after_plan_copy = evidence_dir / "pleazyng-trial-review-after-association.xctestrun"
+    after_plan_copy = evidence_dir / f"{evidence_prefix}-after-association.xctestrun"
     shutil.copyfile(xctestrun, after_plan_copy)
     evidence = {
         "schema_version": 1,

@@ -13,7 +13,7 @@
     "gated": "The capability intentionally stays disabled or experimental until its stated external or platform evidence exists."
   },
   "release": {
-    "version": "3.0.60",
+    "version": "3.0.61",
     "publicationStatus": "published",
     "publicLatestAvailable": true,
     "releasesPage": "https://github.com/snapetech-org/pleazyng/releases",
@@ -60,10 +60,10 @@
         "Server checks"
       ]
     },
-    "tag": "v3.0.60",
-    "publishedAt": "2026-12-17T19:23:22Z",
-    "sourceCommit": "a9efd080755b67f7eb0b8a451f0c18c4d0b60db0",
-    "evidence": "docs/maintainers/releases/v3.0.60.json",
+    "tag": "v3.0.61",
+    "publishedAt": "2026-12-19T04:29:56Z",
+    "sourceCommit": "0c8dbb685fafe6cb6af65e152f853143391c1ec7",
+    "evidence": "docs/maintainers/releases/v3.0.61.json",
     "requiredPlatforms": [
       "android",
       "linux-x64",
@@ -84,12 +84,12 @@
     "localeChoices": 37,
     "directory": "lib/i18n",
     "filePattern": "*.i18n.json",
-    "qualityStatus": "Structural locale coverage is present: 6,989 messages across 37 locales and 95,358 explicitly allowlisted English-fallback entries (2,672 keys), including seven subtitle provider-placement and live-capture guidance messages. Metronome and legacy-import strings use assistant-generated drafts without independent/native-speaker review; five legacy-link converter labels remain explicit English fallback. Native-speaker fluency review is not established by key counts or generated-file checks. Eighteen consolidated karaoke discovery/preferred-version, offline music continuation and subtitle status labels remain explicit English fallback pending review. The three Apple Store trial disclosure and offer-unavailable/invalid labels use explicit English fallback pending translation review; no translation or native-speaker review is claimed. Fifteen subtitle checkpoint recovery and explicit opt-in messages use English fallback pending translation review. Twenty-one LG webOS lifetime unlock and accountless recovery labels remain explicit English fallback pending translation review. Five recovered saved-capture list labels use explicit English fallback pending translation review. The 22 living-room controls use assistant-authored translations in the base catalogs. Three IPTV source authorization and rights-disclosure labels use explicit English fallback pending reviewed translations; no locale review is claimed. The two Discover carousel arrow labels use explicit English fallback pending translation review. Twelve desktop motion-smoothing outcome and Neural fallback-reason messages use explicit English fallback pending translation review. Thirty-two universal parental-control labels use explicit English fallback pending translation review; no locale review is claimed. IPTV recording status and some product-capability labels remain in English fallback. All 51 account-access and purchase-link messages resolve without English fallback across all 37 locales. The December 11 account translations have exact-source AI review records. Native-speaker and device review remain unverified. The photo-album slideshow label remains explicit English fallback pending translation review.",
-    "messagesPerLocale": 6989,
-    "englishFallbackKeys": 2672,
-    "englishFallbackEntries": 95358,
+    "qualityStatus": "Structural locale coverage is present: 7,008 messages across 37 locales and 96,078 explicitly allowlisted English-fallback entries (2,692 keys), including seven subtitle provider-placement and live-capture guidance messages. Metronome and legacy-import strings use assistant-generated drafts without independent/native-speaker review; five legacy-link converter labels remain explicit English fallback. Native-speaker fluency review is not established by key counts or generated-file checks. Eighteen consolidated karaoke discovery/preferred-version, offline music continuation and subtitle status labels remain explicit English fallback pending review. The three Apple Store trial disclosure and offer-unavailable/invalid labels use explicit English fallback pending translation review; no translation or native-speaker review is claimed. Fifteen subtitle checkpoint recovery and explicit opt-in messages use English fallback pending translation review. Twenty-one LG webOS lifetime unlock and accountless recovery labels remain explicit English fallback pending translation review. Five recovered saved-capture list labels use explicit English fallback pending translation review. The 22 living-room controls use assistant-authored translations in the base catalogs. Three IPTV source authorization and rights-disclosure labels use explicit English fallback pending reviewed translations; no locale review is claimed. The two Discover carousel arrow labels use explicit English fallback pending translation review. Twelve desktop motion-smoothing outcome and Neural fallback-reason messages use explicit English fallback pending translation review. Thirty-two universal parental-control labels use explicit English fallback pending translation review; no locale review is claimed. IPTV recording status and some product-capability labels remain in English fallback. All 51 account-access and purchase-link messages resolve without English fallback across all 37 locales. The December 11 account translations have exact-source AI review records. Native-speaker and device review remain unverified. The photo-album slideshow label remains explicit English fallback pending translation review.",
+    "messagesPerLocale": 7008,
+    "englishFallbackKeys": 2692,
+    "englishFallbackEntries": 96078,
     "coverageReport": "docs/localization/coverage.json",
-    "coverageReviewedOn": "2026-12-15"
+    "coverageReviewedOn": "2026-12-22"
   },
   "productBoundaries": [
     {

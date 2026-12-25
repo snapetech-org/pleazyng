@@ -1,4 +1,5 @@
-import 'dart:io' show HttpClient, Platform;
+import '../private_network/network.dart';
+import 'dart:io' show HttpClient, Platform, SocketException;
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
@@ -44,7 +45,11 @@ ManagedHttpClient _createIoClient(String debugLabel, Duration connectTimeout) {
     ..maxConnectionsPerHost = 12
     ..idleTimeout = const Duration(seconds: 15)
     ..connectionFactory = happyEyeballsConnectionFactory;
-  return ManagedHttpClient(IOClient(httpClient), debugLabel: debugLabel, forceCloseOnDrainTimeout: true);
+  return ManagedHttpClient(
+    _PrivateAwareClient(IOClient(httpClient), connectTimeout),
+    debugLabel: debugLabel,
+    forceCloseOnDrainTimeout: true,
+  );
 }
 
 /// Every platform except Windows runs on the tuned dart:io client.
@@ -71,7 +76,7 @@ http.Client createPlatformClient({Duration connectTimeout = MediaServerTimeouts.
         WinHttpClientConfiguration(connectTimeout: connectTimeout, receiveTimeout: Duration.zero),
       );
       _logPlatformClient('windows', 'WinHttpClient');
-      return ManagedHttpClient(client, debugLabel: 'WinHttpClient');
+      return ManagedHttpClient(_PrivateAwareClient(client, connectTimeout), debugLabel: 'WinHttpClient');
     } catch (e, st) {
       appLogger.w('WinHttpClient init failed, falling back to IOClient', error: e, stackTrace: st);
       _logPlatformClient('windows', 'IOClient (fallback)');
@@ -80,4 +85,37 @@ http.Client createPlatformClient({Duration connectTimeout = MediaServerTimeouts.
   }
   _logPlatformClient(Platform.operatingSystem, 'IOClient');
   return _createIoClient('IOClient', connectTimeout);
+}
+
+/// Decide per request so even clients created before enrollment cannot reuse
+/// a direct connection from the ordinary pool for a newly private server.
+class _PrivateAwareClient extends http.BaseClient {
+  _PrivateAwareClient(this.direct, this.timeout);
+  final http.Client direct;
+  final Duration timeout;
+  IOClient? _private;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (PrivateNetworks.forUri(request.url) == null) return direct.send(request);
+    final client = _private ??= IOClient(
+      HttpClient()
+        ..connectionTimeout = timeout
+        ..maxConnectionsPerHost = 12
+        ..idleTimeout = const Duration(seconds: 15)
+        ..findProxy = ((_) => 'DIRECT')
+        ..connectionFactory = ((uri, _, _) async {
+          final route = PrivateNetworks.forUri(uri);
+          if (route == null) throw const SocketException('Private connection removed.');
+          return route.connect(uri);
+        }),
+    );
+    return client.send(request);
+  }
+
+  @override
+  void close() {
+    _private?.close();
+    direct.close();
+  }
 }

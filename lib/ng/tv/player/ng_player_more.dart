@@ -21,6 +21,7 @@ class NgMoreConfig {
     required this.title,
     required this.autoPlayNext,
     required this.onAutoPlayNext,
+    this.showAutoPlayNext = true,
     required this.sleepTimer,
     required this.openAdvanced,
     this.startOnAdvanced = false,
@@ -49,6 +50,9 @@ class NgMoreConfig {
 
   final ValueListenable<bool> autoPlayNext;
   final ValueChanged<bool> onAutoPlayNext;
+
+  /// False hides the switch: a film with nothing queued after it has no next episode.
+  final bool showAutoPlayNext;
   final SleepTimerService sleepTimer;
 
   /// Ambient lighting; null hides the row.
@@ -227,17 +231,18 @@ class _NgMoreSheetState extends State<NgMoreSheet> {
           onPressed: () => _go(_MorePage.sleep),
         ),
       ),
-      ValueListenableBuilder<bool>(
-        valueListenable: _c.autoPlayNext,
-        builder: (context, on, _) => NgSwitchRow(
-          key: const ValueKey('ng-more-autoplay'),
-          label: m.autoPlayNext,
-          icon: 'next',
-          small: true,
-          value: on,
-          onChanged: _c.onAutoPlayNext,
+      if (_c.showAutoPlayNext)
+        ValueListenableBuilder<bool>(
+          valueListenable: _c.autoPlayNext,
+          builder: (context, on, _) => NgSwitchRow(
+            key: const ValueKey('ng-more-autoplay'),
+            label: m.autoPlayNext,
+            icon: 'next',
+            small: true,
+            value: on,
+            onChanged: _c.onAutoPlayNext,
+          ),
         ),
-      ),
       if (_c.zoom != null || _c.ambient != null || _c.subtitleTiming != null || _c.audioTiming != null) ...[
         const SizedBox(height: 10),
         Padding(padding: const EdgeInsets.fromLTRB(12, 0, 0, 4), child: NgGroupLabel(m.groupPictureSync)),

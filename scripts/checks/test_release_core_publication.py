@@ -69,6 +69,31 @@ class CorePublicationTests(unittest.TestCase):
         )
         self.assertEqual(result, run)
 
+    def test_frozen_capture_forwards_hosted_runner_retry_identity(self):
+        with tempfile.TemporaryDirectory() as scratch, contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(sys, "argv", [
+                "release", "--version", "3.0.31", "--retry-runner-acquisition-of", "47",
+                "--scratch", scratch,
+            ]))
+            stack.enter_context(patch.object(release, "command", return_value=subprocess.CompletedProcess([], 0, "a" * 40, "")))
+            stack.enter_context(patch.object(release, "validate_source_metadata"))
+            stack.enter_context(patch.object(release, "existing_release_tag_commit", return_value="a" * 40))
+            stack.enter_context(patch.object(release, "create_plezy_worktree", return_value=Path(scratch) / "pleazyng-main"))
+            stack.enter_context(patch.object(
+                release, "ensure_candidate_tag", return_value="v3.0.31-candidate." + "a" * 40,
+            ))
+            stack.enter_context(patch.object(release, "ensure_frozen_release_source"))
+            build = stack.enter_context(patch.object(
+                release, "ensure_release",
+                side_effect=[{"databaseId": 98}, release.ReleaseError("stop after capture")],
+            ))
+
+            with self.assertRaisesRegex(release.ReleaseError, "stop after capture"):
+                release.main()
+
+            self.assertEqual(build.call_count, 2)
+            self.assertEqual(build.call_args_list[0].kwargs["runner_acquisition_retry_of"], 47)
+
     def test_channel_delivery_reuses_successful_attempt_from_an_older_publisher_revision(self):
         tag = "v3.0.1"
         title = f"action:publish-snap:pool:public:tag:{tag}:channel:stable"
@@ -325,8 +350,8 @@ class CorePublicationTests(unittest.TestCase):
                 self.assertEqual(progress["plezyng_commit"], "a" * 40)
                 self.assertEqual(progress["delivery_tooling_commit"], "b" * 40)
 
-    def test_bad_play_configuration_does_not_stop_another_channel(self):
-        settings = {"GOOGLE_PLAY_TRACK": "production", "GOOGLE_PLAY_BOOTSTRAP_COMPLETE": "true",
+    def test_unready_play_production_does_not_stop_another_channel(self):
+        settings = {"GOOGLE_PLAY_TRACK": "production", "GOOGLE_PLAY_PRODUCTION_READY": "false",
                     "AUR_PACKAGE_NAME": "example"}
         secrets = {"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON", "AUR_SSH_KEY"}
         assets = {"pleazyng-android-play.aab", "pleazyng-linux-x64.tar.gz",
@@ -337,7 +362,7 @@ class CorePublicationTests(unittest.TestCase):
              patch.object(release, "ensure_channel_run", return_value={"databaseId": 42}) as dispatch:
             completed, _, failures = release.publish_configured_channels("v3.0.1", "3.0.1", release_sha="a" * 40,
                                                                          include_webos_release=True)
-            self.assertTrue(any("Google Play configuration" in error for error in failures))
+            self.assertFalse(failures)
             self.assertTrue(any(item["channel"] == "AUR" for item in completed))
             self.assertTrue(all(call.args[2].get("channel") != "google-play" for call in dispatch.call_args_list))
 

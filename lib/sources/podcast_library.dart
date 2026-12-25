@@ -42,8 +42,7 @@ class PodcastLibrary {
     return sources.importPodcastSubscriptions([PodcastSubscription(title: title, url: subscription.url)]);
   }
 
-  /// Refresh only connected podcast feeds. ABS libraries are indexed through
-  /// their existing source scan, preserving server pagination and permissions.
+  /// Refresh connected RSS and Atom feeds through the podcast automation owner.
   Future<int> refreshFeeds() async {
     await sources.ready;
     sources.requireSession();
@@ -51,6 +50,24 @@ class PodcastLibrary {
     await sources.podcastAutomation.refresh(force: true);
     sources.requireSession(epoch);
     return sources.podcastAutomation.lastFailedCount;
+  }
+
+  /// Index every connected Audiobookshelf server independently.
+  Future<int> refreshServers(Iterable<FileSource> servers) async {
+    await sources.ready;
+    sources.requireSession();
+    final epoch = sources.generation;
+    var failures = 0;
+    for (final server in servers) {
+      sources.requireSession(epoch);
+      try {
+        await sources.scan(server.id, podcastsOnly: true);
+      } catch (_) {
+        sources.requireSession(epoch);
+        failures++;
+      }
+    }
+    return failures;
   }
 
   static PublicationProgress seed(SourceEntry episode, {String session = ''}) {

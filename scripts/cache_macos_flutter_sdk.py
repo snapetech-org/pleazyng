@@ -108,7 +108,7 @@ def _ensure_private_directory(path: Path) -> Path:
         raise RuntimeError("Flutter cache path must be absolute")
     lexical = Path(os.path.abspath(expanded))
     resolved = lexical.resolve(strict=False)
-    if not lexical.is_relative_to(home) or not resolved.is_relative_to(home):
+    if lexical == home or not lexical.is_relative_to(home) or not resolved.is_relative_to(home):
         raise RuntimeError("Flutter cache must stay inside the JIT user's home directory")
     cursor = home
     for part in lexical.relative_to(home).parts:

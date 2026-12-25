@@ -70,7 +70,7 @@ abstract final class NgPersonLayout {
   static const double rowTitleTop = 224;
 
   /// Posters start 6 in, so the focused card (1.06 and its 4 dp ring) lands on the safe line.
-  static const double rowLeft = 54;
+  static const double rowLeft = NgMovieLayout.left + 6;
   static const double rowTop = 258;
   static const Size poster = Size(98, 147);
   static const double posterRadius = 10;

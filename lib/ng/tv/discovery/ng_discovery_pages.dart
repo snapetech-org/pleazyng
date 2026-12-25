@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../../focus/back_press.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../navigation/tv_screen_hooks.dart';
 import '../detail/ng_detail_backdrop.dart';
@@ -18,15 +18,14 @@ import '../onboarding/ng_onb_page.dart' show NgClock;
 import '../parts/ng_art.dart';
 import '../theme/ng_tokens.dart';
 
-/// Back (Escape, the remote's back key) pops the route, like the system back does on a device.
-KeyEventResult _popOnBack(BuildContext context, KeyEvent event) {
-  if (event is KeyDownEvent &&
-      (event.logicalKey == LogicalKeyboardKey.escape || event.logicalKey == LogicalKeyboardKey.goBack)) {
-    unawaited(Navigator.of(context).maybePop());
-    return KeyEventResult.handled;
-  }
-  return KeyEventResult.ignored;
-}
+/// One press at a time reaches these pages, so they share one gate.
+final _backGate = BackPressGate();
+
+/// Back (Escape, the remote's back key) pops the route, like the system back does on a device. It pops on the key's
+/// release, and only for a press this page saw begin: popping on the press let the release reach Find your next
+/// below as a system Back, which left a second Find your next page under it (12-17).
+KeyEventResult _popOnBack(BuildContext context, KeyEvent event) =>
+    _backGate.handle(event, () => unawaited(Navigator.of(context).maybePop()));
 
 /// Find your next, saved picks (`hb-02`) and history, over Keith's `_SavedPicksScreen` and DiscoveryHistoryScreen: the
 /// title (while picking for compare or vote it counts the chosen ones), his header actions as chips with his enabling

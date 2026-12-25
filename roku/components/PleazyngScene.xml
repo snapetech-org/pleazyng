@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component name="PleazyngScene" extends="Scene">
     <script type="text/brightscript" uri="pkg:/source/config.brs" />
+    <script type="text/brightscript" uri="pkg:/source/private_network.brs" />
     <script type="text/brightscript" uri="pkg:/components/PleazyngScene.brs" />
     <children>
         <!-- One FHD design plane. Roku scales it for the active output mode.
@@ -16,11 +17,19 @@
         <Label id="status" translation="[126,718]" width="552" height="252" wrap="true" vertAlign="top" font="font:MediumSystemFont" color="0xD1D5DBFF" />
         <Label id="heading" translation="[866,98]" width="922" height="98" color="0xF5F7FAFF" font="font:LargeBoldSystemFont" text="Pleazyng" />
         <LabelList id="menu" translation="[860,224]" itemSize="[924,102]" numRows="7" color="0xD1D5DBFF" focusedColor="0x07080BFF" />
+        <Group id="privatePair" visible="false" translation="[0,0]">
+            <Rectangle width="1920" height="1080" color="0x07080BFF" />
+            <Label id="privatePairHeading" translation="[180,112]" width="1560" height="100" horizAlign="center" color="0xF5F7FAFF" font="font:LargeBoldSystemFont" text="Pair a private connection" />
+            <Label id="privatePairInstructions" translation="[220,232]" width="1480" height="132" horizAlign="center" wrap="true" color="0xD1D5DBFF" font="font:MediumSystemFont" />
+            <QRCode id="privatePairCode" translation="[660,390]" width="600" height="600" pixel="8" border="4" />
+            <Label id="privatePairStatus" translation="[220,1000]" width="1480" height="54" horizAlign="center" color="0xB8C0CCFF" font="font:MediumSystemFont" />
+        </Group>
         <Video id="player" width="1920" height="1080" visible="false" enableUI="true" />
         <SoundEffect id="steamSound1" />
         <SoundEffect id="steamSound2" />
         <Poster id="steamFrame" width="1920" height="1080" visible="false" loadDisplayMode="scaleToFit" />
         <Audio id="audio" />
         <ChannelStore id="store" />
+        <PrivatePairTask id="privatePairTask" />
     </children>
 </component>

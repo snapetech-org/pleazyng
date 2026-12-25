@@ -173,7 +173,7 @@ Future<void> waitFor(bool Function() predicate) async {
 
 class _LocalOutput implements CalderaAudioOutput {
   Object? owner;
-  final client = HttpClient();
+  final client = createCalderaLanHttpClient();
   StreamSubscription<List<int>>? subscription;
   final bytes = <int>[];
   bool accept = true;

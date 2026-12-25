@@ -33,6 +33,7 @@ from release_all_platforms import (  # noqa: E402
     ensure_tag,
     failed_preflight_ci_run,
     failed_release_preflight_without_build,
+    matching_candidate_build,
     select_apple_runner_pool,
     trusted_preflight_ci_run,
     release_ci_source,
@@ -49,7 +50,10 @@ class AppleRunnerRoutingTests(unittest.TestCase):
             "status": "completed",
             "conclusion": "failure",
             "jobs": [
-                {"name": "Validate release request", "status": "completed", "conclusion": "failure"},
+                {"name": "Select available compatible runners", "status": "completed", "conclusion": "success"},
+                {"name": "Validate release request", "status": "completed", "conclusion": "failure",
+                 "steps": [{"name": "Validate immutable release tag against trusted main",
+                            "status": "completed", "conclusion": "failure"}]},
                 {"name": "build-ios", "status": "completed", "conclusion": "skipped"},
                 {"name": "create-release", "status": "completed", "conclusion": "skipped"},
             ],
@@ -65,6 +69,19 @@ class AppleRunnerRoutingTests(unittest.TestCase):
             ],
         }
         self.assertFalse(failed_release_preflight_without_build(started_build))
+
+        wrong_failure = {
+            **rejected_request,
+            "jobs": [
+                {"name": "Select available compatible runners", "status": "completed", "conclusion": "success"},
+                {"name": "Validate release request", "status": "completed", "conclusion": "failure",
+                 "steps": [{"name": "Resolve release request", "status": "completed",
+                            "conclusion": "failure"}]},
+                {"name": "build-ios", "status": "completed", "conclusion": "skipped"},
+                {"name": "create-release", "status": "completed", "conclusion": "skipped"},
+            ],
+        }
+        self.assertFalse(failed_release_preflight_without_build(wrong_failure))
 
     def test_hosted_apple_sidecar_cleanup_is_allowlisted_by_both_tag_guards(self) -> None:
         paths = {
@@ -168,11 +185,25 @@ class AppleRunnerRoutingTests(unittest.TestCase):
             allow_failure=False,
         )
 
+    @patch("release_all_platforms.wait_for_run")
+    @patch("release_all_platforms.workflow_runs")
+    @patch("release_all_platforms.command")
+    def test_unsigned_private_release_uses_shared_broker(self, _command, runs, wait):
+        run = {"databaseId": 21, "event": "workflow_dispatch",
+               "createdAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+        runs.return_value = [run]
+        for signing in ("false", "true"):
+            dispatch("snapetech-org/pleazyng", "build.yml", "main", {
+                "action": "release", "execution_profile": "hybrid", "tvos_runner_pool": "private",
+                "include_apple_store_build": signing, "prepare_homebrew_cask": "false",
+            }, "private release")
+            self.assertEqual(wait.call_args.kwargs["private_apple"], signing == "true")
+
     @patch("release_all_platforms.configured_repo_variables")
     @patch("release_all_platforms.wait_for_run")
     @patch("release_all_platforms.workflow_runs")
     @patch("release_all_platforms.command")
-    def test_captured_dispatch_watches_for_rosetta_unless_mac_unavailable(
+    def test_captured_dispatch_leaves_automatic_rosetta_to_shared_broker(
         self, _command, workflow_runs, wait_for_run_mock, variables,
     ) -> None:
         run = {
@@ -181,17 +212,19 @@ class AppleRunnerRoutingTests(unittest.TestCase):
             "createdAt": dt.datetime.now(dt.timezone.utc).isoformat(),
         }
         workflow_runs.return_value = [run]
-        for pool, signing_unavailable, expected in (
-            ("", False, True),
-            ("private", False, True),
-            ("private", True, False),
+        for pool, route, signing_unavailable, expected in (
+            ("", "auto", False, False),
+            ("", "private", False, True),
+            ("private", "auto", False, True),
+            ("private", "auto", True, False),
+            ("", "hosted", False, False),
         ):
-            with self.subTest(pool=pool, signing_unavailable=signing_unavailable):
+            with self.subTest(pool=pool, route=route, signing_unavailable=signing_unavailable):
                 variables.return_value = {"APPLE_NATIVE_CI_RUNNER_POOL": pool}
                 dispatch(
                     "snapetech-org/pleazyng", "build.yml", "main",
                     {"candidate_ref": "v3.0.51-candidate.fixture", "execution_profile": "hybrid",
-                     "tvos_runner_pool": "auto", "private_apple_signing_unavailable": str(signing_unavailable).lower()},
+                     "tvos_runner_pool": route, "private_apple_signing_unavailable": str(signing_unavailable).lower()},
                     "captured Apple route",
                 )
                 wait_for_run_mock.assert_called_with(
@@ -205,9 +238,9 @@ class AppleRunnerRoutingTests(unittest.TestCase):
         "jobs": [{"name": "Build Windows (arm64)", "status": "completed", "conclusion": "success"}],
     })
     @patch("release_all_platforms.active_run", return_value=None)
-    @patch("release_all_platforms.matching_run", return_value=None)
+    @patch("release_all_platforms.matching_candidate_build", return_value=None)
     def test_candidate_dispatch_selects_available_unsigned_apple_capacity(
-        self, _matching_run, _active_run, dispatch_mock, _ensure_main,
+        self, _matching_candidate_build, _active_run, dispatch_mock, _ensure_main,
     ) -> None:
         ensure_candidate_build("3.0.34", "a" * 40)
 
@@ -221,9 +254,9 @@ class AppleRunnerRoutingTests(unittest.TestCase):
         "jobs": [{"name": "Build Windows (arm64)", "status": "completed", "conclusion": "success"}],
     })
     @patch("release_all_platforms.active_run", return_value=None)
-    @patch("release_all_platforms.matching_run", return_value=None)
-    def test_private_apple_route_is_only_selected_for_requested_signing(
-        self, _matching_run, _active_run, dispatch_mock, _ensure_main, _signed_steps,
+    @patch("release_all_platforms.matching_candidate_build", return_value=None)
+    def test_explicit_private_apple_route_is_honored_for_signing(
+        self, _matching_candidate_build, _active_run, dispatch_mock, _ensure_main, _signed_steps,
     ) -> None:
         ensure_candidate_build(
             "3.0.34", "b" * 40, tvos_runner_pool="auto", macos_runner_pool="private",
@@ -238,7 +271,10 @@ class AppleRunnerRoutingTests(unittest.TestCase):
     @patch("release_all_platforms.command")
     @patch("release_all_platforms.gh_json")
     @patch("release_all_platforms.subprocess.Popen")
-    @patch("release_all_platforms.matching_run", return_value={"databaseId": 7, "status": "in_progress"})
+    @patch(
+        "release_all_platforms.matching_candidate_build",
+        return_value={"databaseId": 7, "status": "in_progress"},
+    )
     def test_candidate_keeps_unassigned_hosted_tvos_queued_after_other_builds_pass(
         self, _matching, popen, gh_json, command, _sleep,
     ):
@@ -573,6 +609,72 @@ class ReleaseCIGateManifestTests(unittest.TestCase):
 
 
 class ReleaseCandidateBuildGateTests(unittest.TestCase):
+    @patch("release_all_platforms.workflow_runs")
+    @patch("release_all_platforms.failed_release_preflight_without_build")
+    def test_latest_validation_only_rejection_does_not_hide_active_candidate(
+        self, failed_preflight, runs,
+    ) -> None:
+        rejected = {
+            "databaseId": 42,
+            "headSha": "b" * 40,
+            "event": "workflow_dispatch",
+            "displayTitle": "action:build:pool:hybrid:mode:release:version:3.0.0",
+            "status": "completed",
+            "conclusion": "failure",
+            "createdAt": "2026-12-22T00:20:00Z",
+        }
+        active = {
+            "databaseId": 41,
+            "headSha": "b" * 40,
+            "event": "workflow_dispatch",
+            "displayTitle": "action:build:pool:hybrid:mode:release:version:3.0.0",
+            "status": "queued",
+            "conclusion": None,
+            "createdAt": "2026-12-22T00:10:00Z",
+        }
+        runs.return_value = [active, rejected]
+        failed_preflight.side_effect = lambda run: run["databaseId"] == rejected["databaseId"]
+
+        selected = matching_candidate_build(
+            "snapetech-org/pleazyng",
+            "build.yml",
+            "b" * 40,
+            ref="main",
+            expected_title=("action:build:pool:hybrid:mode:release:version:3.0.0",),
+        )
+
+        self.assertIs(selected, active)
+        failed_preflight.assert_any_call(rejected)
+        failed_preflight.assert_any_call(active)
+
+    @patch("release_all_platforms.workflow_runs")
+    @patch("release_all_platforms.failed_release_preflight_without_build", return_value=False)
+    def test_platform_failed_candidate_remains_selected_for_normal_failure_handling(
+        self, failed_preflight, runs,
+    ) -> None:
+        failed = {
+            "databaseId": 10,
+            "headSha": "b" * 40,
+            "event": "workflow_dispatch",
+            "displayTitle": "action:build:pool:hybrid:mode:release:version:3.0.0",
+            "status": "completed",
+            "conclusion": "failure",
+            "createdAt": "2026-12-22T00:34:34Z",
+        }
+        runs.return_value = [failed]
+
+        self.assertIs(
+            matching_candidate_build(
+                "snapetech-org/pleazyng",
+                "build.yml",
+                "b" * 40,
+                ref="main",
+                expected_title="action:build:pool:hybrid:mode:release:version:3.0.0",
+            ),
+            failed,
+        )
+        failed_preflight.assert_called_once_with(failed)
+
     def test_signed_apple_step_must_succeed_before_reusing_a_candidate(self) -> None:
         run = {
             "jobs": [
@@ -599,9 +701,9 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         "jobs": [{"name": "Build Windows (arm64)", "status": "completed", "conclusion": "success"}],
     })
     @patch("release_all_platforms.active_run", return_value={"databaseId": 46899854404, "status": "queued"})
-    @patch("release_all_platforms.matching_run", return_value=None)
+    @patch("release_all_platforms.matching_candidate_build", return_value=None)
     def test_dispatches_newer_source_while_older_candidate_is_queued(
-        self, _matching_run, _active_run, dispatch, ensure_main
+        self, _matching_candidate_build, _active_run, dispatch, ensure_main
     ) -> None:
         commit_sha = "b" * 40
         ensure_candidate_build("3.0.0", commit_sha)
@@ -642,9 +744,9 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         ],
     })
     @patch("release_all_platforms.active_run", return_value=None)
-    @patch("release_all_platforms.matching_run", return_value=None)
+    @patch("release_all_platforms.matching_candidate_build", return_value=None)
     def test_signed_apple_candidate_keeps_hybrid_pool_title(
-        self, _matching_run, _active_run, dispatch, _ensure_main, _successful_job, _successful_step
+        self, _matching_candidate_build, _active_run, dispatch, _ensure_main, _successful_job, _successful_step
     ) -> None:
         ensure_candidate_build("3.0.0", "e" * 40, include_apple_store_build=True)
 
@@ -656,15 +758,15 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         )
 
     @patch("release_all_platforms.run_has_successful_job", return_value=True)
-    @patch("release_all_platforms.matching_run")
+    @patch("release_all_platforms.matching_candidate_build")
     def test_reuses_only_a_successful_exact_version_candidate(
-        self, matching_run, _arm64_job
+        self, matching_candidate, _arm64_job
     ) -> None:
         successful = {"databaseId": 123, "status": "completed", "conclusion": "success"}
-        matching_run.return_value = successful
+        matching_candidate.return_value = successful
 
         self.assertIs(ensure_candidate_build("3.0.0", "b" * 40), successful)
-        matching_run.assert_called_once_with(
+        matching_candidate.assert_called_once_with(
             "snapetech-org/pleazyng",
             "build.yml",
             "b" * 40,
@@ -676,45 +778,45 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
             ),
         )
 
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run")
-    @patch("release_all_platforms.matching_run")
-    def test_failed_candidate_does_not_attempt_a_private_retry(self, matching_run, verify) -> None:
-        matching_run.return_value = {"databaseId": 124, "status": "completed", "conclusion": "failure"}
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run")
+    @patch("release_all_platforms.matching_candidate_build")
+    def test_failed_candidate_requires_a_fresh_capacity_selection(self, matching_candidate, verify) -> None:
+        matching_candidate.return_value = {"databaseId": 124, "status": "completed", "conclusion": "failure"}
 
-        with self.assertRaisesRegex(ReleaseError, "hosted failures never reroute to private JIT automatically"):
+        with self.assertRaisesRegex(ReleaseError, "the failed run cannot change runner selection"):
             ensure_candidate_build("3.0.0", "b" * 40)
         verify.assert_not_called()
 
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run")
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run")
     @patch("release_all_platforms.dispatch")
-    @patch("release_all_platforms.matching_run", return_value={
+    @patch("release_all_platforms.matching_candidate_build", return_value={
         "databaseId": 124, "status": "completed", "conclusion": "failure",
     })
-    def test_failed_hosted_candidate_does_not_retry_privately(
-        self, _matching_run, dispatch, verify
+    def test_failed_hosted_candidate_requires_a_fresh_capacity_selection(
+        self, _matching_candidate_build, dispatch, verify
     ) -> None:
-        with self.assertRaisesRegex(ReleaseError, "hosted failures never reroute to private JIT automatically"):
+        with self.assertRaisesRegex(ReleaseError, "the failed run cannot change runner selection"):
             ensure_candidate_build("3.0.0", "b" * 40)
 
         dispatch.assert_not_called()
         verify.assert_not_called()
 
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run")
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run")
     @patch("release_all_platforms.dispatch")
-    @patch("release_all_platforms.matching_run")
+    @patch("release_all_platforms.matching_candidate_build")
     @patch("release_all_platforms.active_run")
     @patch("release_all_platforms.ensure_remote_main_sha")
     @patch("release_all_platforms.wait_for_run", return_value={
         "databaseId": 124, "status": "completed", "conclusion": "failure",
     })
-    def test_active_failed_candidate_does_not_retry_privately(
-        self, wait, _ensure_main, _active, matching_run, dispatch, verify,
+    def test_active_failed_candidate_requires_a_fresh_capacity_selection(
+        self, wait, _ensure_main, _active, matching_candidate, dispatch, verify,
     ) -> None:
-        matching_run.return_value = {
+        matching_candidate.return_value = {
             "databaseId": 124, "status": "in_progress", "conclusion": None,
         }
 
-        with self.assertRaisesRegex(ReleaseError, "hosted failures never reroute to private JIT automatically"):
+        with self.assertRaisesRegex(ReleaseError, "the failed run cannot change runner selection"):
             ensure_candidate_build("3.0.0", "b" * 40)
 
         wait.assert_called_once_with(
@@ -725,7 +827,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         dispatch.assert_not_called()
         verify.assert_not_called()
 
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run")
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run")
     @patch("release_all_platforms.gh_json", return_value={
         "databaseId": 43826939425,
         "status": "completed",
@@ -758,7 +860,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         )
         verify.assert_not_called()
 
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run")
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run")
     @patch("release_all_platforms.matching_run", return_value={
         "databaseId": 43826939426,
         "status": "completed",
@@ -781,8 +883,8 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
 
         verify.assert_not_called()
 
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run",
-           side_effect=RunnerAcquisitionError("tvOS was not proven canceled before hosted runner acquisition"))
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run",
+           side_effect=RunnerAcquisitionError("Apple was not proven canceled before hosted runner acquisition"))
     @patch("release_all_platforms.matching_run")
     def test_permitted_retry_still_requires_exact_unassigned_tvos_evidence(
         self, matching_run, verify,
@@ -800,7 +902,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
 
         with self.assertRaisesRegex(
             ReleaseError,
-            r"build-macos \(timed_out\).*does not prove a tvOS runner-acquisition cancellation.*no private recovery was started",
+            r"build-macos \(timed_out\).*does not prove an Apple hosted runner-acquisition cancellation.*no private recovery was started",
         ):
             ensure_release(
                 "v3.0.36", "c" * 40, include_webos_release=True,
@@ -816,7 +918,9 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         "databaseId": 48, "status": "completed", "conclusion": "success",
     })
     @patch("release_all_platforms.verify_platform_recovery", return_value={"source_run_id": 47})
-    @patch("release_all_platforms.verify_unacquired_hosted_tvos_run", return_value={"run_id": 47})
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run", return_value={
+        "run_id": 47, "apple_job_name": "Build tvOS developer package (arm64)",
+    })
     @patch("release_all_platforms.matching_run")
     def test_private_recovery_requires_policy_and_verified_unassigned_tvos(
         self, matching_run, verify_tvos, verify_recovery, dispatch, _ensure_main,
@@ -850,6 +954,68 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         self.assertEqual(fields["tvos_runner_pool"], "private")
         self.assertEqual(fields["reuse_platform_run_id"], "47")
         self.assertEqual(fields["reuse_webos_run_id"], "47")
+
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run", return_value={
+        "run_id": 47,
+        "apple_job_name": "Build tvOS developer package (arm64)",
+        "requires_full_matrix_retry": True,
+    })
+    @patch("release_all_platforms.matching_run", return_value={
+        "databaseId": 47,
+        "status": "completed",
+        "conclusion": "cancelled",
+        "jobs": [{
+            "name": "Build tvOS developer package (arm64)",
+            "status": "completed",
+            "conclusion": "cancelled",
+        }],
+    })
+    def test_incomplete_apple_matrix_cannot_use_tvos_only_recovery(
+        self, _matching, _verify_apple,
+    ) -> None:
+        with self.assertRaisesRegex(ReleaseError, "exact frozen candidate"):
+            ensure_release(
+                "v3.0.36", "c" * 40, include_webos_release=True,
+                allow_private_apple_retry=True,
+            )
+
+    @patch("release_all_platforms.gh_json", return_value={"commit": {"sha": "d" * 40}})
+    @patch("release_all_platforms.ensure_frozen_release_source")
+    @patch("release_all_platforms.ensure_remote_main_sha")
+    @patch("release_all_platforms.dispatch", return_value={
+        "databaseId": 49, "status": "queued", "conclusion": None,
+    })
+    @patch("release_all_platforms.matching_run", return_value=None)
+    @patch("release_all_platforms.verify_unacquired_hosted_apple_run", return_value={"run_id": 47})
+    def test_full_hosted_retry_rebuilds_from_exact_candidate_with_unique_identity(
+        self, verify_tvos, _matching, dispatch, _ensure_main, verify_candidate, _gh_json,
+    ) -> None:
+        source_sha = "c" * 40
+        candidate = f"v3.0.36-candidate.{source_sha}"
+
+        result = ensure_release(
+            "v3.0.36", source_sha, include_webos_release=True,
+            candidate_ref=candidate, tvos_runner_pool="hosted",
+            macos_runner_pool="hosted", ios_runner_pool="hosted",
+            runner_acquisition_retry_of=47, start_only=True,
+        )
+
+        self.assertEqual(result["databaseId"], 49)
+        verify_candidate.assert_called_once_with(candidate, source_sha)
+        verify_tvos.assert_called_once_with(
+            47, source_sha, "3.0.36", action="release", candidate_ref=candidate,
+        )
+        fields = dispatch.call_args.args[3]
+        self.assertEqual(fields["candidate_ref"], candidate)
+        self.assertEqual(fields["tvos_runner_pool"], "hosted")
+        self.assertEqual(fields["reuse_repaired_run_id"], "47")
+        self.assertEqual(fields["rebuild_tvos"], "true")
+        self.assertNotIn("reuse_platform_run_id", fields)
+        self.assertEqual(
+            dispatch.call_args.kwargs["expected_title"],
+            "action:release:pool:hybrid:tag:v3.0.36:runner-retry-of:47",
+        )
+        self.assertEqual(dispatch.call_args.kwargs["expected_sha"], "d" * 40)
 
 
 class ImmutableReleaseTagTests(unittest.TestCase):

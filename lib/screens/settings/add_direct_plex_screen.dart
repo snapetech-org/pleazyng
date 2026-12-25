@@ -35,8 +35,15 @@ class AddDirectPlexScreen extends StatefulWidget {
   final Profile? targetProfile;
   final DiscoveredPlexServer? initialServer;
   final bool autoConnect;
+  final String? privateUrl;
 
-  const AddDirectPlexScreen({super.key, this.targetProfile, this.initialServer, this.autoConnect = false});
+  const AddDirectPlexScreen({
+    super.key,
+    this.targetProfile,
+    this.initialServer,
+    this.privateUrl,
+    this.autoConnect = false,
+  });
 
   @override
   State<AddDirectPlexScreen> createState() => _AddDirectPlexScreenState();
@@ -62,7 +69,7 @@ class _AddDirectPlexScreenState extends State<AddDirectPlexScreen>
   @override
   void initState() {
     super.initState();
-    final initialUrl = widget.initialServer?.address ?? '';
+    final initialUrl = widget.privateUrl ?? widget.initialServer?.address ?? '';
     _urlController = createTextEditingController(text: initialUrl);
     _tokenController = createTextEditingController();
 
@@ -72,7 +79,7 @@ class _AddDirectPlexScreenState extends State<AddDirectPlexScreen>
     _connectFocus = FocusNode(debugLabel: 'DirectPlex.connect');
     _changeServerFocus = FocusNode(debugLabel: 'DirectPlex.changeServer');
 
-    _startGdmDiscovery();
+    if (widget.privateUrl == null) _startGdmDiscovery();
 
     if (initialUrl.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

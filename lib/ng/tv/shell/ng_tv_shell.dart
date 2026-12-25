@@ -1,8 +1,13 @@
 import '../../../screens/sources/source_navigation.dart';
+import '../../../discovery/discovery_store.dart';
+import '../../../games/game_library_controller.dart';
+import '../../../games/romm/romm_controller.dart';
+import '../../../services/remote_streams/remote_streaming_provider.dart';
+import 'ng_configured_destinations.dart';
 import '../../../screens/settings/services_settings_screen.dart';
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -14,11 +19,15 @@ import '../../../navigation/settings_shortcut.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../services/watch_actions.dart';
 import '../../core/library/ng_copy_watch_sync.dart';
+import '../../core/library/ng_browse_model.dart';
+import '../../core/library/ng_library_data.dart';
 import '../../core/library/ng_library_prefs.dart';
+import '../../core/prefs/ng_prefs.dart';
 import '../../core/titles/library_roles.dart';
 import '../debug/ng_legacy_detector.dart';
 import '../debug/ng_preview.dart';
 import '../library/ng_library_host.dart';
+import '../library/ng_library_screen.dart';
 import '../../../focus/back_press.dart';
 import '../../../focus/covered_route_focus_boundary.dart';
 import '../../../i18n/strings.g.dart';
@@ -42,6 +51,7 @@ import '../../../providers/libraries_provider.dart';
 import '../../../providers/multi_server_provider.dart';
 import '../../../providers/offline_mode_provider.dart';
 import '../../../providers/seerr_account_provider.dart';
+import '../../../providers/trackers_provider.dart';
 import '../../../screens/companion_remote/mobile_remote_screen.dart';
 import '../../../screens/profile/profile_switch_screen.dart';
 import '../../../screens/profile/profile_teardown.dart';
@@ -51,6 +61,7 @@ import '../../../services/music/music_endpoint_mode.dart';
 import '../../../services/music/music_playback_service.dart';
 import '../../../services/new_episode_notification_service.dart';
 import '../../../services/settings_service.dart';
+import '../../../sources/publication_shelf.dart';
 import '../../../sources/source_controller.dart';
 import '../../../utils/apple_store_profile.dart';
 import '../../../utils/content_utils.dart';
@@ -88,6 +99,7 @@ import 'ng_menu_panel.dart';
 import 'ng_rail_entries.dart';
 import 'ng_shell_rules.dart';
 import 'ng_shell_frame.dart';
+import 'ng_shell_pages.dart';
 
 /// The [UiHooks.tvShell] builder: the new TV shell in place of MainScreen.
 Widget? buildNgTvShell(BuildContext context, TvShellRequest request) => NgTvShell(
@@ -170,6 +182,38 @@ class NgTvShellState extends State<NgTvShell>
 
   OfflineModeProvider? _offlineModeProvider;
   SourceController? _navigationSources;
+  StreamSubscription<void>? _destinationChanges;
+  Record? _destinationScope;
+  int _destinationRead = 0;
+  Set<String> _storedDestinations = const {};
+
+  void _bindDestinations(SourceController? sources) {
+    final profile = sources?.blocked == false ? sources?.profileId : null;
+    final scope = (sources, profile, sources?.generation);
+    if (scope == _destinationScope) return;
+    _destinationScope = scope;
+    unawaited(_destinationChanges?.cancel());
+    _storedDestinations = const {};
+    if (sources == null || profile == null) return;
+    final repository = sources.repository;
+    Future<void> refresh() async {
+      final read = ++_destinationRead;
+      final ids = await configuredPreferenceDestinations(repository, profile);
+      if (mounted && scope == _destinationScope && read == _destinationRead && !setEquals(ids, _storedDestinations)) {
+        setState(() => _storedDestinations = ids);
+      }
+    }
+
+    _destinationChanges = repository
+        .preferenceChanges({
+          GameLibraryController.preferenceKey,
+          RommController.preferenceKey,
+          DiscoveryStore.preferenceKey,
+        })
+        .listen((_) => unawaited(refresh()));
+    unawaited(refresh());
+  }
+
   bool _hasFileSources = false;
   MultiServerProvider? _multiServerProvider;
   CatalogSourcesProvider? _catalogSourcesProvider;
@@ -207,10 +251,10 @@ class NgTvShellState extends State<NgTvShell>
     NgSearchRequest.pending.addListener(_onSearchRequest);
     UiHooks.openMusicDestination = _showMusicDestination;
     _copyWatchSync = NgCopyWatchSync(
-      enabled: () => _libraryPrefs.shareWatched,
+      enabled: () => _libraryPrefs.mergeCopies && _libraryPrefs.shareWatched,
       mark: (item, watched) async {
-        if (!mounted) return;
-        await WatchActions.setWatched(context, item, watched: watched);
+        if (!mounted) return WatchMarkOutcome.skipped;
+        return WatchActions.setWatched(context, item, watched: watched);
       },
     );
     WidgetsBinding.instance.addObserver(this);
@@ -238,6 +282,7 @@ class NgTvShellState extends State<NgTvShell>
         railSettings.listenable(SettingsService.librariesSectionExpanded),
         railSettings.listenable(SettingsService.groupLibrariesByServer),
         railSettings.listenable(SettingsService.hideEmptyLibraries),
+        railSettings.listenable(NgPrefs.railMoreExpandedPref),
       ])..addListener(_rebuildRail);
     }
     _showExploreTabListenable = SettingsService.instanceOrNull?.listenable(SettingsService.showExploreTab);
@@ -265,12 +310,18 @@ class NgTvShellState extends State<NgTvShell>
     _mountedTabs.add(_currentTab);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(seconds: 2), () {
+        if (!mounted || _isOffline) return;
+        _prewarmTopLibraries();
+      });
       Future.delayed(const Duration(seconds: 3), () {
         if (mounted) warmUpTvVirtualKeyboardText(context);
       });
     });
 
     if (!_isOffline) setupWatchTogetherCallback();
+    // Before the first page builds: it paints from this profile's rows on disk.
+    NgLibraryTabCache.useProfile(context.read<ActiveProfileProvider?>()?.activeId);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -391,7 +442,9 @@ class NgTvShellState extends State<NgTvShell>
     _libraryPrefs
       ..removeListener(_onLibraryPrefs)
       ..dispose();
+    _copyWatchSync.reset();
     _copyWatchSync.dispose();
+    unawaited(_destinationChanges?.cancel());
     releaseWatchTogetherCallback();
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(handleScreensaverHardwareKey);
@@ -437,9 +490,11 @@ class NgTvShellState extends State<NgTvShell>
     if (id != _lastSeenProfileId || invalidate) {
       _selectionRevision++;
       AppDetailActions.forgetPickedTracks();
+      _copyWatchSync.reset();
     }
     _lastSeenProfileId = id;
     _wasBindingPrev = isBindingNow;
+    NgLibraryTabCache.useProfile(id);
 
     if (id != _explorePinApprovedProfileId) {
       _explorePinApprovedProfileId = null;
@@ -454,7 +509,36 @@ class NgTvShellState extends State<NgTvShell>
     }
     _hadProfiles = hasProfilesNow;
 
-    if (invalidate) unawaited(invalidateSessionData());
+    if (invalidate) {
+      NgLibraryTabCache.clear();
+      unawaited(invalidateSessionData());
+    }
+  }
+
+  void _prewarmTopLibraries() {
+    final all = context.read<LibrariesProvider>().libraries;
+    final hidden = context.read<HiddenLibrariesProvider>().hiddenLibraryKeys;
+    final visible = visibleMediaLibraries(
+      all,
+      hiddenKeys: hidden,
+      hideEmpty: SettingsService.instanceOrNull?.read(SettingsService.hideEmptyLibraries) ?? false,
+    );
+    final groups = _libraryPrefs.groupsFor(visible);
+    final subjects = <NgLibrarySubject>[];
+    final seen = <String>{};
+    for (final g in groups) {
+      if (NgLibraryHost.opensInNg(g.primary) && seen.add(g.primary.globalKey)) {
+        subjects.add(NgLibrarySubject.merged(g));
+      }
+    }
+    for (final lib in visible) {
+      if (NgLibraryHost.opensInNg(lib) && seen.add(lib.globalKey)) {
+        subjects.add(NgLibrarySubject.single(lib));
+      }
+    }
+    if (subjects.isEmpty) return;
+    final data = AppLibraryData(context.read<MultiServerProvider>());
+    unawaited(NgLibraryTabCache.prewarmSubjects(data, subjects));
   }
 
   void _bindProfileExploreTabPreference(String? profileId) {
@@ -930,6 +1014,9 @@ class NgTvShellState extends State<NgTvShell>
             context,
           ).push<void>(MaterialPageRoute(builder: (_) => const NgFindNextScreen(openSavedPicksOnStart: true))),
         );
+      case NgRailAction.more:
+        final settings = SettingsService.instance;
+        unawaited(settings.write(NgPrefs.railMoreExpandedPref, !NgPrefs.railMoreExpanded));
       case NgRailAction.librariesHeader:
         final settings = SettingsService.instance;
         unawaited(
@@ -947,8 +1034,18 @@ class NgTvShellState extends State<NgTvShell>
   }
 
   void _onRailOpenChanged(bool open) {
+    final changed = _railOpen != open;
     _railOpen = open;
     updateTvBackPassthrough();
+    // The strip at rest never lists what More holds, the open list does: the entries change with the rail.
+    if (changed && mounted && NgPrefs.railMoreExpanded) setState(() {});
+  }
+
+  /// The More row lists its entries while the viewer has it open and the list is on screen. The icon strip at rest
+  /// stays short either way; a page behind More then lights the More icon.
+  bool get _railMoreShown {
+    if (!NgPrefs.railMoreExpanded) return false;
+    return _railOpen || (SettingsService.instanceOrNull?.read(SettingsService.alwaysKeepSidebarOpen) ?? false);
   }
 
   List<NgRailEntry> _railEntries(BuildContext context) {
@@ -967,13 +1064,60 @@ class NgTvShellState extends State<NgTvShell>
     // Only whether a track is loaded matters here: select, so playback ticks never rebuild the shell.
     final hasTrack = context.select<MusicPlaybackService?, bool>((m) => m?.currentTrack != null);
     _libraryGroups = _libraryPrefs.groupsFor(visible);
+    NgCopyRegistry.instance.configure(
+      _libraryGroups,
+      merge: _libraryPrefs.mergeCopies,
+      excluded: _libraryPrefs.excluded,
+    );
     final sources = context.watch<SourceController?>();
+    _bindDestinations(sources);
+    final shelves = visiblePublicationShelves(sources);
+    final remoteConfigured = context.select<RemoteStreamingProvider?, bool>(
+      (remote) =>
+          !appleStoreRestricted &&
+          remote != null &&
+          remote.profileId == sources?.profileId &&
+          (remote.accounts.isNotEmpty || remote.addons.isNotEmpty),
+    );
+    final hasServer = context.select<MultiServerProvider, bool>((servers) => servers.expectedServerIds.isNotEmpty);
+    final hasSeerr = context.select<SeerrAccountProvider?, bool>((provider) => provider?.isConnected == true);
+    final hasTracker = context.select<TrackersProvider?, bool>(
+      (tracker) =>
+          tracker != null &&
+          (tracker.isMalConnected ||
+              tracker.isAnilistConnected ||
+              tracker.isSimklConnected ||
+              tracker.isTraktConnected ||
+              tracker.isMdblistConnected),
+    );
+    final files = sources != null && !sources.blocked && sources.sources.isNotEmpty;
+    NgRailEntry shelfEntry(PublicationShelf shelf) => NgRailEntry(
+      id: 'source:${shelf.name}',
+      action: NgRailAction.library,
+      label: shelfLabel(shelf),
+      icon: shelfIcon(shelf),
+      libraryKey: 'source:${shelf.name}',
+    );
+
     return buildNgRailEntries(
       librariesLabel: t.navigation.libraries,
       expanded: settings?.read(SettingsService.librariesSectionExpanded) ?? true,
       collapsedServers: _collapsedServers,
       connectorsLabel: t.connectorBrowser.title,
       savedPicksLabel: t.discover.findNext.saved,
+      moreLabel: t.ng.more,
+      showMore: _railMoreShown,
+      configuredIds: {
+        ..._storedDestinations,
+        if (sources != null && !sources.blocked) ...configuredSourceDestinations(sources.sources, sources.shelves),
+        if (files ||
+            hasServer ||
+            hasSeerr ||
+            hasTracker ||
+            remoteConfigured ||
+            _storedDestinations.contains('tab:games'))
+          'connectors',
+      },
       sources: [
         if (sources?.blocked != true) ...[
           NgRailEntry(
@@ -983,15 +1127,19 @@ class NgTvShellState extends State<NgTvShell>
             libraryKey: 'source:files',
             icon: Symbols.folder_open_rounded,
           ),
-          for (final shelf in visiblePublicationShelves(sources))
-            NgRailEntry(
-              id: 'source:${shelf.name}',
-              action: NgRailAction.library,
-              label: shelfLabel(shelf),
-              icon: shelfIcon(shelf),
-              libraryKey: 'source:${shelf.name}',
-            ),
+          for (final shelf in shelves.difference(readingPublicationShelves)) shelfEntry(shelf),
         ],
+      ],
+      publicationEntries: [
+        for (final shelf in shelves.intersection(readingPublicationShelves)) shelfEntry(shelf),
+        if (sources?.blocked == false)
+          NgRailEntry(
+            id: podcastSourceKey,
+            action: NgRailAction.library,
+            label: t.podcasts.title,
+            icon: Symbols.podcasts_rounded,
+            libraryKey: podcastSourceKey,
+          ),
       ],
       groups: _libraryGroups,
       visibleTabs: _visibleTabs(_isOffline),
@@ -1315,29 +1463,10 @@ class NgTvShellState extends State<NgTvShell>
   }
 
   Widget _buildPages() {
-    final pages = _buildTabPages();
-    if (!_musicMounted) return pages;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeFocus(
-          excluding: _musicShown,
-          child: Offstage(
-            offstage: _musicShown,
-            child: TickerMode(enabled: !_musicShown, child: pages),
-          ),
-        ),
-        ExcludeFocus(
-          excluding: !_musicShown,
-          child: Offstage(
-            offstage: !_musicShown,
-            child: TickerMode(
-              enabled: _musicShown,
-              child: NgMusicHomeScreen(key: _musicKey, embedded: true),
-            ),
-          ),
-        ),
-      ],
+    return NgShellPages(
+      pages: _buildTabPages(),
+      music: _musicMounted ? NgMusicHomeScreen(key: _musicKey, embedded: true) : null,
+      musicShown: _musicShown,
     );
   }
 
@@ -1427,6 +1556,13 @@ class NgTvShellState extends State<NgTvShell>
                         memory: _focusMemory,
                         child: NgShellFrame(
                           key: _frame,
+                          onTogglePinned: PlatformDetector.isDesktopOS()
+                              ? () {
+                                  final settings = SettingsService.instance;
+                                  const pref = SettingsService.alwaysKeepSidebarOpen;
+                                  unawaited(settings.write(pref, !settings.read(pref)));
+                                }
+                              : null,
                           pinned: SettingsService.instanceOrNull?.read(SettingsService.alwaysKeepSidebarOpen) ?? false,
                           entries: entries,
                           currentEntryId: _musicShown

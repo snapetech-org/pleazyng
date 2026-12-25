@@ -122,7 +122,13 @@ List<MediaStream> _mediaStreamsFromPlexPart(Object? raw, {Map<String, dynamic>? 
         ? PlexMappers.displayCriteriaFromJson(media, stream, part: part)
         : null;
     final isDolbyVision = kind == MediaStreamKind.video && _isDolbyVisionStream(stream, media: media, part: part);
-    final isHdr = criteria?.isHdr == true || isDolbyVision;
+    final range = stream['videoRangeType'] ?? stream['videoRange'];
+    final hdrType = kind == MediaStreamKind.video ? MediaHdrType.fromTags(range, stream['colorTrc']) : null;
+    final isHdr =
+        criteria?.isHdr == true ||
+        isDolbyVision ||
+        hdrType != null ||
+        (kind == MediaStreamKind.video && range?.toString().toLowerCase() == 'hdr');
     final doviProfile = isDolbyVision ? flexibleInt(stream['DOVIProfile']) : null;
 
     result.add(
@@ -140,6 +146,7 @@ List<MediaStream> _mediaStreamsFromPlexPart(Object? raw, {Map<String, dynamic>? 
         channels: flexibleInt(stream['channels']),
         frameRate: flexibleDouble(stream['frameRate']),
         hdr: isHdr,
+        hdrType: hdrType,
         dolbyVision: isDolbyVision,
         dolbyVisionProfile: doviProfile,
         interlaced: kind == MediaStreamKind.video ? _plexStreamIsInterlaced(stream) : null,
@@ -176,6 +183,13 @@ List<MediaStream> _fallbackStreamsFromPlexMedia(Map<String, dynamic>? media, Map
         kind: MediaStreamKind.video,
         codec: media['videoCodec']?.toString(),
         hdr: hasHdr,
+        hdrType: displayHints.contains('hlg')
+            ? MediaHdrType.hlg
+            : displayHints.contains('hdr10plus')
+            ? MediaHdrType.hdr10Plus
+            : displayHints.contains('hdr10')
+            ? MediaHdrType.hdr10
+            : null,
         dolbyVision: hasDolbyVision,
       ),
     );

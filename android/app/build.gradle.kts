@@ -241,6 +241,13 @@ val requestedFelAbis = providers.gradleProperty("plezyngFelAbis").orNull?.split(
     }
   }
 val mpvAbis = requestedFelAbis ?: allMpvAbis
+val requestedMilkRustAbis = providers.gradleProperty("pleazyngMilkRustAbis").orNull?.split(',')?.map(String::trim)
+  ?.also { abis ->
+    if (abis.isEmpty() || abis.any { it !in allMpvAbis } || abis.distinct().size != abis.size) {
+      throw GradleException("pleazyngMilkRustAbis must be a comma-separated subset of ${allMpvAbis.joinToString()}")
+    }
+  }
+val milkRustAbis = requestedMilkRustAbis ?: mpvAbis
 if (!mpvVerificationFile.readText().contains("<sha256 value=\"${mpvAar.getValue("checksum")}\"")) {
   throw GradleException(
     "$mpvVerificationFile doesn't check mpv-android against $mpvLockFile's sha256; run scripts/set_native_revision.sh"
@@ -957,6 +964,12 @@ val stageAndroidLiteRtModels = tasks.register<Exec>("stageAndroidLiteRtModels") 
     }
   )
 }
+// AGP consumes AI pack directories directly, without a mergeAssets task in the pack modules.
+if (playAiPacksBuild) {
+  tasks.matching { it.name.startsWith("assetPack") && it.name.endsWith("PreBundleTask") }.configureEach {
+    dependsOn(":ai_packs:motion_npu:stagePleazyngAiPackModels", ":ai_packs:motion_tensor:stagePleazyngAiPackModels")
+  }
+}
 val mpvFfmpegJniDir = File(mpvNativeDir, "ffmpeg/jni")
 val mpvLibcxxJniDir = File(mpvNativeDir, "libcxx/jni")
 val extractMpvNatives = tasks.register<Sync>("extractMpvNatives") {
@@ -978,7 +991,7 @@ val extractMpvNatives = tasks.register<Sync>("extractMpvNatives") {
   }
 }
 
-val media3Version = "1.11.0"
+val media3Version = "1.11.2"
 val mpvFfmpegVersion = "9.0.2"
 val mpvFfmpegSourceSha256 = "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
 val mpvFfmpegSourceUrl = "https://ffmpeg.org/releases/ffmpeg-$mpvFfmpegVersion.tar.xz"
@@ -1366,6 +1379,9 @@ android {
       }
       ndk {
         abiFilters.clear()
+        // Play ships a separate x86_64 APK. Amazon device packages use their
+        // requested Fire OS ABIs, so this dynamic filter is not ChromeOS coverage.
+        //noinspection ChromeOsAbiSupport
         abiFilters += androidPackageAbis
       }
     }
@@ -1627,7 +1643,7 @@ val stageMilkRustRuntime by tasks.registering(Exec::class) {
       ?: throw GradleException("The pinned Android SDK is required for MilkRust")
     commandLine(
       "python3", "scripts/visualizer/build_runtime.py", "--platform", "android",
-      "--architectures", mpvAbis.joinToString(","),
+      "--architectures", milkRustAbis.joinToString(","),
       "--ndk", File(sdkRoot, "ndk/29.0.14206865").absolutePath,
       "--output", "build/visualizer-native"
     )
@@ -1672,7 +1688,7 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
 
 dependencies {
   // Pure-Java bounded streaming decoder; contains no per-ABI native payload.
-  implementation("org.tukaani:xz:1.10")
+  implementation("org.tukaani:xz:1.13")
   // The full distribution keeps bundled, offline OCR. The dedicated media
   // profile has no publication reader and does not compile its OCR registration.
   if (!automotiveMediaBuild) {

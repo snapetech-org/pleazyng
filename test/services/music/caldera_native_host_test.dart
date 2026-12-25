@@ -161,13 +161,22 @@ void main() {
   });
 
   Future<_Connection> connect() async {
-    final connection = _Connection(await WebSocket.connect('ws://${address.address}:${host.boundMeshPort}/'));
+    final http = createCalderaLanHttpClient();
+    // Ownership transfers to _Connection, which test teardown closes.
+    // ignore: close_sinks
+    late final WebSocket socket;
+    try {
+      socket = await WebSocket.connect('ws://${address.address}:${host.boundMeshPort}/', customClient: http);
+    } finally {
+      http.close();
+    }
+    final connection = _Connection(socket);
     connections.add(connection);
     return connection;
   }
 
   Future<int> request(String path, {Map<String, String>? query, String? origin}) async {
-    final client = HttpClient();
+    final client = createCalderaLanHttpClient();
     try {
       final request = await client.getUrl(
         Uri(scheme: 'http', host: address.address, port: host.boundCompanionPort, path: path, queryParameters: query),
@@ -387,13 +396,19 @@ void main() {
 
   test('browser origins cannot use native LAN controls or mesh', () async {
     expect(await request('/resources', origin: 'https://example.invalid'), 400);
-    await expectLater(
-      WebSocket.connect(
-        'ws://${address.address}:${host.boundMeshPort}/',
-        headers: {'Origin': 'https://example.invalid'},
-      ),
-      throwsA(isA<WebSocketException>()),
-    );
+    final http = createCalderaLanHttpClient();
+    try {
+      await expectLater(
+        WebSocket.connect(
+          'ws://${address.address}:${host.boundMeshPort}/',
+          headers: {'Origin': 'https://example.invalid'},
+          customClient: http,
+        ),
+        throwsA(isA<WebSocketException>()),
+      );
+    } finally {
+      http.close();
+    }
   });
 
   test('scope retirement closes availability and invalidates pending audio assignment', () async {

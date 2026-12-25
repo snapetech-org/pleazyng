@@ -1,3 +1,4 @@
+import 'private_network/network.dart';
 import 'utils/automotive_media_profile.dart';
 import 'services/music/music_background_frames.dart';
 import 'services/music/music_endpoint_mode.dart';
@@ -429,6 +430,7 @@ Future<void> _startNativeTvDiagnostics() async {
 
 Future<_StartupDependencies> _initializeApplication({File? legacyDesktopDatabaseSource}) async {
   final settings = await _gatePhase(StartupPhase.preferences, SettingsService.getInstance);
+  await PrivateNetworks.restore();
   setLoggerLevel(settings.read(SettingsService.enableDebugLogging));
   if (PlatformDetector.usesNativeTvMedia()) unawaited(_startNativeTvDiagnostics());
 
@@ -1282,7 +1284,8 @@ void _startNonessentialInitialization(SettingsService settings) {
       return;
     }
     FullscreenStateManager().startMonitoring();
-    if (PlatformDetector.isDesktopOS() && settings.read(SettingsService.startInFullscreen)) {
+    if (PlatformDetector.isPs5Linux ||
+        (PlatformDetector.isDesktopOS() && settings.read(SettingsService.startInFullscreen))) {
       await FullscreenStateManager().enterFullscreen();
     }
   });
@@ -1321,9 +1324,13 @@ Future<void> _logEnvironmentDiagnostics() async {
   final commitSuffix = gitCommit.isNotEmpty ? ' (${gitCommit.substring(0, 7)})' : '';
   String renderer = '';
   if (Platform.isAndroid) {
-    final rendererName = await const MethodChannel('com.plezy/theme').invokeMethod<String>('getRenderer');
-    renderer = ' [$rendererName]';
-    await Future.sync(() => Sentry.configureScope((scope) => scope.setTag('renderer', rendererName ?? 'unknown')));
+    try {
+      final rendererName = await const MethodChannel('com.plezy/theme').invokeMethod<String>('getRenderer');
+      renderer = ' [$rendererName]';
+      await Future.sync(() => Sentry.configureScope((scope) => scope.setTag('renderer', rendererName ?? 'unknown')));
+    } on MissingPluginException {
+      // The music browser service started the app with no activity to ask; the rest is still worth logging.
+    }
   }
   appLogger.i(
     'Pleazyng v${appVersion.label}$commitSuffix$renderer'

@@ -8,6 +8,7 @@ import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../profiles/profile.dart';
 import '../services/settings_service.dart';
+import '../sources/source_models.dart' show FileSourceKind;
 import '../widgets/app_menu.dart' show AppMenuEntry;
 
 /// Whole-screen replacements for the TV front end, one builder per Keith screen.
@@ -68,12 +69,16 @@ class TvScreenHooks {
     this.seerrConnect,
     this.sourcesPage,
     this.sourcePoster,
+    this.podcasts,
+    this.addSource,
+    this.sourceForm,
     this.checklist,
     this.toast,
     this.stateMessage,
     this.loading,
     this.manageLibraries,
     this.catalogDetail,
+    this.connectors,
     this.photoAlbum,
     this.watchTogether,
     this.sideDrawer,
@@ -198,6 +203,9 @@ class TvScreenHooks {
   /// Explore / Search "Not in your library" catalog detail page (his `CatalogItemDetailScreen`).
   final Widget? Function(BuildContext context, TvCatalogDetailRequest request)? catalogDetail;
 
+  /// The Connectors page opened on its own (his `ConnectorGrid`): every connector he offers, in his groups.
+  final Widget? Function(BuildContext context, TvConnectors page)? connectors;
+
   /// Photos & Home Videos album grid (his `PhotoAlbumScreen`).
   final Widget? Function(BuildContext context, TvPhotoAlbumRequest request)? photoAlbum;
 
@@ -251,6 +259,15 @@ class TvScreenHooks {
 
   /// One poster of the Sources grid (the cover is the caller's widget).
   final Widget? Function(BuildContext context, TvSourcePoster poster)? sourcePoster;
+
+  /// The Podcasts page, a show's episodes, or all episodes.
+  final Widget? Function(BuildContext context, TvPodcasts page)? podcasts;
+
+  /// The first step of adding a source: which kind.
+  final Widget? Function(BuildContext context, TvAddSource page)? addSource;
+
+  /// The second step: the form for one kind of source (also used to reconnect one).
+  final Widget? Function(BuildContext context, TvSourceForm page)? sourceForm;
 
   /// A list of checkboxes in a side panel (the pre-roll videos); the future completes when it is closed. The
   /// caller updates [state] as items load and are ticked.
@@ -488,6 +505,187 @@ class TvSourcePoster {
   final double? progress;
   final VoidCallback onTap;
   final String? semanticLabel;
+}
+
+/// An episode or a show on the Podcasts page.
+@immutable
+class TvPodcastCard {
+  const TvPodcastCard({
+    required this.id,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.cover,
+    this.progress,
+    this.durationMs,
+    this.leftMs,
+    this.menu = const [],
+  });
+
+  /// Keeps the card (and the focus on it) when the list reloads in another order.
+  final String id;
+  final String title;
+  final String? subtitle;
+
+  /// Null when a show has no artwork yet.
+  final Widget? cover;
+  final double? progress;
+  final int? durationMs;
+
+  /// What is left to hear; null when the episode was not started or has no known length.
+  final int? leftMs;
+  final VoidCallback? onTap;
+  final List<TvSourcesMenuItem> menu;
+}
+
+@immutable
+class TvPodcastShelf {
+  const TvPodcastShelf({required this.id, required this.title, required this.cards, this.onMore, this.moreLabel = ''});
+
+  final String id;
+  final String title;
+  final List<TvPodcastCard> cards;
+
+  /// Opens the whole list from a last card, when the shelf shows only its start.
+  final VoidCallback? onMore;
+  final String moreLabel;
+}
+
+/// The Podcasts page. One of [shelves], [shows] or [episodes] is filled.
+@immutable
+class TvPodcasts {
+  const TvPodcasts({
+    required this.title,
+    required this.loading,
+    required this.tabs,
+    required this.actions,
+    required this.filters,
+    required this.menu,
+    required this.optionsLabel,
+    required this.query,
+    required this.searchLabel,
+    required this.onSearch,
+    required this.shelves,
+    required this.shows,
+    required this.episodes,
+    required this.emptyText,
+    required this.showEmpty,
+    this.error,
+    this.setupHint,
+    this.setup = const [],
+    this.servers = const [],
+    this.serversHint,
+    this.onLoadMore,
+    this.loadMoreLabel = '',
+  });
+
+  final String title;
+  final bool loading;
+  final String? error;
+  final String? setupHint;
+  final List<TvSourcesKind> tabs;
+  final List<TvSourcesAction> actions;
+
+  /// The ways to add podcasts, offered while none are set up and beside the subscriptions. They are also in [menu].
+  final List<TvSourcesAction> setup;
+
+  /// The episode filters, shown above [episodes].
+  final List<TvSourcesKind> filters;
+  final List<TvSourcesMenuGroup> menu;
+  final String optionsLabel;
+  final String query;
+  final String searchLabel;
+  final void Function(String query) onSearch;
+  final List<TvPodcastShelf> shelves;
+  final List<TvPodcastCard> shows;
+  final List<TvPodcastCard> episodes;
+  final List<TvSourcesRow> servers;
+  final String? serversHint;
+  final String emptyText;
+  final bool showEmpty;
+  final VoidCallback? onLoadMore;
+  final String loadMoreLabel;
+}
+
+@immutable
+class TvAddSource {
+  const TvAddSource({required this.title, required this.kinds, required this.onPick});
+
+  final String title;
+
+  /// Every kind this device can add. The page must offer all of them.
+  final List<FileSourceKind> kinds;
+  final void Function(FileSourceKind kind) onPick;
+}
+
+/// One connector of the Connectors page. A null [onOpen] is a connector this device cannot set up.
+@immutable
+class TvConnectorTile {
+  const TvConnectorTile({
+    required this.id,
+    required this.title,
+    required this.caption,
+    required this.mark,
+    required this.onOpen,
+    this.status,
+    this.connected = false,
+  });
+
+  final String id;
+  final String title;
+  final String caption;
+
+  /// His mark for the connector (`ConnectorEmblem`).
+  final Widget mark;
+  final VoidCallback? onOpen;
+
+  /// "Connected", "Configured", "Setup required"; null when there is nothing to say.
+  final String? status;
+  final bool connected;
+}
+
+@immutable
+class TvConnectorGroup {
+  const TvConnectorGroup({required this.title, required this.tiles});
+
+  final String title;
+  final List<TvConnectorTile> tiles;
+}
+
+@immutable
+class TvConnectors {
+  const TvConnectors({
+    required this.title,
+    required this.groups,
+    this.categories = const [],
+    this.query = '',
+    this.onSearch,
+  });
+
+  final List<TvSourcesKind> categories;
+  final String query;
+  final ValueChanged<String>? onSearch;
+
+  final String title;
+
+  /// Every group that has a connector. The page must offer all of them.
+  final List<TvConnectorGroup> groups;
+}
+
+@immutable
+class TvSourceForm {
+  const TvSourceForm({required this.kind, required this.form, required this.check, this.name});
+
+  final FileSourceKind kind;
+
+  /// The saved source's own name; null for a new one.
+  final String? name;
+
+  /// The title is the page this form belongs to ("Add source", "Reconnect").
+  final TvSettingsFormRequest form;
+
+  /// Goes up each time the fields were checked and one was refused: the page then goes to that field.
+  final int check;
 }
 
 @immutable
@@ -2199,9 +2397,13 @@ final class TvSettingsFormText extends TvSettingsFormField {
     this.obscure = false,
     this.lines = false,
     this.onChanged,
+    this.error,
   });
 
   final String label;
+
+  /// Why the text was refused.
+  final String? error;
   final TextEditingController controller;
   final String? placeholder;
   final String? helper;
@@ -2246,6 +2448,36 @@ final class TvSettingsFormButton extends TvSettingsFormField {
   final String label;
   final String? caption;
   final VoidCallback? onPressed;
+}
+
+/// Two short text fields next to each other (a user name and its password).
+final class TvSettingsFormPair extends TvSettingsFormField {
+  const TvSettingsFormPair(this.first, this.second);
+
+  final TvSettingsFormText first;
+  final TvSettingsFormText second;
+}
+
+/// Any number of [options], ticked in a side panel; [onToggle] is null while the form is busy.
+final class TvSettingsFormMulti extends TvSettingsFormField {
+  const TvSettingsFormMulti({
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  final String label;
+  final List<(String, String)> options;
+  final Set<String> selected;
+  final void Function(String value, bool on)? onToggle;
+}
+
+/// Fields that are rarely needed, folded away until opened (or until one of them was refused).
+final class TvSettingsFormMore extends TvSettingsFormField {
+  const TvSettingsFormMore(this.fields);
+
+  final List<TvSettingsFormField> fields;
 }
 
 /// A line of explanation under or between fields.

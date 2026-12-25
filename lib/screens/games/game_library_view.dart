@@ -6,7 +6,9 @@ import '../../games/game_artwork.dart';
 import '../../games/game_models.dart';
 import '../../i18n/presentation_formats.dart';
 import '../../i18n/strings.g.dart';
+import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_menu.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import 'game_card.dart';
 import 'game_presentation.dart';
@@ -145,6 +147,47 @@ class _GameLibraryViewState extends State<GameLibraryView> {
     widget.onSearchChanged?.call('');
   });
 
+  /// The TV layout's header: two named buttons instead of a row of bare icons. Connections stays one press away;
+  /// the web players, the stream settings and the help open from Options, each under its own name.
+  List<Widget> _tvActions(bool enabled) {
+    Widget named(String label, IconData icon, VoidCallback? onPressed) => FocusableButton(
+      autoScroll: false,
+      onPressed: onPressed,
+      child: TextButton.icon(onPressed: onPressed, icon: AppIcon(icon), label: Text(label)),
+    );
+    return [
+      named(t.games.connections, Symbols.devices_rounded, enabled ? widget.onConnections : null),
+      Builder(
+        builder: (context) => named(t.common.options, Symbols.more_horiz_rounded, () async {
+          // The sheet takes focus; without this the page is left with none when it closes.
+          final from = FocusManager.instance.primaryFocus;
+          final pick = await showAdaptiveAppMenu<VoidCallback>(
+            context,
+            focusFirstItem: true,
+            anchorRect: switch (context.findRenderObject()) {
+              final RenderBox box when box.hasSize => box.localToGlobal(Offset.zero) & box.size,
+              _ => Rect.zero,
+            },
+            entries: [
+              if (widget.onMoonlightWeb case final open? when enabled)
+                AppMenuItem(value: open, label: t.games.moonlightWeb, icon: Symbols.cast_connected_rounded),
+              if (widget.onSteamWeb case final open? when enabled)
+                AppMenuItem(value: open, label: t.games.steamWebPlayer, icon: Symbols.sports_esports_rounded),
+              if (widget.canStream && enabled)
+                AppMenuItem(value: widget.onSettings, label: t.games.streamSettings, icon: Symbols.tune_rounded),
+              AppMenuItem(value: widget.onHelp, label: t.games.help, icon: Symbols.help_outline_rounded),
+            ],
+          );
+          if (pick == null) {
+            if (from != null && from.context != null && from.canRequestFocus) from.requestFocus();
+            return;
+          }
+          pick();
+        }),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.library;
@@ -180,12 +223,15 @@ class _GameLibraryViewState extends State<GameLibraryView> {
           }.map((key) => byKey[key]).whereType<LibraryGame>().where(filtered.contains).toList()
         : <LibraryGame>[];
     final enabled = !widget.busy && widget.available;
+    // The TV layout names its header buttons ([_tvActions]); the pointer layouts keep the icon row.
+    final tv = PlatformDetector.usesTvHomeLayout();
     return FocusedScrollScaffold(
       title: Text(t.games.title),
       automaticallyImplyLeading: false,
       focusableAppBarActions: true,
       actions: [
-        if (widget.onMoonlightWeb != null)
+        if (tv) ..._tvActions(enabled),
+        if (!tv && widget.onMoonlightWeb != null)
           FocusableButton(
             autoScroll: false,
             onPressed: enabled ? widget.onMoonlightWeb : null,
@@ -195,7 +241,7 @@ class _GameLibraryViewState extends State<GameLibraryView> {
               onPressed: enabled ? widget.onMoonlightWeb : null,
             ),
           ),
-        if (widget.onSteamWeb != null)
+        if (!tv && widget.onSteamWeb != null)
           FocusableButton(
             autoScroll: false,
             onPressed: enabled ? widget.onSteamWeb : null,
@@ -205,16 +251,17 @@ class _GameLibraryViewState extends State<GameLibraryView> {
               onPressed: enabled ? widget.onSteamWeb : null,
             ),
           ),
-        FocusableButton(
-          autoScroll: false,
-          onPressed: enabled ? widget.onConnections : null,
-          child: IconButton(
-            tooltip: t.games.connections,
-            icon: const AppIcon(Symbols.devices_rounded),
+        if (!tv)
+          FocusableButton(
+            autoScroll: false,
             onPressed: enabled ? widget.onConnections : null,
+            child: IconButton(
+              tooltip: t.games.connections,
+              icon: const AppIcon(Symbols.devices_rounded),
+              onPressed: enabled ? widget.onConnections : null,
+            ),
           ),
-        ),
-        if (widget.canStream)
+        if (!tv && widget.canStream)
           FocusableButton(
             autoScroll: false,
             onPressed: enabled ? widget.onSettings : null,
@@ -224,15 +271,16 @@ class _GameLibraryViewState extends State<GameLibraryView> {
               onPressed: enabled ? widget.onSettings : null,
             ),
           ),
-        FocusableButton(
-          autoScroll: false,
-          onPressed: widget.onHelp,
-          child: IconButton(
-            tooltip: t.games.help,
-            icon: const AppIcon(Symbols.help_outline_rounded),
+        if (!tv)
+          FocusableButton(
+            autoScroll: false,
             onPressed: widget.onHelp,
+            child: IconButton(
+              tooltip: t.games.help,
+              icon: const AppIcon(Symbols.help_outline_rounded),
+              onPressed: widget.onHelp,
+            ),
           ),
-        ),
       ],
       slivers: [
         if (widget.loading || widget.busy)

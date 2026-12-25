@@ -49,6 +49,12 @@ class DeliveryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'incomplete release coverage'):
                     delivery.release_version(broken, 'version: 3.0.30+189', 189)
 
+    def test_new_release_requires_ps5_but_legacy_release_does_not(self):
+        release = self.release()
+        release['tag_name'] = 'v3.0.62'
+        with self.assertRaisesRegex(ValueError, 'PS5:'):
+            delivery.release_version(release, 'version: 3.0.62+223', 189)
+
     def test_delivery_is_idempotent_serial_and_retry_throttled_per_track(self):
         now = dt.datetime.now(dt.timezone.utc)
         run = {'display_title': 'action:publish-app-stores:pool:public:tag:v3.0.29:channel:google-play:track:internal:status:completed',
@@ -64,14 +70,14 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(delivery.delivery_state([{**run, 'head_branch': 'untrusted'}], 'v3.0.29', now), 'dispatch')
 
     def test_track_and_bootstrap_settings(self):
-        self.assertEqual(delivery.settings({}), ('internal', 189))
-        self.assertEqual(delivery.settings({'GOOGLE_PLAY_MIN_VERSION_CODE': '188'}), ('internal', 189))
+        self.assertEqual(delivery.settings({'GOOGLE_PLAY_PRODUCTION_READY': 'true'}), ('production', 189))
         for environment in ({'GOOGLE_PLAY_AUTO_TRACK': 'production'},
+                            {'GOOGLE_PLAY_AUTO_TRACK': 'internal', 'GOOGLE_PLAY_PRODUCTION_READY': 'true'},
                             {'GOOGLE_PLAY_AUTO_TRACK': 'alpha'},
-                            {'GOOGLE_PLAY_MIN_VERSION_CODE': '167'}):
+                            {'GOOGLE_PLAY_MIN_VERSION_CODE': '167', 'GOOGLE_PLAY_PRODUCTION_READY': 'true'}):
             with self.assertRaises(ValueError):
                 delivery.settings(environment)
-        self.assertEqual(delivery.settings({'GOOGLE_PLAY_AUTO_TRACK': 'alpha', 'GOOGLE_PLAY_BOOTSTRAP_COMPLETE': 'true'}), ('alpha', 189))
+        self.assertEqual(delivery.settings({'GOOGLE_PLAY_AUTO_TRACK': 'production', 'GOOGLE_PLAY_PRODUCTION_READY': 'true'}), ('production', 189))
 
     def test_incomplete_release_does_not_block_a_later_complete_release(self):
         incomplete = self.release()
@@ -85,7 +91,7 @@ class DeliveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             receipt = Path(directory) / 'delivery.json'
             with patch.object(sys, 'argv', ['delivery', '--dispatch', '--receipt', str(receipt)]), \
-                 patch.dict(os.environ, {'GITHUB_REPOSITORY': delivery.REPOSITORY, 'GOOGLE_PLAY_AUTOMATIC_RELEASES': 'true', 'GOOGLE_PLAY_AUTO_TRACK': 'internal'}), \
+                 patch.dict(os.environ, {'GITHUB_REPOSITORY': delivery.REPOSITORY, 'GOOGLE_PLAY_AUTOMATIC_RELEASES': 'true', 'GOOGLE_PLAY_AUTO_TRACK': 'production', 'GOOGLE_PLAY_PRODUCTION_READY': 'true'}), \
                  patch.object(delivery, 'pages', side_effect=lambda path, key=None: [] if key else [incomplete, complete]), \
                  patch.object(delivery, 'api', side_effect=api), patch.object(delivery, 'gh', return_value='') as dispatch:
                 with self.assertRaisesRegex(ValueError, 'other complete releases'):

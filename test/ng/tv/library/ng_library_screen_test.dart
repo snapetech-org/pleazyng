@@ -120,10 +120,12 @@ class _FakeData implements NgLibraryData, NgFolderData {
   final Map<String, List<MediaItem>> items;
   final List<MediaHub> hubList;
   final List<LibraryQuery> queries = [];
+  Completer<void>? laterPages;
 
   @override
   Future<LibraryPage<MediaItem>> page(MediaLibrary library, LibraryQuery query) async {
     queries.add(query);
+    if (query.offset > 0 && laterPages != null) await laterPages!.future;
     var list = items[library.globalKey] ?? const <MediaItem>[];
     final search = query.search?.toLowerCase();
     if (search != null) {
@@ -388,6 +390,20 @@ void main() {
     expect(model.count, 6001);
     expect(model.unavailable, isEmpty);
     model.dispose();
+  });
+  testWidgets('a merged library opened with a filter on names no total that counts copies twice', (tester) async {
+    await _pump(
+      tester,
+      NgLibrarySubject.merged(buildLibraryGroups([_movies, _movies4k]).single),
+      _Grouped(),
+      filters: const [
+        LibraryFilter(field: 'genre', values: ['SF']),
+      ],
+    );
+    await _chooseTab(tester, LibraryTabType.browse);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(t.ng.titlesCount(count: '2')), findsOneWidget);
+    expect(find.textContaining('6,001'), findsNothing);
   });
   testWidgets('collections failed', (tester) async {
     await _pump(tester, NgLibrarySubject.single(_movies), _Broken());
@@ -988,6 +1004,8 @@ void main() {
     expect(focusedNgKey(tester), NgLibraryKeys.cell(LibraryTabType.browse, 7));
     await pressKey(tester, LogicalKeyboardKey.arrowRight);
     expect(focusedNgKey(tester), NgLibraryKeys.letter('B'));
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedNgKey(tester), NgLibraryKeys.letter('C'));
     await pressKey(tester, LogicalKeyboardKey.arrowLeft);
     expect(focusedNgKey(tester), NgLibraryKeys.cell(LibraryTabType.browse, 7));
 
@@ -1004,6 +1022,32 @@ void main() {
     await tester.pump();
     expect(focusedNgKey(tester), NgLibraryKeys.tab(LibraryTabType.browse));
   });
+
+  for (final cancel in [false, true]) {
+    testWidgets('A-Z waits for a distant page and respects Back (cancel=$cancel)', (tester) async {
+      final films = _alphabet(_movies, 1500);
+      final data = _FakeData({_movies.globalKey: films})..laterPages = Completer<void>();
+      final rig = await _pump(tester, NgLibrarySubject.single(_movies), data);
+      await _chooseTab(tester, LibraryTabType.browse);
+      ngTvController.focus(NgLibraryKeys.letter('N'));
+      await tester.pump();
+      await pressKey(tester, LogicalKeyboardKey.select);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      if (cancel) {
+        rig.ladder.handleBack();
+        await tester.pump();
+      }
+      data.laterPages!.complete();
+      await tester.pumpAndSettle();
+      final target = films.indexWhere((film) => film.title!.startsWith('N'));
+      expect(
+        focusedNgKey(tester),
+        cancel ? NgLibraryKeys.tab(LibraryTabType.browse) : NgLibraryKeys.cell(LibraryTabType.browse, target),
+      );
+    });
+  }
 
   testWidgets('last-column badges and focus ring stay clear of the A-Z strip', (tester) async {
     final films = [

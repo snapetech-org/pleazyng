@@ -87,6 +87,7 @@ bool isSeerrSessionPrefKey(String key) => profileScopedCredentialBaseKey(key) ==
 /// without an explicit, informed user decision.
 bool isSensitivePrefKey(String key) =>
     key == credentialVaultKeyPref ||
+    key == 'private_connections_v1' ||
     key == legacyPlexTokenPref ||
     key.startsWith('companion_remote_pairing_') ||
     key.startsWith('music_pairing_relay_') ||

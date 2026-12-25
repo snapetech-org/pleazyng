@@ -3999,7 +3999,7 @@
     "localNetworkPermission": "Pleazyng підключається до ваших медіа-серверів та пристроїв відтворення на вашій локальній мережі.",
     "locationPermission": "Pleazyng використовує доступ до геопозиції, коли iOS вимагає його для виявлення локальної мережі та підключення до ваших медіасерверів.",
     "photoLibraryPermission": "Виберіть зображення з фототеки для обкладинок медіафайлів.",
-    "cameraPermission": "Сканувати QR-коди, щоб з'єднати Companion Remote."
+    "cameraPermission": "Відскануйте QR-код, щоб налаштувати приватне з’єднання або підключити пульт Companion Remote."
   },
   "universalMedia": {
     "title": "Відкриті медіа",
@@ -6538,6 +6538,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

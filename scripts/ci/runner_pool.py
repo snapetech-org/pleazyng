@@ -17,6 +17,7 @@ from pathlib import Path
 REPOSITORY = 'snapetech-org/pleazyng'
 MAX_AGE_SECONDS = 180
 PLATFORMS = ('linux_x64', 'linux_arm64', 'windows_x64', 'windows_arm64', 'macos_arm64')
+PRIVATE_JIT_PLATFORMS = {'linux_x64', 'macos_arm64'}
 POOLS = ('hybrid', 'public', 'private')
 APPLE_POOLS = ('auto', 'hosted', 'private')
 WORKFLOWS = ('.github/workflows/build.yml', '.github/workflows/ci.yml', '.github/workflows/tizen.yml')
@@ -84,23 +85,29 @@ def plan(pool, raw, *, repository=REPOSITORY, event='workflow_dispatch', ref='re
     trusted = trusted_context(repository, event, ref, actor)
     admitted = trusted and receipt is not None and workflow in receipt['admitted_workflows']
     hosted = receipt.get('hosted', {}) if receipt else {}
-    # Standard runners for this public repository remain a valid fallback when
-    # no account-wide report exists. A confirmed billing block is different.
+    hosted_budget_known = bool(receipt and any(
+        key in hosted for key in ('free_available', 'paid_available', 'remaining_budget_usd')
+    ))
+    # Standard hosted runners remain the fallback when the account-wide
+    # allowance is not reported. A fresh, compatible private slot can serve
+    # trusted main work while hosted allowance is unknown or exhausted.
     hosted_available = (hosted.get('free_available', True)
                         or (hosted.get('paid_available', False)
                             and hosted.get('remaining_budget_usd', 0) > 0))
     routes, reasons = {}, {}
     for platform in PLATFORMS:
         capacity = receipt['platforms'].get(platform, {}) if admitted else {}
-        private_available = capacity.get('ready') is True and capacity.get('slots', 0) > 0
-        if platform == 'macos_arm64' and apple_pool == 'private':
-            # Private Apple CI is an explicit exception. "auto" stays hosted;
-            # a full or slow hosted queue is not a reason to pick private JIT.
+        private_available = (platform in PRIVATE_JIT_PLATFORMS
+                             and capacity.get('ready') is True and capacity.get('slots', 0) > 0)
+        if platform == 'macos_arm64' and apple_pool == 'hosted':
+            requested = 'public'
+        elif platform == 'macos_arm64' and apple_pool == 'private':
+            requested = 'private'
+        elif pool == 'private':
+            requested = 'private'
+        elif pool == 'hybrid' and private_available and (not hosted_budget_known or not hosted_available):
             requested = 'private'
         else:
-            # All ordinary build/test/package jobs have compatible public
-            # runners. This also keeps Windows hosted when another lane has
-            # explicitly selected private Apple signing or the webOS overflow.
             requested = 'public'
         if not trusted:
             routes[platform], reasons[platform] = 'public', 'source_not_admitted_to_jit_uses_hosted'
@@ -112,6 +119,15 @@ def plan(pool, raw, *, repository=REPOSITORY, event='workflow_dispatch', ref='re
             routes[platform], reasons[platform] = 'public', 'compatible_hosted_fallback'
         else:
             routes[platform], reasons[platform] = 'unavailable', 'no_compatible_capacity_within_budget'
+    if workflow == '.github/workflows/ci.yml':
+        # The reader JIT identity has no sudo and its image lacks Chromium's
+        # shared libraries. Do not borrow another job's privileged route.
+        if not trusted or (pool != 'private' and hosted_available):
+            routes['reader_browser'] = 'public'
+            reasons['reader_browser'] = 'hosted_chromium_system_dependencies'
+        else:
+            routes['reader_browser'] = 'unavailable'
+            reasons['reader_browser'] = 'no_compatible_browser_capacity'
     webos = receipt['platforms'].get('linux_x64', {}) if admitted else {}
     if (trusted and webos.get('ready') is True and webos.get('slots', 0) > 0
             and webos.get('free_disk_gib', 0) >= 60):
@@ -126,7 +142,7 @@ def plan(pool, raw, *, repository=REPOSITORY, event='workflow_dispatch', ref='re
         'requested_pool': pool, 'requested_apple_pool': apple_pool, 'observation': observation,
         'observed_at': receipt.get('observed_at') if receipt else None,
         'trusted': trusted, 'routes': routes, 'reasons': reasons,
-        'hosted_budget_known': bool(receipt and 'hosted' in receipt),
+        'hosted_budget_known': hosted_budget_known,
     }
 
 

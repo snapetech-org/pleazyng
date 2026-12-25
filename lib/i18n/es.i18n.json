@@ -3967,7 +3967,7 @@
     "localNetworkPermission": "Pleazyng se conecta a sus servidores de medios y dispositivos de reproducción en su red local.",
     "locationPermission": "Pleazyng utiliza el acceso a la ubicación cuando iOS lo requiere para detectar tu red local y conectarse a tus servidores multimedia.",
     "photoLibraryPermission": "Elige imágenes de tu fototeca para usarlas como carátulas y otras ilustraciones de tus archivos multimedia.",
-    "cameraPermission": "Escanear los códigos QR para unir un Companion Remote."
+    "cameraPermission": "Escanea un código QR para configurar una conexión privada o vincular un Companion Remote."
   },
   "universalMedia": {
     "title": "Medios abiertos",
@@ -6562,6 +6562,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

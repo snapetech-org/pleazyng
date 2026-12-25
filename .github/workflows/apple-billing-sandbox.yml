@@ -1,0 +1,118 @@
+name: Pleazyng Apple Billing Sandbox
+run-name: apple-billing-sandbox:${{ github.run_id }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Apple billing sandbox simulator build
+    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main'
+    runs-on:
+      group: private-apple-builds
+      labels:
+        - self-hosted
+        - macOS
+        - ARM64
+        - private-apple
+        - gha-${{ github.run_id }}-apple-billing-sandbox
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Load pinned Flutter SDK
+        run: python3 scripts/flutter/load_sdk_pin.py --github-env
+
+      - name: Prepare private NFS workspace
+        id: prepare_scratch
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$(bash scripts/prepare_apple_jit_scratch.sh ios-billing 40 nfs-derived-data)"
+          echo 'prepared=true' >> "$GITHUB_OUTPUT"
+          workspace_root="$task_root"
+          python3 scripts/copy_apple_jit_sources.py \
+            "$GITHUB_WORKSPACE" "$workspace_root" "$GITHUB_SHA"
+          bash scripts/clean_appledouble_sidecars.sh "$workspace_root"
+          mkdir -m 700 "$task_root/tmp" "$task_root/pub-cache"
+          printf 'TMPDIR=%s/tmp\nTMP=%s/tmp\nTEMP=%s/tmp\n' \
+            "$task_root" "$task_root" "$task_root" >> "$GITHUB_ENV"
+          printf 'BILLING_INPUT_ROOT=%s\nPUB_CACHE=%s/pub-cache\n' \
+            "$task_root" "$task_root" >> "$GITHUB_ENV"
+
+      - name: Set up Go for native plugins
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
+      - name: Set up pinned Flutter and verify the Apple toolchain
+        uses: ./.github/actions/setup-flutter-apple
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          require-duo-sdk: 'false'
+
+      - name: Install locked Flutter and Apple dependencies
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PLEZYNG_APPLE_WORKSPACE"
+          flutter pub get --enforce-lockfile --no-example
+          python3 scripts/prepare_native_downloads.py --sqlite-platform ios
+          python3 scripts/games/prepare_steam.py
+          scripts/refresh_apple_spm.sh ios
+
+      - name: Build signed sandbox simulator app
+        working-directory: ${{ github.workspace }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          BILLING_DART_DEFINES_JSON: ${{ secrets.BILLING_DART_DEFINES_JSON }}
+        run: |
+          python3 "$PLEZYNG_APPLE_WORKSPACE/scripts/stores/build_apple_billing_sandbox_simulator.py" \
+            --workspace "$PLEZYNG_APPLE_WORKSPACE" \
+            --scratch-root "$PLEZYNG_APPLE_TASK_ROOT" \
+            --input-root "$BILLING_INPUT_ROOT"
+
+      - name: Run Apple billing catalog and app UI LOCALTEST
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python3 "$PLEZYNG_APPLE_WORKSPACE/scripts/stores/run_apple_tip_storekit_localtest.py" \
+            --app "$PLEZYNG_APPLE_TASK_ROOT/signed-simulator-app/Pleazyng.app" \
+            --build-receipt "$PLEZYNG_APPLE_TASK_ROOT/signed-simulator-app/build-receipt.json" \
+            --task-root "$PLEZYNG_APPLE_TASK_ROOT" \
+            --output-dir "$PLEZYNG_APPLE_TASK_ROOT/signed-simulator-app/apple-tip-localtest" \
+            --capture-tools-root "$PLEZYNG_APPLE_WORKSPACE" \
+            --source-sha "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --attempt "$GITHUB_RUN_ATTEMPT"
+
+      - name: Remove sandbox define and caches
+        if: always() && steps.prepare_scratch.outputs.prepared == 'true'
+        env:
+          BILLING_KEEP_APP: ${{ job.status == 'success' }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$BILLING_KEEP_APP" == true ]]; then args+=(--retain-app); fi
+          python3 scripts/stores/apple_billing_sandbox_scratch.py finish \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --sha "$GITHUB_SHA" \
+            "${args[@]}"
+
+      - name: Clean successful build scratch
+        if: success()
+        shell: bash
+        run: bash scripts/cleanup_apple_jit_scratch.sh ios-billing

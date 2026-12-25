@@ -5,6 +5,7 @@ import 'package:plezy/sources/publication_shelf.dart';
 import 'package:plezy/sources/source_controller.dart';
 import 'package:plezy/sources/source_database.dart';
 import 'package:plezy/sources/source_models.dart';
+import 'package:plezy/sources/source_transport.dart';
 
 class MemorySources extends ChangeNotifier implements SourceController {
   MemorySources(this.repository, Directory directory) : downloads = PublicationDownloads(repository, directory);
@@ -39,6 +40,16 @@ class MemorySources extends ChangeNotifier implements SourceController {
     if (blocked || profileId == null || epoch != null && !current(epoch)) {
       throw const SourceException(SourceFailure.cancelled);
     }
+  }
+
+  @override
+  Future<void> replaceVirtualSources(
+    Iterable<FileSource> values, {
+    required SourceAdapter Function(FileSource source) createAdapter,
+  }) async {
+    requireSession();
+    // The in-memory UI fixture has no Jellyfin libraries. Keep configured sources intact.
+    if (values.isNotEmpty) throw UnsupportedError('Use a real SourceController for Jellyfin library tests');
   }
 
   @override

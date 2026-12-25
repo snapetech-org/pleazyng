@@ -84,26 +84,24 @@ the shared ADB server or drive an attached physical phone. Use the disposable
 Jellyfin fixture in `.maestro/jellyfin-demo`; bind its port to loopback and bound
 its CPU/memory. The synthetic account is for this fixture only.
 
-Full Android release builds also run `.github/workflows/foldable-android.yml`
-against the exact `android-apk` artifact from that build run, and release
-assembly waits for it to pass. The workflow boots a hosted Pixel Fold AVD,
+Run the independent Android qualification workflow against the exact
+`android-apk` artifact from a verified build. It boots a hosted Pixel Fold AVD,
 installs the x86_64 release APK and checks that Pleazyng remains foreground in
-one process through closed, open, half-folded, open and closed states. Approved
-artifact-reuse builds pass the producing run ID for the reused Android APK.
-This complements the tablet and Automotive variant builds, package-profile
+one process through closed, open, half-folded, open and closed states. For artifact reuse,
+select the original producing run. This complements the tablet and Automotive variant builds, package-profile
 checks and responsive geometry tests; it does not qualify physical foldables,
 tablets or automotive head units. To rerun the smoke against a verified build:
 
 ```bash
-gh workflow run foldable-android.yml --ref REF -f release_run=BUILD_RUN_ID
+gh workflow run foldable-android.yml --ref main -f release_run=BUILD_RUN_ID -f target=fold
 ```
 
 The selected run must contain the `android-apk` artifact. The workflow uses a
 public GitHub-hosted Ubuntu runner with its own KVM emulator.
 
-For exact-source interaction coverage on a task branch, dispatch a single
-`target` and pass its full `source_sha`. The SHA must equal the selected branch
-tip. Fold and universal Pixel Tablet lanes build a debug interaction APK from
+For exact-source interactions, select one target and set `build_source=true`.
+The dispatcher uses its own commit. Fold, phone and universal Pixel Tablet lanes build a
+debug interaction APK from
 that commit, while retaining the selected release APK for its own package
 smoke. Fire TV retains signed-package verification and Leanback/D-pad smoke,
 then installs a same-source x86_64 debug APK for the TV settings Maestro flow.
@@ -347,3 +345,24 @@ sequentially in a checkout: concurrent builds can race on native dependency
 extraction. Select the emulator ABI explicitly for local JVM/APK validation to
 avoid compiling unused ABIs. An initial collision in this pass was repaired by
 serializing the runs; it was not an application test failure.
+
+### Saved game catalog without multicast routing
+
+On Linux with unprivileged user namespaces and cached Flutter dependencies,
+give the test process a dummy interface without a default route. This leaves
+the host network unchanged. Run after a normal Flutter test to warm the build
+and dependency caches.
+
+```bash
+unshare -Urn bash -ec '
+  ip link set lo up
+  ip link add dummy0 type dummy
+  ip addr add 10.1.2.3/32 dev dummy0
+  ip link set dummy0 up
+  flutter test --no-pub -j 1 --dart-define=PLEZY_TIZEN=true test/games/game_catalog_screen_test.dart
+'
+```
+
+The saved catalog should load and retire its details on profile change.
+A multicast failure on UDP port 5353 can produce a debug message. An uncaught
+socket exception or a missing saved game fails the test.

@@ -4063,7 +4063,7 @@
     "localNetworkPermission": "Pleazyng connects to your media servers and playback devices on your local network.",
     "locationPermission": "Pleazyng uses location access when iOS requires it to detect your local network and connect to your media servers.",
     "photoLibraryPermission": "Choose images from your photo library to use as media artwork.",
-    "cameraPermission": "Scan QR codes to pair a Companion Remote."
+    "cameraPermission": "Scan QR codes for private connections or to pair a Companion Remote."
   },
   "universalMedia": {
     "title": "Open media",
@@ -6809,6 +6809,28 @@
         "videos": "${n} videos",
         "okJumps": "starts the video here",
         "backReturns": "goes back"
+      },
+      "sources": {
+        "choose": "Choose where your files are.",
+        "groupBooks": "Books, comics and podcasts",
+        "groupCloud": "Cloud storage",
+        "groupNetwork": "On your network",
+        "opdsName": "OPDS catalog",
+        "podcastName": "Podcast feed",
+        "audiobookshelf": "Audiobooks, podcasts",
+        "bookorbit": "Ebooks and audiobooks",
+        "opds": "Kavita and others",
+        "podcast": "RSS or Atom link",
+        "signInWith": "Sign in with ${name}",
+        "webdav": "Nextcloud and others",
+        "s3": "Buckets and keys",
+        "smb": "Windows or NAS share",
+        "nfs": "Linux and NAS exports",
+        "dlna": "Finds media servers",
+        "sftp": "Over SSH",
+        "openSubsonic": "Navidrome and others",
+        "showIn": "Show in",
+        "newEpisodes": "New episodes"
       }
     },
     "b7": {

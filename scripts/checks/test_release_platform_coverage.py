@@ -11,6 +11,19 @@ class PlatformCoverageTest(unittest.TestCase):
         self.names = {pattern.replace('*', 'org.plezy_3.0.0_arm')
                       for patterns in REQUIRED.values() for pattern in patterns}
 
+    def test_ps5_requires_both_install_formats_and_source(self):
+        self.assertEqual(len(REQUIRED["PS5"]), 5)
+        for name in REQUIRED["PS5"]:
+            with self.subTest(name=name):
+                self.assertEqual(missing_assets(self.names - {name}), [f"PS5: {name}"])
+
+    def test_immutable_previous_release_can_be_rechecked_without_a_backfill(self):
+        original = self.names - set(REQUIRED["PS5"])
+        self.assertFalse(missing_assets(original, published_tag="v3.0.61"))
+        for tag in ("", "bad", "v3.0.62", "v3.1.0", "v4.0.0"):
+            self.assertEqual(len(missing_assets(original, published_tag=tag)), 5)
+        self.assertTrue(missing_assets(original - {"pleazyng-linux-x64.tar.gz"}, published_tag="v3.0.61"))
+
     def test_complete_platform_matrix(self):
         self.assertEqual(missing_assets(self.names), [])
 

@@ -1377,7 +1377,14 @@ class SettingsService extends BaseSharedPreferencesService {
   /// Sidebar Libraries section expansion. Persisted so a collapsed section
   /// stays collapsed across launches instead of springing back open (#1896).
   static const librariesSectionExpanded = BoolPref('libraries_section_expanded', defaultValue: true);
-  static const showUnwatchedCount = BoolPref('show_unwatched_count', defaultValue: true);
+
+  /// Off on the TV layout until the viewer turns it on: its posters carry no count by design.
+  static bool _tvAwareUnwatchedCountDefault() => !PlatformDetector.usesTvHomeLayout();
+  static const showUnwatchedCount = BoolPref(
+    'show_unwatched_count',
+    defaultValue: true,
+    defaultValueProvider: _tvAwareUnwatchedCountDefault,
+  );
 
   /// The corner checkmark on watched posters/thumbnails (#1998). Progress bars
   /// and unwatched counts are unaffected.
@@ -1646,7 +1653,16 @@ class SettingsService extends BaseSharedPreferencesService {
   ]);
   static final displaySwitchDelay = IntPref('display_switch_delay', transform: (v) => v.clamp(0, 10));
 
-  static ThemeMode _tvAwareThemeModeDefault() => PlatformDetector.isTV() ? ThemeMode.oled : ThemeMode.system;
+  /// Applied only when the profile has no valid theme choice.
+  static ThemeMode defaultThemeFor({required bool tv, required bool handheld}) => tv
+      ? ThemeMode.oled
+      : handheld
+      ? ThemeMode.dark
+      : ThemeMode.system;
+
+  static ThemeMode _tvAwareThemeModeDefault() =>
+      defaultThemeFor(tv: PlatformDetector.isTV(), handheld: !kIsWeb && (Platform.isAndroid || Platform.isIOS));
+
   static const themeMode = EnumPref<ThemeMode>(
     'theme_mode',
     values: ThemeMode.values,

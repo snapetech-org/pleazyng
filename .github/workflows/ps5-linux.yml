@@ -1,0 +1,128 @@
+# ng-runner-policy: available-capacity-v1
+name: Validate Pleazyng for PS5 Linux
+
+# Build the console variant from the same Linux x64 bundle as production.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ps5-linux.yml'
+      - 'linux/packaging/pleazyng-ps5.sh'
+      - 'linux/packaging/package-ps5-linux.py'
+      - 'test/ps5_linux_test.dart'
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      DASH__SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      PLEAZYNG_DESKTOP_NEURAL_MODEL_ROOT: ${{ github.workspace }}/build/desktop-neural-models
+      PLEAZYNG_TRAKT_CLIENT_ID: ${{ vars.PLEAZYNG_TRAKT_CLIENT_ID }}
+      PLEAZYNG_MAL_CLIENT_ID: ${{ vars.PLEAZYNG_MAL_CLIENT_ID }}
+      PLEAZYNG_SIMKL_CLIENT_ID: ${{ vars.PLEAZYNG_SIMKL_CLIENT_ID }}
+      PLEAZYNG_SIMKL_LEGACY_CLIENT_ID: ${{ vars.PLEAZYNG_SIMKL_LEGACY_CLIENT_ID }}
+      PLEAZYNG_MDBLIST_CLIENT_ID: ${{ vars.PLEAZYNG_MDBLIST_CLIENT_ID }}
+      GOOGLE_DRIVE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+      GOOGLE_DRIVE_IOS_CLIENT_ID: ${{ vars.GOOGLE_DRIVE_IOS_CLIENT_ID }}
+      GOOGLE_DRIVE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_DRIVE_SERVER_CLIENT_ID }}
+      ONEDRIVE_CLIENT_ID: ${{ vars.ONEDRIVE_CLIENT_ID }}
+      DROPBOX_CLIENT_ID: ${{ vars.DROPBOX_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+      - run: python3 scripts/flutter/load_sdk_pin.py --github-env
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: microsoft
+          java-version: '21'
+          verify-signature: true
+          force-download: true
+      - name: Install the same host dependencies as the release
+        run: |
+          set -euo pipefail
+          sudo python3 scripts/configure_hosted_apt.py "${{ runner.environment }}"
+          sudo mkdir -p /usr/share/sounds/sf3
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends python3-yaml
+          packages=$(/usr/bin/python3 -c 'import yaml; print(yaml.safe_load(open(".github/workflows/build.yml"))["env"]["LINUX_APT_PACKAGES"])')
+          read -ra deps <<< "$packages"
+          test "${#deps[@]}" -gt 30
+          sudo apt-get install -y -o Acquire::Retries=3 "${deps[@]}"
+          df -h .
+      - name: Resolve locked dependencies and public integrations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile --no-example
+          python3 scripts/provider_build_config.py --platform desktop --output .dart_tool/provider-release.json
+          python3 scripts/fetch_linux_libmpv.py --dest libmpv-prefix
+          python3 scripts/prepare_native_downloads.py --sqlite-platform linux --cmake-deps --arch x64
+      - name: Test TV and desktop launches in separate processes
+        run: |
+          set -euo pipefail
+          bash scripts/format_dart.sh --check lib/main.dart lib/utils/platform_detector.dart test/ps5_linux_test.dart
+          flutter test --no-pub test/ps5_linux_test.dart
+          PLEAZYNG_PS5_LINUX=1 flutter test --no-pub test/ps5_linux_test.dart
+      - name: Build the full Linux client
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PKG_CONFIG_PATH: ${{ github.workspace }}/libmpv-prefix/lib/pkgconfig:${{ github.workspace }}/libmpv-prefix/lib/x86_64-linux-gnu/pkgconfig
+          FLUTTER_WHISPER_GPU_BACKEND: CPU
+          DISCORD_ID: ${{ vars.PLEAZYNG_DISCORD_APPLICATION_ID }}
+        run: |
+          set -euo pipefail
+          python3 scripts/visualizer/build_runtime.py --platform linux --architectures x64 --output build/visualizer-native
+          python3 scripts/motion/prepare_desktop_neural_models.py --destination "$PLEAZYNG_DESKTOP_NEURAL_MODEL_ROOT"
+          flutter build linux --release --dart-define="GIT_COMMIT=$GITHUB_SHA" \
+            --dart-define="PLEAZYNG_DISCORD_APPLICATION_ID=$DISCORD_ID" --dart-define-from-file=.dart_tool/provider-release.json \
+            --dart-define=ENABLE_UPDATE_CHECK=true --dart-define=SUPPORTER_MODE=unlocked --split-debug-info=debug-info/linux-x64
+      - name: Bundle, verify and package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bundle=build/linux/x64/release/bundle
+          python3 linux/packaging/install-sherpa-onnx-runtime.py "$bundle" --arch x64
+          mpv_dir=$(dirname "$(find libmpv-prefix -name libmpv.so -print -quit)")
+          cp -a "$mpv_dir"/libmpv.so* libmpv-prefix/lib/libshaderc_shared.so* libmpv-prefix/lib/libvulkan.so* "$bundle/lib/"
+          python3 scripts/visualizer/check_linux_bundle.py "$bundle"
+          bash linux/packaging/bundle-libs.sh "$bundle"
+          bash linux/packaging/prepare-bundle-launcher.sh "$bundle"
+          python3 linux/packaging/check-bundle-host-deps.py "$bundle"
+          cp assets/pleazyng.png "$bundle/"
+          install -m755 linux/packaging/pleazyng-ps5.sh "$bundle/pleazyng-ps5.sh"
+          test -x "$bundle/pleazyng"
+          test -x "$bundle/pleazyng.sh"
+          bash -n "$bundle/pleazyng-ps5.sh"
+          python3 -B linux/packaging/test_ps5_linux_package.py
+          python3 linux/packaging/package-ps5-linux.py "$bundle"
+          python3 scripts/packaging/release_sizes.py pleazyng-ps5-linux-x64.tar.xz --enforce --output ps5-linux-size.json
+          sha256sum pleazyng-ps5-linux-x64.tar.xz > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ps5-linux
+          path: |
+            pleazyng-ps5-linux-x64.tar.xz
+            SHA256SUMS.txt
+            ps5-linux-size.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -4,6 +4,14 @@ Open this directory as a Stage project in DevEco Studio. Select the default prod
 
 The native launcher plays a selected local file, an HTTP(S) media URL, or a direct-play file from Plex, Jellyfin or Emby. Choose **Libraries**, enter the server address and use a Plex token or Jellyfin/Emby credentials. The browser keeps credentials in memory and sends the playback headers to AVPlayer. The current server must expose a directly playable media part. This client does not yet provide the Flutter catalog's downloads, transcoding negotiation, DRM or Watch Together.
 
+## Private connections
+
+In **Libraries**, choose **WireGuard**, **Tailscale or Headscale**, or **Tailcat** before connecting. Paste a WireGuard client configuration or import its QR image. Tailnet connections can use the public Tailscale control plane or an HTTPS Headscale URL; open the device-approval page, approve the device and return to Pleazyng. Tailcat can be entered directly or received from Pleazyng on a phone through a short-lived pairing QR.
+
+The native private-network module runs the shared Go engine. Harmony NetworkKit requests use a local HTTP CONNECT proxy that accepts only the configured server origin, keeping TLS between NetworkKit and that server. AVPlayer receives a loopback-only media URL so direct-play files and byte-range requests use the same route. A failed private route does not retry against the server's public address. The **Remember connection securely** control stores only a HUKS AES-GCM sealed profile, including WireGuard configuration or Tailscale state; the media-server password or Plex token remains in memory for the sign-in session.
+
+The source integration is implemented. It has not been built with the HarmonyOS SDK or qualified on an emulator or device yet. The required build and device evidence is tracked in [the separate-client status](../docs/maintainers/private-connections-separate-clients.md).
+
 Choose **Podcasts** and enter a public HTTPS RSS feed to browse up to 100 audio episodes. The episode opens in the native AVPlayer using the player’s playback and seek controls. Feed URLs and episode lists stay in memory.
 
 The player keeps its XComponent and AVPlayer when the window resizes. On a separating crease it places the picture and transport on different panes. On a continuous display it keeps the controls below the video. Picture in picture uses the system video template when available. Network playback requests the HDR variant when the active display advertises a compatible format. Actual HDR output also depends on the source, decoder and panel.

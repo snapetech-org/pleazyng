@@ -785,6 +785,8 @@ class PlayerNative extends PlayerBase
       return null;
     }
     await setDualMonoChannel(null);
+    media = await routePrivateMedia(media);
+    externalSubtitles = await routePrivateSubtitles(externalSubtitles);
     media.replayGain?.validate();
     final previousIsLivePlayback = _isLivePlayback;
     _isLivePlayback = isLive;
@@ -1035,6 +1037,7 @@ class PlayerNative extends PlayerBase
       return;
     }
 
+    media = await routePrivateMedia(media);
     // Let mpv open the armed entry while the current track still plays
     // (prefetch starts once the current demuxer is fully read) so the
     // network open never sits on the gapless boundary: with a boundary

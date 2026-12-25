@@ -41,7 +41,12 @@ Future<void> showNgPlayerDrawer(BuildContext hostContext, {required WidgetBuilde
                 ),
                 child: OverlaySheetHost(
                   onBack: () => Navigator.of(overlayContext).maybePop(),
-                  child: SafeArea(left: false, child: Builder(builder: builder)),
+                  // Keith's list tiles paint their focus fill on the nearest Material: without one here it was the
+                  // page's, under the panel colour, so no row in his sheets ever showed focus (12-17).
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SafeArea(left: false, child: Builder(builder: builder)),
+                  ),
                 ),
               ),
             ),

@@ -116,11 +116,23 @@ class ChannelRetryTests(unittest.TestCase):
     def test_google_play_requires_explicit_safe_track_and_status(self):
         self.previous.update(path='.github/workflows/publish-app-stores.yml',
                              display_title='action:publish-app-stores:pool:public:tag:v3.0.1:channel:google-play')
-        for fields in ([], ['play_track=production', 'play_release_status=completed']):
+        for fields in ([], ['play_track=qa', 'play_release_status=completed']):
             with self.subTest(fields=fields), self.assertRaises(retry.ReleaseError):
                 self.invoke(inputs=fields)
-        _, dispatch = self.invoke(inputs=['play_track=alpha', 'play_release_status=completed'])
-        self.assertIn('play_track=alpha', dispatch.call_args.args[0])
+        _, dispatch = self.invoke(inputs=['play_track=production', 'play_release_status=completed'])
+        self.assertIn('play_track=production', dispatch.call_args.args[0])
+
+    def test_amazon_mode_suffix_maps_to_current_dispatch_input(self):
+        self.previous.update(
+            path='.github/workflows/publish-app-stores.yml',
+            display_title=('action:publish-app-stores:pool:public:tag:v3.0.1:'
+                           'channel:amazon-appstore:mode:submit'),
+        )
+        result, dispatch = self.invoke()
+
+        self.assertIn('amazon_mode=submit', dispatch.call_args.args[0])
+        self.assertNotIn('mode=submit', dispatch.call_args.args[0])
+        self.assertEqual(result['inputs']['amazon_mode'], 'submit')
 
     def test_wait_does_not_claim_success_when_dispatched_run_is_not_visible(self):
         result, dispatch = self.invoke(wait=True)

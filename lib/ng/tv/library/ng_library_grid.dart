@@ -215,7 +215,7 @@ class NgTitleGrid extends StatelessWidget {
         decoration: BoxDecoration(color: tokens.placeholder, borderRadius: BorderRadius.circular(tokens.posterRadius)),
       );
     }
-    final item = title.watchItem(shared: shareWatched);
+    final item = title.cardItem(shared: shareWatched);
     final row = NgTitleRow(
       key: ValueKey('ng-list-${title.key}'),
       title: title,
@@ -248,7 +248,7 @@ class NgTitleGrid extends StatelessWidget {
         decoration: BoxDecoration(color: tokens.placeholder, borderRadius: BorderRadius.circular(tokens.posterRadius)),
       );
     }
-    final item = title.watchItem(shared: shareWatched);
+    final item = title.cardItem(shared: shareWatched);
     final selected = isSelected?.call(index);
     final card = NgHomeCard(
       key: ValueKey('ng-grid-${title.key}'),

@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
 from urllib.parse import unquote, urlparse
 from urllib.request import urlopen
 import zipfile
@@ -228,7 +229,7 @@ def stage(root: Path, input_dir: Path, output_dir: Path, platform: str, architec
     if platform == 'appletvos' and architectures != ['arm64']:
         raise ValueError('tvOS devices require arm64')
     frameworks = sorted(path.name for path in input_dir.glob('*.framework'))
-    supported = {'sqlite3.framework', 'objective_c.framework', 'pdfrx_pdfium_gate.framework'}
+    supported = {'pleazyng_network.framework', 'sqlite3.framework', 'objective_c.framework', 'pdfrx_pdfium_gate.framework'}
     if 'sqlite3.framework' not in frameworks or set(frameworks) - supported:
         raise ValueError(f'Unported or missing tvOS native assets: {frameworks}')
     template = input_dir / 'sqlite3.framework'
@@ -262,7 +263,20 @@ def stage(root: Path, input_dir: Path, output_dir: Path, platform: str, architec
                          symbols, pin | {'compileDefines': defines})
         print(f'Built SQLite {pin["sqliteVersion"]} for {platform}: {architectures}')
     for name in frameworks:
-        if name != 'sqlite3.framework':
+        if name == 'pleazyng_network.framework':
+            source_dir = root / 'native/private_network'
+            with tempfile.TemporaryDirectory(prefix='.network-tvos-', dir=output_dir) as tmp:
+                scratch = Path(tmp)
+                binaries = []
+                for arch in architectures:
+                    binary = scratch / arch
+                    subprocess.run([sys.executable, str(source_dir / 'apple.py'), platform, arch,
+                                    minimum, str(binary)], check=True)
+                    binaries.append(binary)
+                sources = {f.name: digest(f) for f in source_dir.iterdir() if f.is_file()}
+                finish_framework(input_dir / name, scratch, output_dir, binaries, platform, architectures,
+                                 minimum, {'PleazyngNetwork', 'PleazyngFree'}, {'sourceFilesSha256': sources})
+        elif name != 'sqlite3.framework':
             stage_package_asset(root, input_dir / name, output_dir, platform, architectures, minimum, sdk)
 
 

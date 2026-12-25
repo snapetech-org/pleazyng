@@ -84,9 +84,12 @@ class _FocusedScrollScaffoldState extends State<FocusedScrollScaffold> {
     _focusRequested = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_scopeNode.focusedChild != null) return;
-      _scopeNode.requestFocus();
-      _scopeNode.nextFocus();
+      // A control the caller focused first (a tab's own first-focus node) already is the initial focus; the
+      // app bar actions still have to open up, or a remote can never reach them.
+      if (_scopeNode.focusedChild == null) {
+        _scopeNode.requestFocus();
+        _scopeNode.nextFocus();
+      }
       if (widget.focusableAppBarActions && !_appBarFocusEnabled) {
         setState(() => _appBarFocusEnabled = true);
       }

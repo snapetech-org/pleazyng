@@ -61,14 +61,27 @@ Source completion does not establish device behavior, provider availability or r
 
 ## Delivered behavior and operational limits
 
-Open **Files and books → Podcasts**, or **Settings → Services → Podcasts**. Use Discover for Apple Podcasts search (country-aware, no account) or Podcast Index (optional personal credentials). A shared Apple/Index show link is resolved by ID. Paste private RSS into Add feed; URL-shaped input is never sent as directory search text. Discovery does not play Apple/Spotify preview URLs, infer premium rights or scrape provider accounts.
+Open **Podcasts** in the left sidebar, under **Files and books**, or in
+**Connectors**. For one publisher feed, select **Add feed** and paste its
+RSS or Atom URL. For more feeds, repeat **Add feed** under **Subscriptions**
+or import an OPML subscription list. Private feeds require the publisher’s
+personal feed URL and any authentication that publisher supplies.
+
+For Audiobookshelf, choose **Audiobookshelf** in Podcasts or Connectors, enter
+the server URL and authenticate with an account that can access its podcast
+library. Repeat for each server. Pleazyng indexes episodes downloaded by those
+servers and combines them with RSS episodes in **Latest episodes**. Use
+**Refresh** to update every connected source. Cached episodes remain available
+when a source is temporarily unreachable.
+
+Use Discover for Apple Podcasts search (country-aware, no account) or Podcast Index (optional personal credentials). A shared Apple/Index show link is resolved by ID. Paste private RSS into Add feed; URL-shaped input is never sent as directory search text. Discovery does not play Apple/Spotify preview URLs, infer premium rights or scrape provider accounts.
 
 The podcast view includes subscriptions, cached latest episodes, show-scoped browsing, search, listening status, newest/oldest order, verified-offline filtering, direct audio playback, episode detail/video playback, manual downloads and completion changes. Directory subscription validates the feed before saving it. Existing OPML controls are shared and preserve the explicit private-link export confirmation. Audiobookshelf shows are folders with distinct episodes, item-scoped artwork/file resolution and item/episode-scoped progress. Its podcast bookmarks remain local because its bookmark contract is for books.
 
 RSS adds publication timestamps, season/episode/type/explicit metadata, video enclosures, duplicate-GUID suppression, Podlove inline chapters and Podcasting 2.0 JSON chapters. Chapter URLs stay in adapter memory and publisher credentials stay origin-scoped. Optional chapter failures do not prevent playback. Failed feed parsing retains the previous in-memory lookup maps.
 
 - Feed parsing retains the existing 6 MiB / 10,000-episode limit; Audiobookshelf show parsing is bounded at 10,000 episodes and the existing transport response limit.
-- The hub renders 200 entries at a time. Search and ordering happen before pagination; exact-edition status/offline filters scan in batches, bounded to 10,000 matching cached candidates. Automatic polling/downloads follow the saved per-show policy in the client contract. Hub RSS refresh uses at most four concurrent requests; ABS refresh/indexing uses its existing source browse/scan controls.
+- The hub renders 200 entries at a time. Search and ordering happen before pagination; exact-edition status/offline filters scan in batches, bounded to 10,000 matching cached candidates. Automatic polling/downloads follow the saved per-show policy in the client contract. Hub RSS refresh uses at most four concurrent requests. Audiobookshelf servers are indexed one at a time through the existing source scanner, with reconciliation limited to podcast records.
 - Apple directory searches are cached for ten minutes and paced to one uncached request per three seconds per screen. Podcast Index results use the same bounded cache. HTTPS is required for directory subscriptions; explicit HTTP setup remains available in Add source.
 - Podcast Index credentials are profile-scoped encrypted preferences. Disconnect in Podcast Index settings removes them. No shared API secret, relay deployment or new package dependency is required.
 - New copy uses durable `podcasts.*` Slang keys with recorded English fallbacks; reviewed translations have not been fabricated. Existing controls retain their localized labels and direction-aware app components.

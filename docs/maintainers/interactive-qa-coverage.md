@@ -1,5 +1,8 @@
 # Interactive application QA coverage
 
+The dated entries below record historical runs. Use [the current QA instructions](headless-qa.md)
+for dispatch from main. Old branch names and workflow inputs identify past runs only.
+
 ## Goal
 
 Inventory every user-reachable screen, menu, control and primary workflow in

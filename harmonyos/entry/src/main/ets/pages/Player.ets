@@ -6,6 +6,7 @@ import { media } from '@kit.MediaKit';
 import { Pane, splitPanes } from './Pane';
 import { LibraryBrowser } from './LibraryBrowser';
 import { PodcastBrowser } from './PodcastBrowser';
+import { PrivateConnection } from './PrivateConnection';
 
 @Entry
 @Component
@@ -97,6 +98,7 @@ struct Player {
   aboutToDisappear(): void {
     this.alive = false;
     this.generation++;
+    void PrivateConnection.stopAll();
     try { this.host?.off('windowRectChange', this.updateLayout); } catch (_) {}
     try { display.off('foldStatusChange', this.updateLayout); } catch (_) {}
     try { display.off('foldDisplayModeChange', this.updateLayout); } catch (_) {}

@@ -27,6 +27,7 @@ class NgHeroFollow extends ChangeNotifier {
   MediaItem? _item;
   MediaItem? _pending;
   Timer? _timer;
+  DateTime? _lastFollowAt;
   List<MediaItem> _neighbors = const [];
   bool _navigated = false;
 
@@ -72,16 +73,22 @@ class NgHeroFollow extends ChangeNotifier {
 
   void follow(MediaItem item, List<MediaItem> rowItems, int index) {
     if (!_navigated) return;
-    _neighbors = [
-      for (final i in [index + 1, index - 1, index + 2])
-        if (i >= 0 && i < rowItems.length) rowItems[i],
-    ];
+    final now = DateTime.now();
+    final rapid = _lastFollowAt != null && now.difference(_lastFollowAt!) < const Duration(milliseconds: 180);
+    _lastFollowAt = now;
+    // Skip neighbor precache churn while rapidly holding/tapping D-pad.
+    if (!rapid) {
+      _neighbors = [
+        for (final i in [index + 1, index - 1, index + 2])
+          if (i >= 0 && i < rowItems.length) rowItems[i],
+      ];
+    }
     // Collections and playlists have no hero of their own: the hero keeps the last title.
     if (item.kind == MediaKind.collection || item.kind == MediaKind.playlist) return;
     if (_pending == item) return;
     _pending = item;
     _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 350), () => unawaited(_commit()));
+    _timer = Timer(Duration(milliseconds: rapid ? 450 : 350), () => unawaited(_commit()));
   }
 
   /// How long the last hero is kept while the new title's full item is looked up (a card without a logo or synopsis:

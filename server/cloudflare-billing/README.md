@@ -116,38 +116,27 @@ each store's rollout map includes `"tips"`, and a new app build is released.
 This capability is separate from lifetime access, gifts, LG Paymentwall and
 user accounts.
 
-### Current provisioning status — 2026-12-19
+### Store qualification requirements
 
-- App Store Connect has all three SKUs as Consumable drafts with the suggested
-  US prices and English (US) names/descriptions. They remain Prepare for
-  Submission; they have not been added for review. Apple requires the first
-  consumable to be submitted with a new app version containing the tip code.
-- Google Play Console has the matching three one-time products, each with a
-  `buy` purchase option active across 174 countries or regions, with prices
-  generated from the suggested US base tiers. The Worker rollout remains
-  disabled, so product activation alone does not expose a purchase flow.
-- No Apple or Google sandbox transaction has been qualified, and the verifier
-  permissions have not been confirmed. No app release has been made for tips.
-- The checked production Worker has no `BILLING_ROLLOUT` binding. Its public
-  capabilities and tip endpoints return 404, so it remains fail-closed. Recover
-  the exact current rollout map from the approved secret record before making
-  any change; secret values cannot be read back from Cloudflare.
-- Play Console has active one-time products for lifetime unlock, lifetime gift,
-  and all three developer tips. Internal testing has draft release 3.0.61
-  (version code 221), but the track is inactive. The License testing page has
-  the existing `Snape Tech billing sandbox` email list selected; the Pleazyng
-  Alpha testers list and Google Groups option remain unselected. Do not change
-  these settings or create an alpha cohort for emulator qualification.
+Tip code in the app and Worker does not activate a purchase flow by itself. A
+store needs active products, valid verifier credentials, a deployed Worker,
+and an approved rollout map before a new app build can expose tips. Keep live
+store, account, simulator, runner, and Worker status in the
+[billing qualification runbook](../../docs/maintainers/billing-qualification.md);
+verify it again before each action.
 
-Keep the production Worker rollout closed for now. Apple sandbox purchases can
-use configured products before App Review approval; use a Sandbox Apple Account
-with a development-signed build or a TestFlight build. Google's active `buy`
-options can be qualified with the publishing account, which is automatically
-license eligible, and a debug build on a Google Play emulator. Do not add a
-tester list or group. Keep live rollout disabled until both stores pass
-verification and the exact production rollout map has been confirmed. Apple's
-first consumable submission must include a new app version containing the tip
-code.
+The iOS Simulator LOCALTEST workflow exercises the real app's trial, lifetime
+unlock, and each of the three tip purchase flows against the local
+`.storekit` catalog. It checks the app UI and local transaction history; it
+does not create an App Store-signed server transaction or qualify the Worker
+Apple verifier or cross-device Apple restore. Apple does not allow a Sandbox
+Apple Account to sign in on a simulated device, so App Store server
+verification remains outside emulator qualification. No physical Apple device
+or tester group is needed for the LOCALTEST flows. Google Play purchase
+qualification uses the publishing account and task-owned Google Play
+emulators; do not add tester groups or tracks. The Play test must cover each
+active product, verification, token consumption, and restore on a second
+emulator.
 
 ### Existing isolated sandbox Worker
 
@@ -158,26 +147,15 @@ entry point rejects other hostnames, requires the test header for account APIs,
 uses Apple's Sandbox endpoint, and accepts Google test-purchase evidence. It
 does not share production account storage.
 
-On 2026-12-19, the active sandbox is Worker version
-`bdc61e8c-55b4-4f75-a2c1-b362b3250f02` (deployment
-`d9de9f7d-816a-4f8e-9d8b-52825d859646`). Cloudflare readback confirmed all
-seven existing secret binding names, `SandboxAccounts`, `ACCOUNT_LIMIT`, the
-test hostname, workers.dev disabled, and observability disabled. Live smoke
-checks returned 204 from `/health`, 200 with `available`, `nativePurchases`,
-`nativeTips`, and `nativeGift` enabled for a valid test pass, 404 for an invalid
-pass, and 422 for an unsupported tip SKU. Production capabilities still
-returned 404 and the production Worker remained on version
-`caf748bc-0e1a-4f3c-9e8a-2b3eb7f112c5`. The sandbox `TEST_HASH` was rotated
-before the emulator build; never record or print its pass value.
-
 Deploy sandbox changes only with `python3 deploy-sandbox.py`; first inspect
 `python3 deploy-sandbox.py --dry-run`. The script verifies the existing test
 hostname, Durable Object, rate limit and required secret binding names, keeps
 all `secret_text` bindings, and uploads `sandbox.mjs` plus its local modules to
 the fixed `pleazyng-billing-test` target. It does not call the production
 `deploy.py`, rewrite `BILLING_ROLLOUT`, alter production routes or enable
-workers.dev. Keep the current test Worker version ID for rollback in Cloudflare
-Workers → Deployments.
+workers.dev. Use Cloudflare Deployments to inspect or roll back a version; keep
+live deployment IDs and readback results in the
+[billing qualification runbook](../../docs/maintainers/billing-qualification.md).
 
 At runtime, the sandbox entry point enables `purchases` and `tips` for each
 store in a valid sandbox rollout map, while preserving configured `gifts` and
@@ -269,11 +247,12 @@ account before testing.
 The workflow's `mode=play-billing-sandbox` currently produces a signed release
 AAB. Release builds intentionally ignore `BILLING_SANDBOX` and use the
 production host, so that artifact is not a sandbox purchase build. For local
-qualification, build a debug APK with `BILLING_SANDBOX=true` and a temporary
-64-character `BILLING_TEST_PASS` whose SHA-256 matches the isolated Worker's
-`TEST_HASH`. Supply the values with `--dart-define-from-file` from a mode-0600
-file under task scratch. Never upload that APK or defines file; remove both
-after the trial. The local command is:
+qualification, build a debug Android APK or iOS Simulator app with
+`BILLING_SANDBOX=true` and a temporary 64-character `BILLING_TEST_PASS` whose
+SHA-256 matches the isolated Worker's `TEST_HASH`. Supply the values with
+`--dart-define-from-file` from a mode-0600 file under task scratch. Never
+upload the debug app or defines file; remove both after the trial. The Android
+command is:
 
 ```bash
 python3 scripts/run_android_build.py flutter build apk --debug \
@@ -287,70 +266,55 @@ python3 scripts/run_android_build.py flutter build apk --debug \
 The Worker's `TEST_HASH` must be SHA-256 of that pass. Keep the production app
 release and `BILLING_ROLLOUT` closed.
 
-### Emulator trial result — 2026-12-19
+An iOS Simulator cannot sign in to a Sandbox Apple Account. The Apple
+emulator-only suite uses Xcode StoreKit Testing with the task's local
+`.storekit` catalog and labels results `LOCALTEST`; it covers the real trial,
+lifetime unlock, and each tip button. Do not describe this evidence as App
+Store sandbox server verification. The simulator app build and local catalog
+are both required for these UI checks. A real App Store sandbox transaction
+uses a development-signed app and a Sandbox Apple Account on a supported test
+device. No TestFlight build, alpha tester group, or production rollout is
+needed for the emulator tests. Do not sign out an existing production Apple
+account.
 
-The earlier headless attempt is preliminary and does not count as the
-requested visible trial. The first headed pair, `emulator-5582` and
-`emulator-5584`, was created with `hw.keyboard=no`, so host keyboard input was
-unavailable. The passkey QR shown on the purchase device requires a physical
-authenticator over Bluetooth/NFC; it cannot complete an emulator-to-emulator
-trial.
+### Qualification evidence
 
-The active trial uses a fresh headed API 36 Google Play pair on the `kspld0`
-desktop: purchase device `emulator-5586`
-(`PleazyngBillingKeyedPurchase_20261219`) and restore device `emulator-5588`
-(`PleazyngBillingKeyedRestore_20261219`). Both have `hw.keyboard=yes`, have the
-same sandbox debug APK (`org.snapetech.pleazyng`, version 3.0.61 / code 221),
-and have Pleazyng launched. Host keyboard input was verified on the visible
-purchase emulator.
+Automated Worker tests and local StoreKit tests do not replace store-side
+purchase qualification. For Google Play, record the exact app source/build,
+product, transaction result, Worker verification and consume result; verify
+lifetime restore on the second task-owned emulator. For Apple, record the
+`LOCALTEST` app UI and local transaction results, and keep App Store server
+verification and cross-device restore marked unqualified. Confirm tip products
+do not grant lifetime access. Test wrong-app products, unsupported SKUs,
+invalid proofs, and a store without the `tips` capability; each must fail
+closed. Never log or capture proofs, purchase tokens, account headers, or
+request bodies.
 
-### Google account verification blocker — 2026-12-19
+Keep production rollout closed until the required store-side flows pass and the
+exact existing rollout map has been confirmed. A change to the map must
+preserve all already-enabled purchases and gifts. Apple's first consumable
+submission must include a new app version containing the tip code. Keep dated
+trial observations, live account/Worker state, simulator identifiers, and
+runner status in the
+[billing qualification runbook](../../docs/maintainers/billing-qualification.md)
+rather than here.
 
-The owner-designated Google Play account was entered on `emulator-5586`, but
-Google stopped sign-in at its “Confirm you're not a robot” verification and
-then reported “Couldn't sign you in” because it could not verify account
-ownership. The page directs the account owner to try later or use
-`g.co/recover`. This is a Google identity-verification block, not a license
-tester or Play track configuration issue. Do not keep retrying the emulator
-sign-in or bypass Google's verification. Resume only after Google permits the
-sign-in through its normal account flow.
+### Apple sandbox broker policy
 
-No Google account was added to either emulator, and the saved password was not
-submitted. Both clipboard selections used during the secure copy attempt were
-cleared; the temporary `:11` X11 access grant was removed. No license tester
-list, test group, Play track, or production billing setting was changed. No
-Play purchase, restore, or consumable tip transaction has completed. The
-visible emulator purchase/restore/tips trial remains unqualified.
+Packer PR #104 merged to `main` as
+[01f1f154546729e3dc6c7067555bd4c62fad9a41](https://github.com/snapetech-org/packer/commit/01f1f154546729e3dc6c7067555bd4c62fad9a41).
+Its broker policy recognizes the exact workflow ref
+`snapetech-org/pleazyng/.github/workflows/apple-billing-sandbox.yml@refs/heads/main`.
+That policy qualification covers routing only; it does not build Pleazyng or
+qualify Apple server transactions.
 
-The isolated sandbox API did pass the health, valid-pass capabilities,
-invalid-pass, unsupported-tip-SKU, and production-closed checks listed above.
-Automated Node coverage passed for sandbox capability defaults and mocked Play
-lifetime purchase/restore, including restore across app accounts and revoke.
-These checks do not replace Google Play Billing's store-side purchase and
-consume qualification.
-
-After Google account verification permits Play sign-in, create a sandbox
-lifetime-account identity on the purchase device, buy
-`pleazyng_lifetime_unlock` with Google's test payment method, verify it against
-the sandbox Worker, and confirm access. On the restore device, sign into the
-same Play account and Pleazyng lifetime account, then restore and confirm
-access. Also exercise all three consumable tip products; each should verify
-and consume without granting lifetime access.
-Use local tests for gift delivery and failure cases that would send email;
-never send a real message as part of this emulator trial.
-
-In Apple and Google sandbox builds, confirm each localized product loads, a
-successful purchase is verified by the Worker, a Google Play token is consumed
-after verification, and retried transactions do not create access or account
-records. Check wrong-app products, unsupported SKUs, invalid proofs, and a
-store without the `tips` capability; each must fail closed. Do not log or
-capture proofs, tokens, account headers, or request bodies.
-
-The Settings tile opens the tip choices in IAP builds, including after lifetime
-unlock. It does not appear on external-store builds without Apple/Google IAP.
-Record each sandbox transaction, verifier result, Play consume result, and
-emulator-to-emulator restore separately. Release updated Pleazyng binaries only
-after the sandbox qualification passes.
+The local StoreKit harness and app UI suite exercise a local `.storekit`
+catalog, including lifetime and all three tip purchases. They do not sign in to
+an App Store Sandbox Apple Account or qualify server transactions and the
+Worker verifier. Keep live runner-group admission and current CI/host status in
+the [billing qualification runbook](../../docs/maintainers/billing-qualification.md).
+A production Worker rollout remains a separate authorization and qualification
+step.
 
 ### Rollback
 

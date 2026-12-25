@@ -3959,7 +3959,7 @@
     "localNetworkPermission": "Pleazyng 會連線至您區域網路中的媒體伺服器和播放裝置。",
     "locationPermission": "當 iOS 要求提供位置權限才能偵測區域網路並連線至媒體伺服器時，Pleazyng 會使用此權限。",
     "photoLibraryPermission": "從照片圖庫中選取圖片，用作媒體封面等影像。",
-    "cameraPermission": "掃描 QR 碼以配對 Companion Remote。"
+    "cameraPermission": "掃描 QR 碼以設定私人連線或配對 Companion Remote。"
   },
   "universalMedia": {
     "title": "開放媒體",
@@ -6485,6 +6485,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

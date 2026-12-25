@@ -2,4 +2,4 @@
 "NSLocalNetworkUsageDescription" = "Pleazyng menyambung ke pelayan media dan peranti playback anda di rangkaian tempatan anda.";
 "NSLocationWhenInUseUsageDescription" = "Pleazyng menggunakan akses lokasi apabila iOS memerlukan untuk mengesan rangkaian tempatan anda dan menyambung ke pelayan media anda.";
 "NSPhotoLibraryUsageDescription" = "Pilih imej daripada perpustakaan foto anda untuk digunakan sebagai karya seni media.";
-"NSCameraUsageDescription" = "Mengimbas kod QR untuk menggabungkan Companion Remote.";
+"NSCameraUsageDescription" = "Imbas kod QR untuk menyediakan sambungan peribadi atau memasangkan Companion Remote.";

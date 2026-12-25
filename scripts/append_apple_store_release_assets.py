@@ -68,7 +68,7 @@ def _sha256(path: Path) -> str:
 
 
 def _verify_original_core_baseline(repository: str, tag: str, prior: dict[str, str]) -> dict:
-    if missing_assets(set(prior)) or any(name not in prior for name in CORE_BASELINE_ASSETS):
+    if missing_assets(set(prior), published_tag=tag) or any(name not in prior for name in CORE_BASELINE_ASSETS):
         raise AppendError("Published release lacks the complete original core asset inventory")
     with tempfile.TemporaryDirectory(prefix="pleazyng-apple-release-baseline-") as temporary:
         result = subprocess.run(

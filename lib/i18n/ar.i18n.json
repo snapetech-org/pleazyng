@@ -4045,7 +4045,7 @@
     "localNetworkPermission": "يتصل Pleazyng بخوادم الوسائط وأجهزة التشغيل على شبكتك المحلية.",
     "locationPermission": "يستخدم Pleazyng إذن الموقع عندما يتطلبه iOS للتعرف على شبكتك المحلية والاتصال بخوادم الوسائط.",
     "photoLibraryPermission": "اختر صورًا من مكتبة الصور لاستخدامها كصور للوسائط.",
-    "cameraPermission": "امسح رموز QR لإقران جهاز تحكم مرافق."
+    "cameraPermission": "امسح رمز QR لإعداد اتصال خاص أو لإقران جهاز التحكم Companion Remote."
   },
   "universalMedia": {
     "title": "وسائل الإعلام المفتوحة",
@@ -6565,6 +6565,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

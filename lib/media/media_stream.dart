@@ -1,6 +1,28 @@
 /// Type of an embedded or sidecar stream within a media file.
 enum MediaStreamKind { video, audio, subtitle, image, data, lyric, unknown }
 
+/// More specific source information than a generic HDR flag. PQ alone
+/// describes the transfer function and does not establish HDR10 metadata.
+enum MediaHdrType {
+  hlg('HLG'),
+  hdr10('HDR10'),
+  hdr10Plus('HDR10+'),
+  pq('PQ');
+
+  const MediaHdrType(this.label);
+  final String label;
+
+  static MediaHdrType? fromTags(Object? range, Object? transfer) {
+    final type = range?.toString().trim().toLowerCase();
+    final trc = transfer?.toString().trim().toLowerCase();
+    if (type == 'hlg' || trc == 'hlg' || trc == 'arib-std-b67') return hlg;
+    if (type == 'hdr10plus' || type == 'hdr10+') return hdr10Plus;
+    if (type == 'hdr10') return hdr10;
+    if (type == 'pq' || trc == 'pq' || trc == 'smpte2084' || trc == 'st2084') return pq;
+    return null;
+  }
+}
+
 /// A single audio, video, or subtitle stream inside a media part.
 class MediaStream {
   /// Backend-opaque stream identifier.
@@ -28,6 +50,7 @@ class MediaStream {
   // Video
   final double? frameRate;
   final bool hdr;
+  final MediaHdrType? hdrType;
   final bool dolbyVision;
   final int? dolbyVisionProfile;
 
@@ -58,6 +81,7 @@ class MediaStream {
     this.channels,
     this.frameRate,
     this.hdr = false,
+    this.hdrType,
     this.dolbyVision = false,
     this.dolbyVisionProfile,
     this.interlaced,

@@ -44,6 +44,8 @@ type rokuSession struct {
 	controls  chan request
 	worker    func(context.Context) *exec.Cmd
 	moonlight bool
+	hd        bool
+	avc       *consoleQueue
 	mu        sync.Mutex
 	last      time.Time
 	seq       uint64
@@ -111,7 +113,7 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 		if audio {
 			worker = pcm
 		}
-		p.startRoku(w, worker, audio, body.Mode == "moonlight")
+		p.startRoku(w, worker, audio, body.Mode == "moonlight", r.Header.Get("X-Pleazyng-Video") == "720p", r.Header.Get("X-Pleazyng-Codec") == "h264")
 	case "/roku/frame", "/roku/input", "/roku/audio", "/roku/end":
 		p.roku.mu.Lock()
 		s := p.roku.current
@@ -136,7 +138,7 @@ func (p *player) serveRoku(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (p *player) startRoku(w http.ResponseWriter, worker func(context.Context) *exec.Cmd, audio, moonlight bool) {
+func (p *player) startRoku(w http.ResponseWriter, worker func(context.Context) *exec.Cmd, audio, moonlight, hd, avc bool) {
 	select {
 	case p.active <- struct{}{}:
 	default:
@@ -145,7 +147,10 @@ func (p *player) startRoku(w http.ResponseWriter, worker func(context.Context) *
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &rokuSession{ctx: ctx, cancel: cancel, controls: make(chan request, 24),
-		last: time.Now(), wake: make(chan struct{}), worker: worker, moonlight: moonlight}
+		last: time.Now(), wake: make(chan struct{}), worker: worker, moonlight: moonlight, hd: hd}
+	if avc {
+		s.avc = &consoleQueue{}
+	}
 	if audio {
 		s.audio = &rokuAudio{wake: make(chan struct{})}
 	}
@@ -172,7 +177,9 @@ func (p *player) startRoku(w http.ResponseWriter, worker func(context.Context) *
 	_ = json.NewEncoder(w).Encode(struct {
 		Session string `json:"session"`
 		Audio   bool   `json:"audio"`
-	}{hex.EncodeToString(s.key[:]), audio})
+		Gamepad bool   `json:"gamepad"`
+		AVC     bool   `json:"h264,omitempty"`
+	}{hex.EncodeToString(s.key[:]), audio, true, avc})
 }
 
 func decodeRokuBody(w http.ResponseWriter, r *http.Request, value any) bool {
@@ -273,21 +280,28 @@ func (s *rokuSession) releaseCompanion() {
 	s.companion = false
 }
 
-func (s *rokuSession) remotePad(w http.ResponseWriter, mask uint32) bool {
+func (s *rokuSession) remotePad(w http.ResponseWriter, mask uint32, axes []int16) bool {
+	if axes == nil {
+		axes = make([]int16, 6)
+	} else if len(axes) != 6 || axes[4] < 0 || axes[5] < 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		return false
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.companion || s.enqueue(w, request{Type: "pad", Mask: mask, Axes: make([]int16, 6)})
+	return s.companion || s.enqueue(w, request{Type: "pad", Mask: mask, Axes: axes})
 }
 
 func (s *rokuSession) input(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Mask *uint32 `json:"mask"`
+		Axes []int16 `json:"axes,omitempty"`
 	}
 	if !decodeRokuBody(w, r, &body) || body.Mask == nil || *body.Mask > 0x7fff {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if s.remotePad(w, *body.Mask) {
+	if s.remotePad(w, *body.Mask, body.Axes) {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
@@ -304,6 +318,9 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	picture := s.pictures[body.After%uint64(len(s.pictures))]
 	valid := body.After <= s.acked || (body.After <= s.seq && picture.sequence == body.After)
+	if s.avc != nil {
+		valid = valid && s.ackAVC(body.After)
+	}
 	first := valid && body.After > s.acked
 	if valid {
 		s.last = time.Now()
@@ -323,7 +340,11 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 	if first && !s.enqueue(w, request{Type: "presented", frame: picture.frame}) {
 		return
 	}
-	if body.Mask != nil && !s.remotePad(w, *body.Mask) {
+	if body.Mask != nil && !s.remotePad(w, *body.Mask, nil) {
+		return
+	}
+	if s.avc != nil {
+		s.consoleFrame(w, r, body.After)
 		return
 	}
 	timer := time.NewTimer(500 * time.Millisecond)
@@ -354,10 +375,37 @@ func (s *rokuSession) frame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *player) runRoku(s *rokuSession) error {
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-s.ctx.Done():
+				return
+			case <-ticker.C:
+				s.mu.Lock()
+				idle := time.Since(s.last) > 12*time.Second
+				s.mu.Unlock()
+				if idle {
+					s.cancel()
+					return
+				}
+			}
+		}
+	}()
+	if s.avc != nil {
+		return s.runAVC()
+	}
+	// Only clients that explicitly advertise HD can opt into larger frames.
+	// Keep Roku deployments and older gateways on the existing 360p stream.
+	scale := "scale=640:360:force_original_aspect_ratio=decrease"
+	if s.hd {
+		scale = "scale=1280:720:force_original_aspect_ratio=decrease"
+	}
 	command := exec.CommandContext(s.ctx, p.roku.ffmpeg, "-nostdin", "-loglevel", "error", "-xerror",
 		"-threads", "1", "-f", "h264", "-probesize", "32", "-analyzeduration", "0",
 		"-err_detect", "explode", "-flags", "low_delay",
-		"-i", "pipe:0", "-vf", "scale=640:360:force_original_aspect_ratio=decrease", "-fps_mode", "passthrough", "-an",
+		"-i", "pipe:0", "-vf", scale, "-fps_mode", "passthrough", "-an",
 		"-c:v", "mjpeg", "-threads", "1", "-q:v", "6", "-flush_packets", "1",
 		"-f", "mpjpeg", "-boundary_tag", "pleazyng", "pipe:1")
 	command.Env = []string{}
@@ -380,24 +428,6 @@ func (p *player) runRoku(s *rokuSession) error {
 		defer s.cancel()
 		if err := s.readJPEG(stdout, timeline); err != nil {
 			return
-		}
-	}()
-	go func() {
-		ticker := time.NewTicker(time.Second)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-s.ctx.Done():
-				return
-			case <-ticker.C:
-				s.mu.Lock()
-				idle := time.Since(s.last) > 12*time.Second
-				s.mu.Unlock()
-				if idle {
-					s.cancel()
-					return
-				}
-			}
 		}
 	}()
 	frames := make(chan encoded, 4)

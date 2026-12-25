@@ -31,6 +31,39 @@ fi
 vega project generate --template vegaWebview --name "$project_name" \
   --packageId "$package_id" --outputDir "$work/project"
 cp "$src/"{App.tsx,NativeAudio.tsx,gameInvite.ts} "$work/project/src/"
+vega project generate --template basic-turbo-module --name PleazyngPrivateNetwork \
+  --packageId org.snapetech.pleazyng.privatenetwork --outputDir "$work/native"
+node "$src/scripts/ensure_turbo_module_cmake_policy.mjs" "$work/native/CMakeLists.txt"
+mkdir -p "$work/native/src/turbo-modules" "$work/native/kepler/turbo-modules"
+cp "$src/native/PleazyngPrivateNetwork.ts" "$work/native/src/turbo-modules/"
+cp "$src/native/"{PleazyngPrivateNetwork.h,PleazyngPrivateNetwork.cpp} "$work/native/kepler/turbo-modules/"
+cp "$src/native/AutoLinkInit.cpp" "$work/native/kepler/"
+sed "s|@PLEAZYNG_PRIVATE_NETWORK_ROOT@|$src/..|g" "$src/native/private_network.cmake" \
+  > "$work/native/pleazyng-private-network.cmake"
+python3 - "$work/native/CMakeLists.txt" <<'PY'
+import re
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+text = path.read_text()
+if text.count('set(SOURCES') != 1 or text.count('set(HEADERS') != 1:
+    raise SystemExit('Unexpected Vega TurboModule source lists')
+text, sources = re.subn(r'(set\(SOURCES\n)', r'\1    kepler/turbo-modules/PleazyngPrivateNetwork.cpp\n', text, count=1)
+text, headers = re.subn(r'(set\(HEADERS\n)', r'\1    kepler/turbo-modules/PleazyngPrivateNetwork.h\n', text, count=1)
+marker = 'kepler_add_turbo_module_library(PleazyngPrivateNetwork SHARED ${HEADERS} ${SOURCES})'
+if sources != 1 or headers != 1 or text.count(marker) != 1:
+    raise SystemExit('Unexpected Vega TurboModule CMake target')
+idl = '''kepler_add_idl_import_library(
+  pleazyng_private_profile_idl
+  PACKAGES
+  com.amazon.kepler.keystore
+  com.amazon.kepler.security
+  com.amazon.kepler.crypto
+)
+'''
+text = text.replace(marker, idl + marker + '\ninclude(pleazyng-private-network.cmake)\ntarget_link_libraries(PleazyngPrivateNetwork PRIVATE pleazyng_private_profile_idl)')
+path.write_text(text)
+PY
 cp "$store_support" "$work/project/src/StoreSupport.tsx"
 cp "$work/web/web/"{index.html,bundle.js} "$work/project/assets/"
 cp "$work/web/node_modules/mediabunny/LICENSE" "$work/project/assets/Mediabunny-LICENSE.txt"
@@ -72,6 +105,8 @@ manifest.write_text(text)
 package = project / 'package.json'
 config = json.loads(package.read_text())
 config['dependencies']['@amazon-devices/react-native-w3cmedia'] = '2.3.5'
+config['dependencies']['@amazon-devices/react-native-async-storage__async-storage'] = '~2.1.9000000001+1.23.1'
+config['dependencies']['@amazon-devices/pleazyngprivatenetwork'] = 'file:modules/pleazyngprivatenetwork'
 if appstore:
     config['dependencies']['@amazon-devices/keplerscript-appstore-iap-lib'] = '2.13.0'
 config.setdefault('devDependencies', {})['@babel/plugin-transform-react-jsx'] = '^7.27.1'
@@ -97,6 +132,10 @@ module.exports = typeof templateConfig === 'function'
   : configureAudio(templateConfig);
 """)
 PY
+(cd "$work/native" && npm install && npm run kepler-codegen && npm run build)
+mkdir -p "$work/project/modules/pleazyngprivatenetwork"
+cp -r "$work/native/dist" "$work/native/kepler" "$work/project/modules/pleazyngprivatenetwork/"
+cp "$work/native/"{package.json,react-native.config.js} "$work/project/modules/pleazyngprivatenetwork/"
 (cd "$work/project" && npm install && npm run build:release)
 for arch in aarch64 armv7 x86_64; do
   files=("$work/project/build/$arch-release/"*.vpkg)

@@ -2673,6 +2673,26 @@
     "ng.b11.home.downloads",
     "ng.b11.home.reconnect",
     "ng.b11.library.backToView",
-    "ng.photoSlideshowLabel"
+    "ng.photoSlideshowLabel",
+    "ng.s3c.sources.choose",
+    "ng.s3c.sources.groupBooks",
+    "ng.s3c.sources.groupCloud",
+    "ng.s3c.sources.groupNetwork",
+    "ng.s3c.sources.opdsName",
+    "ng.s3c.sources.podcastName",
+    "ng.s3c.sources.audiobookshelf",
+    "ng.s3c.sources.bookorbit",
+    "ng.s3c.sources.opds",
+    "ng.s3c.sources.podcast",
+    "ng.s3c.sources.signInWith",
+    "ng.s3c.sources.webdav",
+    "ng.s3c.sources.s3",
+    "ng.s3c.sources.smb",
+    "ng.s3c.sources.nfs",
+    "ng.s3c.sources.dlna",
+    "ng.s3c.sources.sftp",
+    "ng.s3c.sources.openSubsonic",
+    "ng.s3c.sources.showIn",
+    "ng.s3c.sources.newEpisodes"
   ]
 }

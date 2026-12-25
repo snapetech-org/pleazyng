@@ -168,6 +168,7 @@ class SourceController extends ChangeNotifier {
   final Map<String, Future<SourceEntry>> _onlineLookups = {};
   final StandaloneVideoMetadataClient _videoMetadata = StandaloneVideoMetadataClient();
   final Map<String, SourceAdapter> _adapters = {};
+  final Map<String, FileSource> _virtualSources = {};
   final RemoteStreamingProvider? _remoteStreamingProvider;
   final Set<String> _remoteSourceIds = {};
   List<FileSource> sources = const [];
@@ -371,6 +372,7 @@ class SourceController extends ChangeNotifier {
     _progressHolds.clear();
     syncConfig = null;
     sources = const [];
+    _virtualSources.clear();
     shelves = {};
     if (profileChanged) {
       _remoteSourceIds.clear();
@@ -555,6 +557,7 @@ class SourceController extends ChangeNotifier {
   }
 
   SourceAdapter? _stateAdapter(SourceEntry entry, PublicationProgress progress) {
+    if (_virtualSources.containsKey(entry.sourceId)) return null;
     final owner = sources.where((source) => source.id == entry.sourceId).firstOrNull;
     if (owner != null) {
       final local = adapter(owner.id);
@@ -620,16 +623,59 @@ class SourceController extends ChangeNotifier {
     if (!current(epoch)) {
       return;
     }
-    final nextShelves = await _loadShelves(profile, result, epoch);
-    if (!current(epoch)) {
-      return;
-    }
-    sources = result;
-    shelves = nextShelves;
+    final combined = _withVirtualSources(profile, result);
+    final combinedShelves = await _loadShelves(profile, combined, epoch);
+    if (!current(epoch)) return;
+    sources = combined;
+    shelves = combinedShelves;
     if (!appleStoreRestricted) await _reconcileRemoteCloudSources(epoch);
     if (!current(epoch)) {
       return;
     }
+    _notify();
+  }
+
+  List<FileSource> _withVirtualSources(String profile, Iterable<FileSource> configured) => [
+    ...configured,
+    for (final source in _virtualSources.values)
+      if (source.profileId == profile && !configured.any((item) => item.id == source.id)) source,
+  ];
+
+  /// Reconciles app-owned virtual sources without persisting their
+  /// configuration. Their adapters still use the ordinary reader and local
+  /// catalogue, but they cannot participate in remote progress sync.
+  Future<void> replaceVirtualSources(
+    Iterable<FileSource> values, {
+    required SourceAdapter Function(FileSource source) createAdapter,
+  }) async {
+    await ready;
+    requireSession();
+    final profile = profileId!, epoch = generation;
+    final next = <String, FileSource>{};
+    for (final source in values) {
+      if (source.profileId != profile || next.containsKey(source.id)) {
+        throw const SourceException(SourceFailure.invalidData);
+      }
+      next[source.id] = source;
+    }
+
+    final previous = Map<String, FileSource>.from(_virtualSources);
+    final configured = sources.where((source) => !previous.containsKey(source.id)).toList(growable: false);
+    for (final id in previous.keys.where((id) => !next.containsKey(id))) {
+      cancelScan(id);
+      _adapters.remove(id)?.close();
+      await repository.removeSource(profile, id);
+      requireSession(epoch);
+    }
+    _virtualSources
+      ..clear()
+      ..addAll(next);
+    for (final source in next.values) {
+      _adapters.putIfAbsent(source.id, () => createAdapter(source));
+    }
+    sources = _withVirtualSources(profile, configured);
+    shelves = await _loadShelves(profile, sources, epoch);
+    requireSession(epoch);
     _notify();
   }
 
@@ -699,7 +745,7 @@ class SourceController extends ChangeNotifier {
     };
   }
 
-  Future<void> scan(String sourceId) async {
+  Future<void> scan(String sourceId, {bool podcastsOnly = false}) async {
     if (scanning.containsKey(sourceId)) {
       return;
     }
@@ -742,6 +788,11 @@ class SourceController extends ChangeNotifier {
             throw const SourceException(SourceFailure.invalidData);
           }
           for (final folder in page.entries.where((e) => e.isFolder)) {
+            if (podcastsOnly &&
+                (folder.identifiers['absLibraryType'] == 'book' ||
+                    parent != null && folder.identifiers['podcast'] != 'show')) {
+              continue;
+            }
             pending.add((folder.id, depth + 1));
           }
           cursor = page.next;
@@ -755,6 +806,7 @@ class SourceController extends ChangeNotifier {
         profile,
         sourceId,
         scanGeneration,
+        podcastsOnly: podcastsOnly,
         isCurrent: () => current(epoch) && identical(_scanSessions[sourceId], session),
       );
       checkScan();
@@ -909,6 +961,9 @@ class SourceController extends ChangeNotifier {
 
   Future<void> remove(FileSource source) async {
     requireSession();
+    if (_virtualSources.containsKey(source.id)) {
+      throw const SourceException(SourceFailure.unsupported);
+    }
     final epoch = generation, profile = profileId!;
     if (source.profileId != profile) {
       throw const SourceException(SourceFailure.permission);
@@ -947,6 +1002,8 @@ class SourceController extends ChangeNotifier {
     if (source == null || source.profileId != profileId) {
       throw const SourceException(SourceFailure.authentication);
     }
+    final existing = _adapters[id];
+    if (existing != null) return existing;
     return _adapters.putIfAbsent(id, () => _createAdapter(source, epoch));
   }
 

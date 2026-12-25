@@ -99,6 +99,7 @@ class SigningOptionsTests(unittest.TestCase):
                     existing = {"databaseId": 42, "status": "completed", "conclusion": "success"}
                     dispatched = {"databaseId": 43, "status": "completed", "conclusion": "success"}
                     stack.enter_context(patch.object(release, "matching_run", return_value=existing))
+                    stack.enter_context(patch.object(release, "matching_candidate_build", return_value=existing))
                     stack.enter_context(patch.object(release, "run_has_successful_job", return_value=True))
                     step = stack.enter_context(patch.object(
                         release,

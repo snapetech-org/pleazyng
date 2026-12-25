@@ -30,14 +30,15 @@ def build_package(root: Path, output: Path, *, pay_candidate: bool = False,
     for destination in (output, receipt):
         if destination.is_symlink() or (destination.exists() and not destination.is_file()):
             raise ValueError(f"invalid output {destination}")
-    paths = [root / "manifest"]
+    paths = [root / "manifest", root / "THIRD_PARTY_NOTICES.md"]
     for name, patterns in {
-        "components": ("*.brs", "*.xml"),
-        "source": ("*.brs",),
+        "components": ("**/*.brs", "**/*.xml"),
+        "source": ("**/*.brs",),
         "images": ("*.png",),
+        "licenses": ("*.txt", "*.md"),
     }.items():
         for pattern in patterns:
-            paths.extend((root / name).glob(pattern))
+            paths.extend((root / name).rglob(pattern))
     entries = {}
     for path in sorted(paths):
         if path.is_symlink() or not path.is_file():

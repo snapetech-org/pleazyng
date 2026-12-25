@@ -15,6 +15,17 @@ publish a free/unlocked build to a paid store and describe it as the paid model.
 
 Owner requested a roughly 24-hour hold on GST/HST-dependent tax submissions while CRA accepts the new number. Continue non-tax setup; do not substitute the Saskatchewan corporation number for a tax account. LG and Samsung store setup is explicitly included and scheduled last in this work.
 
+## Google Play status — 2026-12-22
+
+Google Play Production had v3.0.60 active. The signed v3.0.61 AAB (version
+code 220) was submitted to Production on 2026-12-22 and is now **in review**;
+Google has not approved or made it available yet. The upload and committed
+Production assignment succeeded in [publisher run 51174193478](https://github.com/snapetech-org/pleazyng/actions/runs/51174193478).
+The previous automatic delivery settings were disabled and targeted internal
+testing, so the v3.0.61 reconciliation did nothing. Automation is now configured
+to submit every eligible stable release to Production. See the
+[automatic delivery runbook](google-play-release-delivery.md).
+
 ## No business-registration prerequisite identified
 
 These channels can proceed when their technical prerequisites pass. None is
@@ -100,11 +111,11 @@ publishers. `--publish` also dispatches configured manual downstream publishers,
 with receipts for completed, skipped and failed channels. Before
 first store publication, complete the console bootstrap and validate the actual
 signed artifact. [Automatic Google Play delivery](google-play-release-delivery.md)
-uses `GOOGLE_PLAY_AUTO_TRACK=internal` for completed internal-testing releases.
-The older manual publisher setting remains `GOOGLE_PLAY_TRACK=alpha`.
-`GOOGLE_PLAY_BOOTSTRAP_COMPLETE=false` gates automatic alpha/beta selection;
-internal distribution supports the pending device, reviewer and purchase/restore
-qualification. An unconfigured manual publisher defaults to internal draft.
+uses `GOOGLE_PLAY_AUTO_TRACK=production` for completed Production submissions.
+`GOOGLE_PLAY_PRODUCTION_READY=true` records that an active Production track
+exists. `GOOGLE_PLAY_BOOTSTRAP_COMPLETE=false` remains for separate manual
+testing-track qualification. The manual store workflow defaults to a completed
+Production submission.
 Neither a draft upload nor a successful dispatch proves a completed rollout.
 Apple uploads do not submit App Review or configure
 TestFlight groups. Amazon's initial submission must go through its console.
@@ -146,16 +157,16 @@ final candidate.
    StoreKit purchase/restore and processing. Complete each store's remaining
    permissions, privacy, reviewer, screenshot and compliance fields.
 4. Complete first publication in its required console. Google needs its first
-   signed AAB/App Signing and new product bootstrap. Amazon requires the first
-   version through Developer Console. Apple needs processed signed builds and
-   explicit review/TestFlight setup. Enable only the matching readiness flag
-   after its own upload and validation evidence exists; retain that evidence.
+   signed AAB/App Signing and active Production release before automatic
+   Production updates begin. Amazon requires the first version through
+   Developer Console. Apple needs processed signed builds and explicit
+   review/TestFlight setup. Enable only the matching readiness flag after its
+   own upload and validation evidence exists; retain that evidence.
 5. Publish the qualified version through the release owner. Full publication
    runs the configured downstream package publishers. Google automatic routing
-   remains testing-only. If Google approves Organization conversion and removes
-   the personal testing gate, confirm Production access, grant the app-specific
-   production release permission and use a reviewed Production submission;
-   do not silently widen the existing testing-only service account.
+   is restricted to Production; review approval and user availability remain
+   separate. If Google changes account eligibility, verify Production access
+   before the next submission.
 6. Verify customer-facing listings/downloads and record upload, review,
    approval and availability separately. Keep Samsung/LG manual certification
    and partner/device requirements explicit; their handoff bundles do not submit

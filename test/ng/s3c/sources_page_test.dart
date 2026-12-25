@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/navigation/ui_hooks.dart';
+import 'package:plezy/ng/tv/kit/ng_capsule.dart';
+import 'package:plezy/ng/tv/kit/ng_rows.dart';
 import 'package:plezy/ng/tv/library/ng_sources_page.dart';
 import 'package:plezy/ng/tv/settings/pages/ng_checklist_sheet.dart';
 import 'package:plezy/ng/tv/onboarding/ng_onb_routes.dart';
+import 'package:plezy/sources/source_models.dart';
+import 'package:plezy/widgets/provider_mark.dart';
 
 import '../../test_helpers/theme.dart';
 import '../kit/kit_board.dart' show loadNgFonts;
@@ -126,6 +130,27 @@ void main() {
     await tester.tap(find.text('Author'));
     await tester.pumpAndSettle();
     expect(log.last, 'sort author');
+  });
+
+  testWidgets('a source icon turns dark on the white focused row', (tester) async {
+    await pumpCanvas(
+      tester,
+      themed(
+        Column(
+          children: [
+            NgRow(label: 'First', onPressed: () {}),
+            NgRow(label: 'BookOrbit', leading: const FileSourceMark(FileSourceKind.bookorbit), onPressed: () {}),
+          ],
+        ),
+      ),
+      canvas: tvCanvas,
+    );
+    final icon = find.descendant(of: find.byType(FileSourceMark), matching: find.byType(RichText));
+    Color? color() => tester.widget<RichText>(icon).text.style?.color;
+    expect(color(), isNot(NgCapsule.ink));
+    Focus.of(tester.element(find.text('BookOrbit'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(color(), NgCapsule.ink);
   });
 
   testWidgets('a shelf draws posters', (tester) async {

@@ -28,6 +28,24 @@ void main() {
     expect(await repository.entryById('profile', 'library', 'missing'), isNull);
   });
 
+  test('a podcast-only scan reconciles removed episodes without pruning books', () async {
+    final repository = _repository();
+    addTearDown(repository.database.close);
+    const oldEpisode = SourceEntry(
+      sourceId: 'library',
+      id: 'old-episode',
+      title: 'Old episode',
+      kind: SourceItemKind.music,
+      identifiers: {'podcast': 'episode'},
+    );
+    await repository.cacheEntries('profile', [_entry('book'), oldEpisode]);
+    final generation = await repository.beginSourceScan('profile', 'library');
+    await repository.finishSourceScan('profile', 'library', generation, isCurrent: () => true, podcastsOnly: true);
+
+    expect(await repository.entryById('profile', 'library', 'book'), isNotNull);
+    expect(await repository.entryById('profile', 'library', 'old-episode'), isNull);
+  });
+
   test('a cancelled scan leaves all cached entries intact', () async {
     final repository = _repository();
     addTearDown(repository.database.close);

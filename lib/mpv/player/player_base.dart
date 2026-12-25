@@ -1,3 +1,4 @@
+import '../../private_network/network.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -12,6 +13,7 @@ import '../../utils/track_label_builder.dart';
 import '../font_loader.dart';
 import '../models.dart';
 import 'mpv_node_decoder.dart';
+import 'platform/webos_media_proxy.dart';
 import 'audio_rendering_mode.dart';
 import 'player.dart' show Player, VideoDecoderHold;
 import 'player_parametric_equalizer.dart';
@@ -169,6 +171,29 @@ abstract class PlayerBase
         SubtitlePcmTimelineSource {
   @override
   bool get supportsAudioDelay => false;
+
+  Future<WebOSMediaProxy>? _privateBridge;
+  Future<Media> routePrivateMedia(Media media) async {
+    if (PrivateNetworks.routes.isEmpty && !PrivateNetworks.locked) return media;
+    final uri = Uri.tryParse(media.uri);
+    if (uri == null || !['http', 'https'].contains(uri.scheme) || PrivateNetworks.forUri(uri) == null) return media;
+    final bridge = await (_privateBridge ??= WebOSMediaProxy.bind());
+    final local = bridge.register(
+      uri,
+      headers: media.headers,
+      mediaBrowserAuthentication: media.mediaBrowserAuthentication,
+      localExtension: uri.path.split('.').last,
+    );
+    return media.copyWith(uri: local.toString(), headers: null);
+  }
+
+  Future<List<SubtitleTrack>?> routePrivateSubtitles(List<SubtitleTrack>? tracks) async {
+    if (tracks == null || PrivateNetworks.routes.isEmpty && !PrivateNetworks.locked) return tracks;
+    return [
+      for (final track in tracks)
+        if (track.uri == null) track else track.copyWith(uri: (await routePrivateMedia(Media(track.uri!))).uri),
+    ];
+  }
 
   int _subtitlePcmSeekGeneration = 0;
   Duration? _subtitlePcmSeekTarget;
@@ -2144,6 +2169,7 @@ abstract class PlayerBase
   Future<void> dispose({bool preserveDisplayMode = false}) async {
     if (_disposed) return;
     _disposed = true;
+    await (await _privateBridge)?.close();
     endPlayerBufferSession();
 
     final channelName = eventChannel.name;

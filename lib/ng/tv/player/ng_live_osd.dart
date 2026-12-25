@@ -81,6 +81,9 @@ class _NgLiveOsdState extends State<NgLiveOsd> {
   final FocusNode _moreNode = FocusNode(debugLabel: 'ng-live-more');
 
   bool _shown = false;
+
+  /// Back with the bar hidden: leave when that press is released.
+  bool _exitArmed = false;
   Timer? _hideTimer;
   Timer? _feedbackTimer;
   String? _feedback;
@@ -170,8 +173,13 @@ class _NgLiveOsdState extends State<NgLiveOsd> {
     super.dispose();
   }
 
+  /// The notice last drawn.
+  String? _notice;
+
   void _onState() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // With the controls down only the notice shows: no frame over the video for each position tick.
+    if (_shown || _state.notice != _notice) setState(() {});
   }
 
   void _poke() {
@@ -250,7 +258,15 @@ class _NgLiveOsdState extends State<NgLiveOsd> {
     final select = key.isSelectKey;
     final back = key.isBackKey;
     if (!(left || right || up || down || media || select || back)) return KeyEventResult.ignored;
-    if (event is KeyUpEvent) return KeyEventResult.handled;
+    if (event is KeyUpEvent) {
+      // Leave on the release of the press that armed it, so the KeyUp never reaches the page underneath (where
+      // Android would turn it into a second Back).
+      if (back && _exitArmed) {
+        _exitArmed = false;
+        widget.commands.exit();
+      }
+      return KeyEventResult.handled;
+    }
     final first = event is KeyDownEvent;
     _poke();
     if (back) {
@@ -258,7 +274,7 @@ class _NgLiveOsdState extends State<NgLiveOsd> {
         if (_shown) {
           _hide();
         } else {
-          widget.commands.exit();
+          _exitArmed = true;
         }
       }
       return KeyEventResult.handled;
@@ -314,6 +330,7 @@ class _NgLiveOsdState extends State<NgLiveOsd> {
     final tokens = NgTokens.of(context);
     final state = _state;
     final info = state.live;
+    _notice = state.notice;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;

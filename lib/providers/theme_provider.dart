@@ -129,7 +129,7 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
 
   /// What [stored] paints. An access-controlled theme applies only while [unlocked], and
   /// Custom only once a palette is saved; otherwise the app paints the theme a
-  /// fresh install gets on this device (System, OLED on TV), read from the
+  /// fresh install gets on this device (dark on handhelds, OLED on TV, System on desktop), read from the
   /// pref's own default so the TV rule lives in one place.
   ///
   /// Static so the pre-provider startup frame resolves through the same rule
@@ -266,7 +266,18 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
     if (!Platform.isAndroid) {
       return;
     }
-    _themeChannel.invokeMethod('setSplashTheme', {'mode': nativeSplashMode(palette)});
+    unawaited(pushSplashMode(nativeSplashMode(palette)));
+  }
+
+  /// Hands the launch-screen [mode] to the Android activity. The music browser service can start the app with no
+  /// activity, so nothing answers the channel then; the mode saved by the last launch stays.
+  @visibleForTesting
+  static Future<void> pushSplashMode(String mode) async {
+    try {
+      await _themeChannel.invokeMethod<void>('setSplashTheme', {'mode': mode});
+    } on MissingPluginException {
+      // No activity yet.
+    }
   }
 
   /// Launch-screen mode the Android side understands for [palette]. It only

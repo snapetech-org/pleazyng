@@ -32,6 +32,22 @@ class _SequenceClient extends http.BaseClient {
   }
 }
 
+/// Answers by URL path, so requests that run in parallel get the right body whatever order they are sent in.
+class _PathClient extends http.BaseClient {
+  _PathClient(this._handlers);
+
+  final Map<String, _RequestHandler> _handlers;
+  final requests = <http.BaseRequest>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    requests.add(request);
+    final handler = _handlers[request.url.path];
+    if (handler == null) throw StateError('Unexpected request: ${request.url}');
+    return handler(request);
+  }
+}
+
 void main() {
   group('PlexConfig language headers', () {
     test('includes Plex language headers when configured', () {
@@ -260,10 +276,13 @@ void main() {
       PlexApiCache.initialize(db);
       addTearDown(db.close);
 
-      final httpClient = _SequenceClient([
-        (_) async => _jsonResponse(_mediaProvidersPayload()),
-        (_) async => _jsonResponse(_continueWatchingPayload()),
-      ]);
+      final httpClient = _PathClient({
+        '/media/providers': (_) async => _jsonResponse(_mediaProvidersPayload()),
+        '/hubs/continueWatching': (_) async => _jsonResponse(_continueWatchingPayload()),
+        '/hubs': (_) async => _jsonResponse({
+          'MediaContainer': {'Hub': <Object>[]},
+        }),
+      });
       final client = await PlexClient.create(
         testPlexConfig(baseUrl: 'http://server:32400'),
         serverId: ServerId('server-id'),
@@ -278,10 +297,85 @@ void main() {
 
       expect(items, hasLength(1));
       expect(items.single.title, 'Movie A');
-      expect(httpClient.requests.map((r) => r.url.path), ['/media/providers', '/hubs/continueWatching']);
-      expect(httpClient.requests.last.url.queryParameters['count'], '21');
-      expect(httpClient.requests.last.url.queryParameters['includeGuids'], '1');
-      expect(httpClient.requests.last.url.queryParameters.containsKey('identifier'), isFalse);
+      final cw = httpClient.requests.singleWhere((r) => r.url.path == '/hubs/continueWatching');
+      expect(cw.url.queryParameters['count'], '21');
+      expect(cw.url.queryParameters['includeGuids'], '1');
+      expect(cw.url.queryParameters.containsKey('identifier'), isFalse);
+    });
+
+    test('fetchContinueWatching with the provider hub also brings in On Deck next episodes', () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      PlexApiCache.initialize(db);
+      addTearDown(db.close);
+
+      final httpClient = _PathClient({
+        '/media/providers': (_) async => _jsonResponse(_mediaProvidersPayload()),
+        '/hubs/continueWatching': (_) async => _jsonResponse(_continueWatchingPayload()),
+        '/hubs': (_) async => _jsonResponse({
+          'MediaContainer': {
+            'Hub': [
+              {
+                'key': '/hubs/home/onDeck',
+                'title': 'On Deck',
+                'type': 'episode',
+                'hubIdentifier': 'home.ondeck',
+                'size': 1,
+                'more': false,
+                'Metadata': [
+                  {
+                    'ratingKey': 'ep-2',
+                    'type': 'episode',
+                    'title': 'Episode 2',
+                    'grandparentRatingKey': 'show-1',
+                    'grandparentTitle': 'Show 1',
+                    'clearLogo': '/library/metadata/show-1/clearLogo/1',
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+      });
+      final client = await PlexClient.create(
+        testPlexConfig(baseUrl: 'http://server:32400'),
+        serverId: ServerId('server-id'),
+        profileScopeId: buildPlexProfileScopeId(serverId: ServerId('server-id'), profileId: 'test-profile'),
+        serverName: 'Server',
+        httpClient: httpClient,
+        seedTranscoderVideoSupport: true,
+      );
+      addTearDown(client.close);
+
+      final items = await client.fetchContinueWatching(count: 21);
+
+      expect(items.map((i) => i.title), ['Movie A', 'Episode 2']);
+      final onDeck = httpClient.requests.singleWhere((r) => r.url.path == '/hubs');
+      expect(onDeck.url.queryParameters['identifier'], 'home.ondeck');
+    });
+
+    test('fetchContinueWatching keeps in-progress items when the On Deck hub fails', () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      PlexApiCache.initialize(db);
+      addTearDown(db.close);
+
+      final httpClient = _PathClient({
+        '/media/providers': (_) async => _jsonResponse(_mediaProvidersPayload()),
+        '/hubs/continueWatching': (_) async => _jsonResponse(_continueWatchingPayload()),
+        '/hubs': (_) async => http.StreamedResponse(Stream.value(utf8.encode('{}')), 500),
+      });
+      final client = await PlexClient.create(
+        testPlexConfig(baseUrl: 'http://server:32400'),
+        serverId: ServerId('server-id'),
+        profileScopeId: buildPlexProfileScopeId(serverId: ServerId('server-id'), profileId: 'test-profile'),
+        serverName: 'Server',
+        httpClient: httpClient,
+        seedTranscoderVideoSupport: true,
+      );
+      addTearDown(client.close);
+
+      final items = await client.fetchContinueWatching(count: 21);
+
+      expect(items.map((i) => i.title), ['Movie A']);
     });
 
     test('fetchContinueWatching omits count when uncapped', () async {

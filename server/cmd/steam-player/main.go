@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
 	"encoding/binary"
@@ -19,6 +21,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -33,6 +36,12 @@ var assets embed.FS
 
 const maxFrame = 8*1024*1024 + 14
 
+const (
+	handshakeProofLifetime = 2 * time.Minute
+	handshakeFutureSkew    = 10 * time.Second
+	handshakeNonceLimit    = 4096
+)
+
 type player struct {
 	origin          string
 	host            string
@@ -43,6 +52,9 @@ type player struct {
 	ice             webrtc.SettingEngine
 	active          chan struct{}
 	pending         chan struct{}
+	handshakeMu     sync.Mutex
+	handshakeNonces map[string]time.Time
+	nonceCleanupAt  time.Time
 	api             *webrtc.API
 	roku            *rokuPlayer
 }
@@ -51,7 +63,6 @@ type request struct {
 	Source     string `json:"source,omitempty"`
 	frame      uint32
 	Type       string  `json:"type"`
-	Key        string  `json:"key,omitempty"`
 	SDP        string  `json:"sdp,omitempty"`
 	HDR        bool    `json:"hdr,omitempty"`
 	Compatible bool    `json:"compatible,omitempty"`
@@ -110,6 +121,10 @@ func (p *player) play(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Origin rejected", http.StatusForbidden)
 		return
 	}
+	if !p.acceptHandshakeProof(r, time.Now()) {
+		http.Error(w, "Player authentication required", http.StatusForbidden)
+		return
+	}
 	select {
 	case p.pending <- struct{}{}:
 		defer func() { <-p.pending }()
@@ -133,11 +148,6 @@ func (p *player) play(w http.ResponseWriter, r *http.Request) {
 	_ = socket.SetReadDeadline(time.Now().Add(10 * time.Second))
 	var offer request
 	if socket.ReadJSON(&offer) != nil || (offer.Type != "offer" && offer.Type != "roku-controller") || len(offer.SDP) > 48*1024 {
-		return
-	}
-	key, err := hex.DecodeString(offer.Key)
-	if err != nil || subtle.ConstantTimeCompare(key, p.key[:]) != 1 {
-		_ = send(map[string]string{"type": "error", "message": "Invalid player key"})
 		return
 	}
 	if offer.Type == "roku-controller" {
@@ -180,6 +190,58 @@ func (p *player) play(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = send(map[string]string{"type": kind, "message": "Could not start a compatible game stream"})
 	}
+}
+
+func (p *player) acceptHandshakeProof(r *http.Request, now time.Time) bool {
+	values := r.Header.Values("Sec-WebSocket-Protocol")
+	if len(values) != 1 || strings.Contains(values[0], ",") {
+		return false
+	}
+	parts := strings.Split(values[0], ".")
+	if len(parts) != 5 || parts[0] != "pleazyng" || parts[1] != "v1" {
+		return false
+	}
+	issued, err := strconv.ParseInt(parts[2], 10, 64)
+	if err != nil || strconv.FormatInt(issued, 10) != parts[2] {
+		return false
+	}
+	issuedAt := time.Unix(issued, 0)
+	if issuedAt.After(now.Add(handshakeFutureSkew)) || now.Sub(issuedAt) > handshakeProofLifetime {
+		return false
+	}
+	nonce, err := hex.DecodeString(parts[3])
+	if err != nil || len(nonce) != 16 || hex.EncodeToString(nonce) != parts[3] {
+		return false
+	}
+	signature, err := hex.DecodeString(parts[4])
+	if err != nil || len(signature) != sha256.Size || hex.EncodeToString(signature) != parts[4] {
+		return false
+	}
+	message := "pleazyng-player-v1\n" + parts[2] + "\n" + parts[3]
+	mac := hmac.New(sha256.New, p.key[:])
+	_, _ = mac.Write([]byte(message))
+	if subtle.ConstantTimeCompare(signature, mac.Sum(nil)) != 1 {
+		return false
+	}
+
+	p.handshakeMu.Lock()
+	defer p.handshakeMu.Unlock()
+	if p.handshakeNonces == nil {
+		p.handshakeNonces = make(map[string]time.Time)
+	}
+	if !now.Before(p.nonceCleanupAt) || len(p.handshakeNonces) >= handshakeNonceLimit {
+		for seen, expires := range p.handshakeNonces {
+			if !now.Before(expires) {
+				delete(p.handshakeNonces, seen)
+			}
+		}
+		p.nonceCleanupAt = now.Add(15 * time.Second)
+	}
+	if _, replay := p.handshakeNonces[parts[3]]; replay || len(p.handshakeNonces) >= handshakeNonceLimit {
+		return false
+	}
+	p.handshakeNonces[parts[3]] = issuedAt.Add(handshakeProofLifetime)
+	return true
 }
 
 func receiveControls(ctx context.Context, socket *websocket.Conn, controls chan<- request, cancel context.CancelFunc) {

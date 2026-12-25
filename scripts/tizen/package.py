@@ -489,7 +489,11 @@ target_link_options(plezy_sqlite3 PRIVATE "-Wl,-Bsymbolic-functions")
     run('cmake', '--build', out / 'moonlight-build', '--target', 'pleazyng_moonlight', '--parallel', args.jobs)
     shutil.copyfile(out / 'moonlight-build/libpleazyng_moonlight.so', out / 'libpleazyng_moonlight.so')
 
-    library_names = ('libplezy_sqlite3.so', 'libdart_smb2.so', 'libplezy_torrent.so', 'libplezy_retro.so', 'plezy_retro_worker',
+    network = out / 'private-network'
+    run('cmake', '-S', ROOT / 'native/private_network', '-B', network, f'-DCMAKE_TOOLCHAIN_FILE={toolchain}')
+    run('cmake', '--build', network)
+    shutil.copyfile(network / 'libpleazyng_network.so', out / 'libpleazyng_network.so')
+    library_names = ('libpleazyng_network.so', 'libplezy_sqlite3.so', 'libdart_smb2.so', 'libplezy_torrent.so', 'libplezy_retro.so', 'plezy_retro_worker',
                      'libflutter_whisper_plugin.so', 'libpleazyng_moonlight.so', *(f'{core}_libretro.so' for core in romm_cores))
     symbols = strip_native_outputs(out, library_names, args.arch)
     report = {
@@ -572,6 +576,8 @@ def stage(source, destination, native_dir, arch, *, visualizer_native=None, visu
     native_target = destination / 'tizen/lib'
     native_target.mkdir(parents=True, exist_ok=True)
     native_library_names = ['libdart_smb2.so', 'libplezy_sqlite3.so', 'libplezy_torrent.so']
+    if (source / 'native/private_network/go.mod').exists():
+        native_library_names.append('libpleazyng_network.so')
     if 'libplezy_retro.so' in report['libraries']:
         native_library_names.append('libplezy_retro.so')
         native_library_names.append('plezy_retro_worker')
@@ -597,7 +603,7 @@ def stage(source, destination, native_dir, arch, *, visualizer_native=None, visu
         path = native_dir / name
         if name not in report['libraries'] or sha256(path) != report['libraries'][name] or elf_arch(path.read_bytes()[:64]) != arch:
             raise ValueError(f'Native input mismatch: {name}')
-        dest = destination / 'build-inputs' / name if name == 'libdart_smb2.so' else native_target / name
+        dest = destination / 'build-inputs' / name if name in {'libdart_smb2.so', 'libpleazyng_network.so'} else native_target / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
         if name == 'plezy_retro_worker':
@@ -650,6 +656,7 @@ def stage(source, destination, native_dir, arch, *, visualizer_native=None, visu
     text = text.replace('\ndependency_overrides:\n', overrides, 1)
     text += '\nhooks: ' + json.dumps({'user_defines': {
             'sqlite3': {'source': 'system', 'name': 'plezy_sqlite3'},
+            'plezy': {'private_network': str(destination / 'build-inputs/libpleazyng_network.so')},
             'dart_smb2': {'libsmb2': str(destination / 'build-inputs/libdart_smb2.so')},
         }}) + '\n'
     # The reader already rejects TVs at runtime. Remove its desktop PDFium

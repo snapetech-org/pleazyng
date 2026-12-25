@@ -104,9 +104,21 @@
           <strong id="service"></strong>
           <button type="button" id="demo">Use public demo</button>
         </div>
-        <label><span>Server URL</span><input type="url" id="server" required placeholder="https://" /></label>
+        <label><span>Server URL</span><input type="url" id="server" required placeholder="https:// (or http:// with a private route)" /></label>
         <label id="user-row"><span>Username</span><input id="username" autocapitalize="none" /></label>
         <label><span id="secret-label"></span><input id="password" type="password" /></label>
+        <details>
+          <summary>Private connection</summary>
+          <label><span>Connection type</span><select id="private-provider"><option value="">No private connection</option><option>WireGuard</option><option>Tailscale or Headscale</option><option>Tailcat</option></select></label>
+          <label id="private-control-row" hidden><span>Headscale control URL (optional)</span><input id="private-control" type="url" autocomplete="off" placeholder="https://headscale.example" /></label>
+          <label><span id="private-config-label">WireGuard client config</span><textarea id="private-config" rows="7" autocomplete="off" spellcheck="false" placeholder="[Interface]&#10;PrivateKey = …&#10;Address = …&#10;DNS = …&#10;&#10;[Peer]&#10;PublicKey = …&#10;Endpoint = …&#10;AllowedIPs = …"></textarea></label>
+          <label id="private-qr-row"><span>Or import a WireGuard QR image</span><input id="private-qr" type="file" accept="image/png,image/jpeg" /></label>
+          <button type="button" id="private-pair" hidden>Set up Tailcat from your phone</button>
+          <div id="private-pair-panel" hidden><img id="private-pair-image" width="320" height="320" alt="One-time Tailcat setup QR code" /><small id="private-pair-status">Scan with Pleazyng on your phone. This code expires after three minutes.</small></div>
+          <label><input id="private-remember" type="checkbox" checked /> Remember this connection securely on this device</label>
+          <small id="private-help">Saved connection details are encrypted with this device’s Vega keystore. HTTP server URLs work only through this private route. Server and playback requests never fall back to direct access.</small>
+          <a id="private-auth" href="#" hidden>Approve this device with Tailscale</a>
+        </details>
         <div class="actions">
           <button id="signin">Sign in</button>
           <button type="button" id="cancel">Cancel</button>

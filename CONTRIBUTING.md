@@ -30,12 +30,17 @@ AI-assisted pull requests must state in the PR description which model(s) were u
 
 ### Code Quality Checks
 
-`CI - Sanity Checks` is manually dispatched from GitHub Actions and uses the
-hybrid profile on public GitHub-hosted runners. Dispatch with
-`runner_pool=public`; there is no private-pool selector for compatible CI
-jobs. CI does not trigger automatically for pushes or pull requests. PR
-descriptions should report focused validation; after changes merge to `main`,
-dispatch CI against that exact SHA before a release build.
+`CI - Sanity Checks` is manually dispatched from GitHub Actions and does not
+run automatically on regular pushes or pull requests. Its default
+`runner_pool=hybrid` selects fresh compatible hosted or admitted private JIT
+capacity per platform; `public` and `private` explicitly constrain routing.
+Private capacity remains limited to trusted main-branch dispatches and the
+workflow's runner admission checks. Keep untrusted pull-request jobs on hosted
+runners with minimal permissions and no secrets. PR descriptions should report
+focused validation; after changes merge to `main`, dispatch CI against that
+exact SHA before a release build. See
+[`docs/maintainers/runner-capacity.md`](docs/maintainers/runner-capacity.md)
+for selection and capacity rules.
 
 1. **Code Formatting**: Ensures code follows Dart and native formatting standards
    - Run locally: `scripts/format_dart.sh` to format Dart files
@@ -69,11 +74,13 @@ against the exact source before creating or checking the immutable version tag.
 
 Use `scripts/release_all_platforms.py` to prepare and run a versioned release; pushing a version tag does not start a build.
 The controller validates the exact `main` source, runs CI, creates or verifies the immutable version tag, builds the
-required platform artifacts, checks release coverage, and then publishes according to the selected option. Public
-GitHub-hosted runners are required for compatible work. Private JIT is limited to requested Apple signing and the
-webOS source-build storage overflow, which needs 60 GiB on a standard runner with 14 GB. The MacBook Air is not a
-build dependency for unsigned Apple or MPV builds. Every
-versioned release includes Android, Linux x64/arm64, Windows x64/arm64, universal macOS, iOS, tvOS, Tizen and webOS.
+required platform artifacts, checks release coverage, and then publishes according to the selected option. Select
+compatible GitHub-hosted or private ephemeral JIT capacity using fresh availability and each job's OS, architecture,
+SDK, storage and signing needs. Keep hosted fallback for compatible work and run untrusted pull-request code on
+hosted runners. The webOS source build requires a verified 60 GiB under `RUNNER_TEMP`; do not select a runner that
+cannot meet that budget. The MacBook Air is not a build dependency for unsigned Apple or MPV builds. Every versioned release includes PS5 and PS5 Pro packages,
+Android, Linux x64/arm64, Windows x64/arm64, universal macOS, iOS, tvOS, Tizen and webOS. The Linux x64 portable
+package also includes the PS5 Linux TV launcher.
 See [the full release build runbook](docs/maintainers/full-release-build.md) for the complete process and recovery
 procedures, and [release channels](docs/maintainers/release-channels.md) for downstream delivery status.
 

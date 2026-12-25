@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import '../../../utils/platform_detector.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../i18n/strings.g.dart';
@@ -53,6 +54,7 @@ class NgSearchKeyboard extends StatefulWidget {
     required this.onPickRecent,
     required this.onExitRight,
     this.onExitLeft,
+    this.onEdit,
     this.onManageHistory,
   });
 
@@ -77,6 +79,7 @@ class NgSearchKeyboard extends StatefulWidget {
   final VoidCallback onClear;
   final VoidCallback? onManageHistory;
   final ValueChanged<String> onPickRecent;
+  final ValueChanged<String>? onEdit;
 
   /// Right from the right column (keys column 5, Voice, Clear, any recent).
   final VoidCallback onExitRight;
@@ -116,9 +119,25 @@ class NgSearchKeyboardState extends State<NgSearchKeyboard> {
 
   NgFocusController? get _focus => NgFocusScope.maybeOf(context);
 
+  late final _editor = TextEditingController(text: widget.text);
+  final _editFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _editFocus.dispose();
+    _editor.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(NgSearchKeyboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text && _editor.text != widget.text) {
+      _editor.value = TextEditingValue(
+        text: widget.text,
+        selection: TextSelection.collapsed(offset: widget.text.length),
+      );
+    }
     if (oldWidget.keys.keyboard != widget.keys.keyboard) _lastKey = widget.keys.key(0);
   }
 
@@ -151,7 +170,11 @@ class NgSearchKeyboardState extends State<NgSearchKeyboard> {
         return true;
       case NgCardKey.up:
         if (row == 0) {
-          _focusKey(column < 4 ? _keys.field : _keys.voice);
+          if (column < 4 && PlatformDetector.isDesktopOS()) {
+            _editFocus.requestFocus();
+          } else {
+            _focusKey(column < 4 ? _keys.field : _keys.voice);
+          }
         } else {
           _focusKey(_keys.key(index - columns));
         }
@@ -319,26 +342,50 @@ class NgSearchKeyboardState extends State<NgSearchKeyboard> {
             Positioned(
               left: 12,
               top: 20,
-              child: NgFocusableBuilder(
-                focusKey: _keys.field,
-                onFocused: () => _lastKey = _keys.field,
-                onKey: (key) {
-                  switch (key) {
-                    case NgCardKey.select:
-                      unawaited(_edit());
-                    case NgCardKey.down:
-                      _focusKey(_keys.key(0));
-                    case NgCardKey.right:
-                      _focusKey(_keys.voice);
-                    case NgCardKey.left:
-                      widget.onExitLeft?.call();
-                    default:
-                      break;
-                  }
-                  return true;
-                },
-                builder: (_, focused) => _field(tokens, focused),
-              ),
+              child: PlatformDetector.isDesktopOS()
+                  ? SizedBox(
+                      width: 196,
+                      height: 36,
+                      child: Material(
+                        color: tokens.restFill,
+                        borderRadius: BorderRadius.circular(tokens.keyRadius),
+                        child: TextField(
+                          key: const ValueKey('ng-search-field'),
+                          controller: _editor,
+                          focusNode: _editFocus,
+                          style: tokens.text(14, 18, tokens.textPrimary),
+                          decoration: InputDecoration(
+                            hintText: widget.title,
+                            hintStyle: tokens.text(14, 18, tokens.textSecondary),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                            border: InputBorder.none,
+                          ),
+                          onChanged: widget.onEdit ?? widget.onPickRecent,
+                          onSubmitted: widget.onPickRecent,
+                        ),
+                      ),
+                    )
+                  : NgFocusableBuilder(
+                      focusKey: _keys.field,
+                      onFocused: () => _lastKey = _keys.field,
+                      onKey: (key) {
+                        switch (key) {
+                          case NgCardKey.select:
+                            unawaited(_edit());
+                          case NgCardKey.down:
+                            _focusKey(_keys.key(0));
+                          case NgCardKey.right:
+                            _focusKey(_keys.voice);
+                          case NgCardKey.left:
+                            widget.onExitLeft?.call();
+                          default:
+                            break;
+                        }
+                        return true;
+                      },
+                      builder: (_, focused) => _field(tokens, focused),
+                    ),
             ),
             Positioned(
               left: 216,
@@ -508,6 +555,10 @@ class NgSearchKeyboardState extends State<NgSearchKeyboard> {
 /// Typing on a hardware keyboard or a remote with letters.
 KeyEventResult ngSearchInput(KeyEvent event, {required ValueChanged<String> onType, required VoidCallback onDelete}) {
   if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+  // The native editor owns composition, selection, shortcuts and deletion.
+  if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+    return KeyEventResult.ignored;
+  }
   if (event.logicalKey == LogicalKeyboardKey.backspace) {
     onDelete();
     return KeyEventResult.handled;

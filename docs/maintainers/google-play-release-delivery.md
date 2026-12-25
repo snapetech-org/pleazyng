@@ -1,18 +1,23 @@
 # Automatic Google Play release delivery
 
-## Production delivery
+## Automatic production delivery
 
-For production delivery through the release controller, configure
-`GOOGLE_PLAY_AUTOMATIC_RELEASES=false`, `GOOGLE_PLAY_TRACK=production`,
-and `GOOGLE_PLAY_RELEASE_STATUS=completed`. This disables scheduled testing
-delivery and uses the production track when the release controller publishes
-configured channels. The standalone store workflow can also target production
-from an existing published stable release. Confirm review and rollout in Play
-Console after upload.
+Normal Pleazyng releases go to Google Play's **Production** track. Configure
+`GOOGLE_PLAY_AUTOMATIC_RELEASES=true` and
+`GOOGLE_PLAY_AUTO_TRACK=production`. The release controller uses the signed AAB
+from the complete, published stable release and requests a completed Production
+release. Automatic reconciliation is restricted to Production and cannot select
+an internal or closed testing track. Google may hold the update for review
+before it reaches users.
 
-## Scheduled testing delivery
+Set `GOOGLE_PLAY_PRODUCTION_READY=true` only after Play Console confirms a
+committed active Production release. This records that the production track has
+been bootstrapped; it does not claim that billing or device qualification is
+complete. Pause automatic delivery with `GOOGLE_PLAY_AUTOMATIC_RELEASES=false`.
+The manual store workflow can also submit an existing published stable release
+to Production. Confirm the committed track and review state in Play Console.
 
-The following describes the scheduled testing mode when explicitly enabled.
+## Eligibility and track settings
 
 Every complete, published stable release with Android version code 189 or higher
 is eligible for automatic delivery. Google Play rejected v3.0.33+188 because
@@ -38,15 +43,16 @@ It respects a manually disabled schedule.
 Repository variables:
 
 - `GOOGLE_PLAY_AUTOMATIC_RELEASES=true` enables delivery; `false` pauses it.
-- `GOOGLE_PLAY_AUTO_TRACK=internal` selects the phone-test track independently of
-  the older manual `GOOGLE_PLAY_TRACK` setting.
+- `GOOGLE_PLAY_AUTO_TRACK=production` is the only automatic release target.
+- `GOOGLE_PLAY_PRODUCTION_READY=true` is required for automatic Production
+  delivery after a verified Production release is active in Play Console.
 - `GOOGLE_PLAY_MIN_VERSION_CODE=189` is the minimum eligible Android version
   code. The controller clamps a stale value of 188 to 189, and both the workflow
   and publisher reject bundles below 189.
 - `GOOGLE_PLAY_BOOTSTRAP_COMPLETE` remains false until signed-build reviewer
-  redemption, purchase/restore and required store qualification pass. Automatic
-  alpha/beta selection requires this flag. Internal distribution supports that
-  qualification; it does not assert that it is complete.
+  redemption, purchase/restore and required store qualification pass. It gates
+  explicit manual testing-track publication, and does not block updates to an
+  already active Production track.
 
 The controller requires all mandated platform assets, the signed Play bundle,
 checksum manifest, matching immutable pubspec version and ancestry on canonical

@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import sys
@@ -7,10 +8,23 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stores import deliver_apple_releases as apple
 from stores import launch_pending_macos_store as runner
+from release_coverage import REQUIRED
 
 
 class AppleDeliveryTests(unittest.TestCase):
     release = {'tag_name': 'v3.0.52', 'created_at': '2026-11-25T15:00:00Z'}
+
+    def test_legacy_release_coverage_does_not_require_later_ps5_assets(self):
+        names = {pattern.replace('*', 'org.snapetech.pleazyng')
+                 for platform, patterns in REQUIRED.items() if platform != 'PS5' for pattern in patterns}
+        names.add('SHA256SUMS.txt')
+        metadata = {'tag_name': 'v3.0.61', 'draft': False, 'prerelease': False,
+                    'published_at': '2026-12-19T04:29:56Z',
+                    'assets': [{'name': name, 'size': 1} for name in names]}
+        with patch.object(apple, 'gh', return_value=json.dumps(metadata)):
+            release, assets = apple.release_for('v3.0.61')
+        self.assertEqual(release['tag_name'], 'v3.0.61')
+        self.assertNotIn('pleazyng-ps5-PPSA99736.ffpfsc', assets)
 
     def test_reuse_the_signed_core_ios_asset(self):
         inventory = Mock()

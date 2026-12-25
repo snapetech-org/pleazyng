@@ -24,6 +24,18 @@ void main() {
     TvDetectionService.debugSetAutomotiveOverride(null);
   });
 
+  test('handhelds start dark and saved choices including System survive layout changes', () async {
+    expect(SettingsService.defaultThemeFor(tv: false, handheld: true), ThemeMode.dark);
+    expect(SettingsService.defaultThemeFor(tv: false, handheld: false), ThemeMode.system);
+    expect(SettingsService.defaultThemeFor(tv: true, handheld: true), ThemeMode.oled);
+    final settings = await SettingsService.getInstance();
+    TvDetectionService.debugSetAppleTVOverride(true);
+    for (final mode in [ThemeMode.system, ThemeMode.light, ThemeMode.dark, ThemeMode.oled]) {
+      await settings.write(SettingsService.themeMode, mode);
+      expect(settings.read(SettingsService.themeMode), mode);
+    }
+  });
+
   test('a fresh webOS install defaults to the OLED theme', () async {
     if (!PlatformDetector.isWebOSBuild()) return;
     await TvDetectionService.getInstance();

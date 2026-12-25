@@ -2,4 +2,4 @@
 "NSLocalNetworkUsageDescription" = "A Pleazyng a helyi hálózaton keresztül csatlakozik a média szerverekhez és a lejátszó eszközökhöz.";
 "NSLocationWhenInUseUsageDescription" = "A Pleazyng akkor használja a helyadatokhoz való hozzáférést, ha az iOS ezt megköveteli a helyi hálózat felismeréséhez és a médiaszerverekhez való csatlakozáshoz.";
 "NSPhotoLibraryUsageDescription" = "Válassz képeket a fotókönyvtáradból a médiatartalmak borítóképeihez és illusztrációihoz.";
-"NSCameraUsageDescription" = "QR kódok szkennelése a Companion Remote párosításához.";
+"NSCameraUsageDescription" = "Olvassa be a QR-kódot privát kapcsolat beállításához vagy a Companion Remote párosításához.";

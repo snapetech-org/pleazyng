@@ -4005,12 +4005,14 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
+                        // Filled behind the status bar and the back button, with a soft lower edge: the page's
+                        // text and buttons scroll under them and were readable through the old light fade.
                         colors: [
-                          theme.scaffoldBackgroundColor.withValues(alpha: 0.8),
-                          theme.scaffoldBackgroundColor.withValues(alpha: 0.5),
+                          theme.scaffoldBackgroundColor,
+                          theme.scaffoldBackgroundColor,
                           theme.scaffoldBackgroundColor.withValues(alpha: 0),
                         ],
-                        stops: const [0.0, 0.3, 1.0],
+                        stops: const [0.0, 0.72, 1.0],
                       ),
                     ),
                   ),

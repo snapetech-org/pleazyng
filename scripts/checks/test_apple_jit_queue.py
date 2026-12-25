@@ -65,6 +65,56 @@ def private_release_ci():
 
 
 class AppleQueueTests(unittest.TestCase):
+    def test_apple_billing_workflow_keeps_flutter_cache_on_nfs(self):
+        workflow = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
+        self.assertIn("PUB_CACHE=%s/pub-cache", workflow)
+        self.assertIn("mkdir -m 700 \"$task_root/tmp\" \"$task_root/pub-cache\"", workflow)
+        self.assertLess(workflow.index('"$GITHUB_WORKSPACE" "$workspace_root" "$GITHUB_SHA"'),
+                        workflow.index('mkdir -m 700 "$task_root/tmp" "$task_root/pub-cache"'))
+        self.assertIn("workspace_root=\"$task_root\"", workflow)
+        self.assertIn("steps.prepare_scratch.outputs.prepared == 'true'", workflow)
+        self.assertIn("PLEZYNG_APPLE_WORKSPACE", workflow)
+        self.assertIn("PLEZYNG_APPLE_TASK_ROOT", workflow)
+        self.assertNotIn("PLEAZYNG_APPLE_", workflow)
+        self.assertNotIn("${{ runner.temp }}", workflow)
+
+    def test_apple_billing_workflow_stages_secret_and_retains_only_the_local_app(self):
+        workflow = (ROOT / ".github/workflows/apple-billing-sandbox.yml").read_text(encoding="utf-8")
+        self.assertIn("BILLING_DART_DEFINES_JSON: ${{ secrets.BILLING_DART_DEFINES_JSON }}", workflow)
+        self.assertIn("apple_billing_sandbox_scratch.py finish", workflow)
+        self.assertIn("args+=(--retain-app)", workflow)
+        self.assertIn("cleanup_apple_jit_scratch.sh ios-billing", workflow)
+        self.assertNotIn("actions/upload-artifact", workflow)
+
+    def test_apple_billing_sandbox_job_is_admitted_only_for_trusted_main_dispatch(self):
+        sha = "a" * 40
+        run = {
+            "id": 42,
+            "status": "queued",
+            "event": "workflow_dispatch",
+            "head_branch": "main",
+            "head_repository": {"full_name": queue.REPOSITORY},
+            "repository": {"full_name": queue.REPOSITORY},
+            "actor": {"login": "snapetech"},
+            "head_sha": sha,
+            "run_attempt": 1,
+            "path": ".github/workflows/apple-billing-sandbox.yml",
+        }
+        job = {
+            "id": 123,
+            "run_id": 42,
+            "run_attempt": 1,
+            "head_sha": sha,
+            "name": "Apple billing sandbox simulator build",
+            "status": "queued",
+            "labels": ["self-hosted", "private-apple", "macOS", "ARM64",
+                       "gha-42-apple-billing-sandbox"],
+        }
+        self.assertTrue(queue.is_apple_job(job, "42", run))
+        self.assertFalse(queue.is_apple_job(job, "43", run))
+        self.assertFalse(queue.is_apple_job(job, "42", {**run, "actor": {"login": "other"}}))
+        self.assertFalse(queue.is_apple_job(job, "42", {**run, "event": "pull_request"}))
+
     def test_trusted_main_store_signing_preflight_is_admitted(self):
         run = failed_release()
         job = {
@@ -81,7 +131,7 @@ class AppleQueueTests(unittest.TestCase):
     def test_rosetta_requires_captured_trusted_release_and_scoped_job(self):
         run, job = private_release_ci()
         run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.60'
-        job['name'] = 'Candidate isolation / Intel macOS under Rosetta'
+        job['name'] = 'Intel macOS isolation under Rosetta'
         job['labels'][-1] = 'gha-42-intel-rosetta'
         self.assertTrue(queue.is_apple_job(job, '42', run))
         for key, value in [('event', 'pull_request'), ('actor', {'login': 'other'}),

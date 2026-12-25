@@ -1,6 +1,6 @@
 # Google Play AI model delivery
 
-**Status:** source implementation added on 2026-12-19; build and Play internal-track validation are pending.
+**Status** — An isolated Android bundle passed packaging on 2026-12-21. Full release and Play device qualification are separate checks.
 
 ## Delivery behavior
 
@@ -16,6 +16,12 @@ This moves optional NPU/Tensor model data out of the Play base install and onto 
 
 Model-data totals from the current manifest are approximately 7.2 MiB for the generic NPU pack, 11.0 MiB for Tensor G5, and 27.2 MiB for Tensor G6 before Play compression. Google Play's device targeting is beta, and the Android provider probe remains the authority for whether the generic NPU pack is requested.
 
+## Packaging regression
+
+The signed Play build in [run 50905691024](https://github.com/snapetech-org/pleazyng/actions/runs/50905691024/job/157138087712) exposed a missing dependency. Android Gradle Plugin 9.3.1 reads the asset directories directly during pre-bundling. Neither AI module had a merge-assets task to trigger the copy. The app now requires both staging tasks before pre-bundling.
+
+A clean isolated Gradle 9.9.3 release bundle using the production model packer, AI modules and targeting configuration executed all 54 tasks successfully. The bundle contained four generic models and two models for each Tensor group. The release job runs `python3 scripts/motion/verify_play_ai_packs.py pleazyng-android-play.aab` after signing to compare the file list, sizes and SHA-256 digests with staged data.
+
 ## Verification still required
 
-Build the signed Play AAB with the workflow and inspect its modules/device-group assets. Then use Internal App Sharing or an internal test track on a Tensor G5 device, a Tensor G6 device, and a non-Tensor device to confirm that Play delivers the expected model variant and that the bundled GPU fallback still initializes when no pack is present. Also build the Amazon APKs with the flag unset and verify their pinned download behavior. No build or tests were run for this source change.
+Build the signed Play AAB with the workflow and inspect its modules/device-group assets. Then use Internal App Sharing or an internal test track on a Tensor G5 device, a Tensor G6 device, and a non-Tensor device to confirm that Play delivers the expected model variant and that the bundled GPU fallback still initializes when no pack is present. Also build the Amazon APKs with the flag unset and verify their pinned download behavior.

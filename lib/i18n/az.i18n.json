@@ -3961,7 +3961,7 @@
     "localNetworkPermission": "Pleazyng yerel ağınızda medya və playback cihazlarına bağlanır.",
     "locationPermission": "Yerli şəbəkəni aşkar etmək və media serverlərinə qoşulmaq üçün iOS tələb etdikdə Pleazyng məkan məlumatlarına girişdən istifadə edir.",
     "photoLibraryPermission": "Media üçün təsvir kimi istifadə etmək məqsədilə foto kitabxananızdan şəkillər seçin.",
-    "cameraPermission": "Companion Remote pultunu qoşmaq üçün QR kodlarını skan edin."
+    "cameraPermission": "Şəxsi bağlantı qurmaq və ya Companion Remote pultunu qoşmaq üçün QR kodunu skan edin."
   },
   "universalMedia": {
     "title": "Açık medya",
@@ -6457,6 +6457,28 @@
         "videos": "",
         "okJumps": "",
         "backReturns": ""
+      },
+      "sources": {
+        "choose": "",
+        "groupBooks": "",
+        "groupCloud": "",
+        "groupNetwork": "",
+        "opdsName": "",
+        "podcastName": "",
+        "audiobookshelf": "",
+        "bookorbit": "",
+        "opds": "",
+        "podcast": "",
+        "signInWith": "",
+        "webdav": "",
+        "s3": "",
+        "smb": "",
+        "nfs": "",
+        "dlna": "",
+        "sftp": "",
+        "openSubsonic": "",
+        "showIn": "",
+        "newEpisodes": ""
       }
     },
     "b7": {

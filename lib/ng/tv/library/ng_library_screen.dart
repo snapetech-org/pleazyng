@@ -3,12 +3,18 @@ import '../../../utils/home_section_builder.dart';
 import '../home/ng_home_view_all.dart';
 import '../../../widgets/media_context_menu.dart';
 import '../detail/ng_more_panel.dart';
-import 'dart:async';
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../focus/dpad_navigator.dart';
 import '../../../i18n/strings.g.dart';
@@ -16,6 +22,7 @@ import '../../../karaoke/karaoke_strings.dart';
 import '../../../media/library_query.dart' show LibraryFilter;
 import '../../../media/library_genre.dart';
 import '../../../media/media_hub.dart';
+import '../../../media/media_library.dart';
 import '../../../media/media_item.dart';
 import '../../../media/media_kind.dart';
 import '../../../media/media_playlist.dart';
@@ -163,6 +170,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   /// focus on the same film.
   int _gridIndex = 0;
   String? _gridTitleKey;
+  ({String letter, int index})? _pendingJump;
 
   // His library view choices (Group by, View mode, Card size), read from his stored settings.
   NgLibraryViewOptions? _view;
@@ -209,6 +217,66 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   List<LibraryGenre>? _genres;
   final Set<LibraryTabType> _loading = {};
   final Set<LibraryTabType> _failed = {};
+  bool _modelStarted = false;
+
+  bool get _useTabCache => widget.data is AppLibraryData;
+  String get _subjectCacheKey => NgLibraryTabCache.keyOf(subject);
+
+  void _hydrateFromCache() {
+    if (!_useTabCache) return;
+    final entry = NgLibraryTabCache.get(_subjectCacheKey);
+    if (entry != null) {
+      final raw = entry.hubs;
+      _rawHubs = raw;
+      _hubs = raw == null ? null : ngPrepareHubs(raw, libraryKey: subject.primary.globalKey);
+      _collections = entry.collections;
+      _playlists = entry.playlists;
+      _genres = entry.genres;
+    }
+    if (_hubs == null) {
+      unawaited(_hydrateDiskHubs(_subjectCacheKey));
+    }
+  }
+
+  Future<void> _hydrateDiskHubs(String cacheKey) async {
+    final session = NgLibraryTabCache.session;
+    final diskHubs = await NgLibraryTabCache.readDiskHubs(cacheKey);
+    if (!mounted ||
+        session != NgLibraryTabCache.session ||
+        cacheKey != _subjectCacheKey ||
+        _hubs != null ||
+        diskHubs == null) {
+      return;
+    }
+    setState(() {
+      _rawHubs = diskHubs;
+      _hubs = ngPrepareHubs(diskHubs, libraryKey: subject.primary.globalKey);
+    });
+    if (_wantFirstCard && _tab == LibraryTabType.recommended && (_hubs?.isNotEmpty ?? false)) {
+      if (!_focusIn(NgLibraryKeys.pills) && !_focusIn(NgLibraryKeys.body)) {
+        _focusFirstCard();
+      } else {
+        _wantFirstCard = false;
+      }
+    }
+  }
+
+  void _ensureModelStarted() {
+    if (_modelStarted) return;
+    _modelStarted = true;
+    unawaited(_model.start());
+  }
+
+  int _modelSession = 0;
+
+  void _releaseModel(String oldKey) {
+    _model.removeListener(_onModel);
+    if (_useTabCache && _modelStarted) {
+      NgLibraryTabCache.putBrowseModel(oldKey, _model, session: _modelSession);
+    } else {
+      _model.dispose();
+    }
+  }
 
   NgLibrarySubject get subject => widget.subject;
   LibraryTabType get currentTab => _tab;
@@ -222,6 +290,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     _tabs = visibleLibraryTabs(subject.primary);
     _tab = resolveLibraryEntryTab(entry: NgLibraryEntry.rail, visibleTabs: _tabs);
     _model = _newModel();
+    _hydrateFromCache();
     final settings = SettingsService.instanceOrNull;
     if (settings != null) {
       _layoutPrefs = Listenable.merge([
@@ -233,7 +302,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
       ])..addListener(_rebuildRecommended);
     }
     _follow.resolveLogo = _resolveHeroItem;
-    _follow.addListener(_onFollow);
+    if (_tab == LibraryTabType.browse) _ensureModelStarted();
     unawaited(_restoreEntry());
     unawaited(_loadTab(_tab));
     unawaited(_loadView());
@@ -250,11 +319,10 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     if (!mounted || epoch != _viewEpoch || options == null) return;
     setState(() => _view = options);
     final grouping = options.grouping;
-    if (NgBrowseModel.typeParamForGrouping(grouping) != null) unawaited(_model.applyGrouping(grouping));
-  }
-
-  void _onFollow() {
-    if (mounted) setState(() {});
+    if (NgBrowseModel.typeParamForGrouping(grouping) != null) {
+      _ensureModelStarted();
+      unawaited(_model.applyGrouping(grouping));
+    }
   }
 
   /// The full item behind a hero card that came without its logo or synopsis, so the hero fills in whole.
@@ -269,8 +337,17 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   }
 
   NgBrowseModel _newModel() {
+    _modelSession = NgLibraryTabCache.session;
+    if (_useTabCache) {
+      final cached = NgLibraryTabCache.takeBrowseModel(_subjectCacheKey);
+      if (cached != null) {
+        _modelStarted = true;
+        cached.addListener(_onModel);
+        return cached;
+      }
+    }
+    _modelStarted = false;
     final model = NgBrowseModel(data: widget.data, subject: subject, store: widget.store)..addListener(_onModel);
-    unawaited(model.start());
     return model;
   }
 
@@ -284,10 +361,11 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   void didUpdateWidget(NgLibraryScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.subject != widget.subject) {
-      _model.removeListener(_onModel);
-      _model.dispose();
+      _releaseModel(NgLibraryTabCache.keyOf(oldWidget.subject));
       _resetForSubject();
       _model = _newModel();
+      _hydrateFromCache();
+      if (_tab == LibraryTabType.browse) _ensureModelStarted();
       unawaited(_restoreEntry());
       unawaited(_loadTab(_tab));
       _view = null;
@@ -303,6 +381,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     _ambiguousTitles.clear();
     _collectionLabels.clear();
     _tabSettle.cancel();
+    _pendingJump = null;
     _tabs = visibleLibraryTabs(subject.primary);
     _tab = resolveLibraryEntryTab(entry: NgLibraryEntry.rail, visibleTabs: _tabs);
     _rawHubs = null;
@@ -384,9 +463,8 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     for (final remove in _removeSteps) {
       remove();
     }
-    _model.removeListener(_onModel);
+    _releaseModel(_subjectCacheKey);
     _tabSettle.dispose();
-    _model.dispose();
     _grid.dispose();
     _layoutPrefs?.removeListener(_rebuildRecommended);
     _follow.dispose();
@@ -400,6 +478,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
 
   void _onModel() {
     if (!mounted) return;
+    if (_pendingJump != null) _scheduleLetterFocus();
     // A merged list that grew can move the focused film: follow it.
     final key = _gridTitleKey;
     if (key != null && _tab == LibraryTabType.browse && _focusIn(NgLibraryKeys.region(LibraryTabType.browse))) {
@@ -556,6 +635,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   }
 
   void _focusCurrentTab() {
+    _pendingJump = null;
     _focus?.focus(NgLibraryKeys.tab(_tab));
   }
 
@@ -596,6 +676,11 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     if (_loading.contains(tab)) return;
     final epoch = _subjectEpoch;
     bool current() => mounted && epoch == _subjectEpoch;
+    if (tab == LibraryTabType.browse) {
+      _ensureModelStarted();
+      if (force) await _model.reload();
+      return;
+    }
     final loaded = switch (tab) {
       LibraryTabType.recommended => _hubs != null,
       LibraryTabType.browse => true,
@@ -603,15 +688,19 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
       LibraryTabType.playlists => _playlists != null,
       LibraryTabType.genres => _genres != null,
     };
-    if (loaded && !force) return;
-    if (tab == LibraryTabType.browse) {
-      if (force) await _model.reload();
+    if (loaded && !force) {
+      // Stale-while-revalidate: if cached data is >45s old, refresh quietly in the background without showing a spinner.
+      if (_useTabCache && NgLibraryTabCache.isStale(_subjectCacheKey)) {
+        unawaited(_refreshTabSilently(tab));
+      }
       return;
     }
     setState(() {
       _loading.add(tab);
       _failed.remove(tab);
     });
+    final cacheKey = _subjectCacheKey;
+    final session = NgLibraryTabCache.session;
     try {
       switch (tab) {
         case LibraryTabType.recommended:
@@ -619,6 +708,8 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
           if (!current()) return;
           _rawHubs = hubs;
           _hubs = ngPrepareHubs(hubs, libraryKey: subject.primary.globalKey);
+          // The cache keeps the server's hubs: Recommended re-prepares them when the layout settings change.
+          if (_useTabCache) NgLibraryTabCache.putHubs(cacheKey, hubs, session: session);
         case LibraryTabType.collections:
           final missing = <String>{};
           final members = subject.members;
@@ -666,10 +757,16 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
           _collections = groups;
         case LibraryTabType.playlists:
           final playlists = await widget.data.playlists(subject.primary);
-          if (current()) _playlists = playlists;
+          if (current()) {
+            _playlists = playlists;
+            if (_useTabCache) NgLibraryTabCache.putPlaylists(cacheKey, playlists, session: session);
+          }
         case LibraryTabType.genres:
           final genres = await widget.data.genres(subject.primary);
-          if (current()) _genres = genres;
+          if (current()) {
+            _genres = genres;
+            if (_useTabCache) NgLibraryTabCache.putGenres(cacheKey, genres, session: session);
+          }
         case LibraryTabType.browse:
           break;
       }
@@ -690,6 +787,25 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
           _wantFirstCard = false;
         }
       }
+    }
+  }
+
+  Future<void> _refreshTabSilently(LibraryTabType tab) async {
+    final cacheKey = _subjectCacheKey;
+    final session = NgLibraryTabCache.session;
+    try {
+      if (tab == LibraryTabType.recommended) {
+        final raw = await widget.data.hubs(subject.primary);
+        NgLibraryTabCache.putHubs(cacheKey, raw, session: session);
+        if (mounted && session == NgLibraryTabCache.session && _subjectCacheKey == cacheKey) {
+          setState(() {
+            _rawHubs = raw;
+            _hubs = ngPrepareHubs(raw, libraryKey: subject.primary.globalKey);
+          });
+        }
+      }
+    } catch (_) {
+      // Keep showing cached content if background refresh fails.
     }
   }
 
@@ -949,6 +1065,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   }
 
   void _onGridFocused(int index) {
+    _pendingJump = null;
     _gridIndex = index;
     _gridTitleKey = _model.titleAt(index)?.key;
     setState(() {});
@@ -965,6 +1082,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   }
 
   bool _onAlphaKey(int index, NgCardKey key) {
+    _pendingJump = null;
     final letters = _model.letters;
     switch (key) {
       case NgCardKey.up:
@@ -979,6 +1097,8 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
       case NgCardKey.right:
         return true;
       case NgCardKey.select:
+        // A tap can select a letter before the strip has keyboard focus.
+        _focus?.focus(NgLibraryKeys.letter(letters[index]));
         unawaited(_pickLetter(letters[index]));
         return true;
       case NgCardKey.play:
@@ -988,8 +1108,9 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   }
 
   Future<void> _pickLetter(String letter) async {
-    final target = await _model.pickLetter(letter);
-    if (!mounted) return;
+    final model = _model;
+    final target = await model.pickLetter(letter);
+    if (!mounted || model != _model || _tab != LibraryTabType.browse) return;
     if (target == null) {
       // Letter filter (Jellyfin, Emby): the grid reloaded from the top; focus stays on the strip.
       _gridIndex = 0;
@@ -997,9 +1118,39 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
       if (_grid.hasClients) _grid.jumpTo(0);
       return;
     }
-    _gridIndex = target;
+    if (target < 0 || target >= model.count) return;
     _gridTitleKey = null;
-    _focusCell(target, animate: false);
+    _pendingJump = (letter: letter, index: target);
+    _model.ensureRange(target - _cols, target + _cols * 2);
+    _scrollGridTo(target ~/ _cols, animate: false);
+    _scheduleLetterFocus();
+    setState(() {});
+  }
+
+  // A placeholder cannot receive focus. Retry when the model publishes the page, even on slow servers.
+  void _scheduleLetterFocus() {
+    final jump = _pendingJump;
+    if (jump == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _pendingJump != jump) return;
+      if (_tab != LibraryTabType.browse ||
+          !_grid.hasClients ||
+          jump.index >= _model.count ||
+          _focus?.focusedKey != NgLibraryKeys.letter(jump.letter)) {
+        _pendingJump = null;
+        return;
+      }
+      // Recheck the extent after layout. The previous frame may still have had a shorter grid.
+      final before = _grid.offset;
+      _scrollGridTo(jump.index ~/ _cols, animate: false);
+      if (_grid.offset != before) {
+        _scheduleLetterFocus();
+        return;
+      }
+      if (_focus?.focus(NgLibraryKeys.cell(LibraryTabType.browse, jump.index)) ?? false) {
+        _pendingJump = null;
+      }
+    });
   }
 
   // ---- Recommended ----
@@ -1125,6 +1276,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   }
 
   Future<void> _openGenre(LibraryGenre genre) async {
+    _ensureModelStarted();
     await _model.applyGenre(genre.filterValue);
     if (!mounted) return;
     setState(() {
@@ -1151,6 +1303,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   NgFocusKey? _searchReturn;
 
   void _openSearch() {
+    _ensureModelStarted();
     _searchReturn = _focus?.focusedKey ?? NgLibraryKeys.search;
     setState(() => _searchOpen = true);
   }
@@ -1164,6 +1317,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   // ---- Sort & filter ----
 
   void _openSortAndFilter() {
+    _ensureModelStarted();
     final frame = context.findAncestorStateOfType<NgShellFrameState>();
     final items = <NgMenuItem>[
       NgMenuItem(
@@ -1179,7 +1333,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
             ? t.libraries.filters
             : t.libraries.filtersWithCount(count: _model.activeFilterCount),
         icon: Symbols.filter_alt_rounded,
-        onSelect: _openFiltersSheet,
+        onSelect: openFiltersSheet,
       ),
       NgMenuItem(id: 'view', label: t.ng.b11.library.view, icon: Symbols.grid_view_rounded, onSelect: _openViewSheet),
     ];
@@ -1256,7 +1410,9 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     });
   }
 
-  void _openFiltersSheet() {
+  @visibleForTesting
+  void openFiltersSheet() {
+    final model = _model;
     SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
     final serverId = subject.primary.serverId;
     if (serverId == null) return;
@@ -1278,7 +1434,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     ).then((_) {
       if (!mounted) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || listEquals<LibraryFilter>(pending, _model.filters)) return;
+        if (!mounted || !identical(model, _model) || listEquals<LibraryFilter>(pending, _model.filters)) return;
         unawaited(_model.applyFilters(pending));
         _resetGridPosition();
         _focus?.focus(NgLibraryKeys.sort);
@@ -1378,6 +1534,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
   /// Reloads the current tab (More > Refresh, the shell's refresh).
   Future<void> refresh() async {
     _rawHubs = null;
+    if (_useTabCache) NgLibraryTabCache.invalidate(_subjectCacheKey);
     _hubs = null;
     _collections = null;
     _playlists = null;
@@ -1386,7 +1543,11 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
     _loading.clear();
     _failed.clear();
     _missingCollections.clear();
-    await Future.wait([_model.reload(), if (_tab != LibraryTabType.browse) _loadTab(_tab, force: true)]);
+    final started = _modelStarted;
+    if (_tab == LibraryTabType.browse) _ensureModelStarted();
+    // Everything on the page is fetched again, so what the model holds from here on is this session's.
+    _modelSession = NgLibraryTabCache.session;
+    await Future.wait([if (started) _model.reload(), if (_tab != LibraryTabType.browse) _loadTab(_tab, force: true)]);
   }
 
   // ---- Selection ----
@@ -1517,9 +1678,10 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
         ? _fullCount!
         : _model.count;
     final libraryTotal = subject.members.fold<int>(0, (sum, library) => sum + (library.itemCount ?? 0));
-    // The title count remembered with no filter first (merged copies count once); the libraries' raw item totals
-    // (2,021 for 1,681 titles) only when it was never seen.
-    final full = _fullCount ?? _model.unfilteredCount ?? (libraryTotal > 0 ? libraryTotal : null);
+    // The title count remembered with no filter first (merged copies count once). A merged group whose unfiltered
+    // count was never seen names no total: its libraries' item totals count a film once per copy (2,044 for 1,697).
+    final full =
+        _fullCount ?? (_model.isMerged ? null : _model.unfilteredCount ?? (libraryTotal > 0 ? libraryTotal : null));
     // S2 board: "1,678 titles"; with a filter on, "673 of 1,705" (12-10).
     final number = NumberFormat.decimalPattern(Localizations.maybeLocaleOf(context)?.toLanguageTag());
     final countText = filtered && full != null && full != count
@@ -1540,11 +1702,15 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
       LibraryTabType.playlists when tabCount != null => t.ng.playlistCount(n: tabCount),
       _ => countText,
     };
+    // A merged group seen for the first time counts up as each of its libraries comes in ("800 titles", then
+    // "1,700 titles"): no number is shown until the whole count is known.
+    final counting = tabCount == null && !filtered && _model.isMerged && !_model.isComplete && _fullCount == null;
+    // An empty result keeps its count ("0 titles") so the head line is never a bare " . Title A to Z".
+    final showCount = !counting && (shownCount > 0 || (_tab == LibraryTabType.browse && !_model.isLoading));
     return Text.rich(
       TextSpan(
         children: [
-          // An empty result keeps its count ("0 titles") so the head line is never a bare " . Title A to Z".
-          if (shownCount > 0 || (_tab == LibraryTabType.browse && !_model.isLoading))
+          if (showCount)
             // 12 dp between the title and the count (R3): two spaces plus letter spacing.
             TextSpan(
               children: [TextSpan(text: shownText)],
@@ -1557,7 +1723,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
             ),
           if (sort != null)
             TextSpan(
-              text: '  ·  $sort',
+              text: showCount || _missing.isNotEmpty ? '  ·  $sort' : sort,
               style: tokens.text(11, 18, const Color(0xFF7C8696), weight: FontWeight.w500),
             ),
           if (_selecting)
@@ -1841,28 +2007,30 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
         ),
     ];
     // The hero shows the first card (Continue watching, when the library has it) until the viewer moves, then follows
-    // focus (the same band as Home).
+    // focus (the same band as Home). Isolated in ListenableBuilder so moving between cards never rebuilds the rows.
     final start = rows.expand((row) => row.items).firstOrNull;
-    final followed = _follow.item;
-    final heroItem = followed ?? (start == null ? null : _follow.enrich(start));
-    // A first card that came without its logo or synopsis is looked up; the hero text waits for it and shows whole.
-    if (followed == null && start != null && !_follow.isReady(start)) {
+    if (_follow.item == null && start != null && !_follow.isReady(start)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _follow.prime(start);
       });
     }
-    final heroReady = followed != null || start == null || _follow.isReady(start);
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        NgSpotlightBackdrop(
-          key: ValueKey(SettingsService.instanceOrNull?.read(SettingsService.hideSpoilers)),
-          item: heroItem,
-          left: -tokens.railRestWidth,
-          height: NgSpotlightBackdrop.boxHeight,
-          neighbors: _follow.neighbors,
-          sync: _heroSync,
-          art: heroItem == null ? null : widget.actions.artworkFor(heroItem),
+        ListenableBuilder(
+          listenable: _follow,
+          builder: (context, _) {
+            final heroItem = _follow.item ?? (start == null ? null : _follow.enrich(start));
+            return NgSpotlightBackdrop(
+              key: ValueKey(SettingsService.instanceOrNull?.read(SettingsService.hideSpoilers)),
+              item: heroItem,
+              left: -tokens.railRestWidth,
+              height: NgSpotlightBackdrop.boxHeight,
+              neighbors: _follow.neighbors,
+              sync: _heroSync,
+              art: heroItem == null ? null : widget.actions.artworkFor(heroItem),
+            );
+          },
         ),
         Positioned.fill(
           child: NgBandRows(
@@ -1877,7 +2045,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
             onItemFocused: (r, i) => _follow.follow(rows[r].items[i], rows[r].items, i),
             cardBuilder: (context, row, r, i, card) {
               final title = _enriched(row.items[i]);
-              final item = title.watchItem(shared: widget.shareWatched);
+              final item = title.cardItem(shared: widget.shareWatched);
               return widget.actions.decorate(
                 context,
                 item,
@@ -1888,6 +2056,7 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
                   shape: row.shape,
                   size: card.size,
                   format: title.format,
+                  progress: widget.shareWatched ? title.progress : null,
                   focusKey: card.focusKey,
                   artwork: widget.actions.artworkFor(item),
                   fullCard: SettingsService.instanceOrNull?.read(SettingsService.tvFullCardLayout) ?? false,
@@ -1899,30 +2068,38 @@ class NgLibraryScreenState extends State<NgLibraryScreen> {
             },
           ),
         ),
-        if (heroItem != null && heroReady)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: NgSpotlightLayout.height,
-            child: Padding(
-              padding: EdgeInsets.only(left: left),
-              child: NgSpotlight(
-                picks: [heroItem],
-                index: 0,
-                kicker: (_) => '',
-                onKey: (_) => false,
-                onStep: (_) {},
-                showActions: false,
-                logoMaxHeight: 65,
-                // K6/G5: the synopsis is top-anchored (y 182 + the shift), so the box height never moved it. The shift
-                // decides: 16 dp clear of the first row's title (y 300); an episode hero adds a title line (20 dp).
-                bandShift: ngLibraryHeroShift(heroItem),
-                sync: _heroSync,
-                libraryMeta: true,
-              ),
-            ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: NgSpotlightLayout.height,
+          child: ListenableBuilder(
+            listenable: _follow,
+            builder: (context, _) {
+              final followed = _follow.item;
+              final heroItem = followed ?? (start == null ? null : _follow.enrich(start));
+              final heroReady = followed != null || start == null || _follow.isReady(start);
+              if (heroItem == null || !heroReady) return const SizedBox.shrink();
+              return Padding(
+                padding: EdgeInsets.only(left: left),
+                child: NgSpotlight(
+                  picks: [heroItem],
+                  index: 0,
+                  kicker: (_) => '',
+                  onKey: (_) => false,
+                  onStep: (_) {},
+                  showActions: false,
+                  logoMaxHeight: 65,
+                  // K6/G5: the synopsis is top-anchored (y 182 + the shift), so the box height never moved it. The shift
+                  // decides: 16 dp clear of the first row's title (y 300); an episode hero adds a title line (20 dp).
+                  bandShift: ngLibraryHeroShift(heroItem),
+                  sync: _heroSync,
+                  libraryMeta: true,
+                ),
+              );
+            },
           ),
+        ),
         NgBandBottomFade(left: -tokens.railRestWidth),
       ],
     );
@@ -2343,3 +2520,317 @@ List<MediaHub> ngPrepareHubs(List<MediaHub> hubs, {String? libraryKey}) {
 /// when an episode's own title takes a line above the meta (the S2 band shift is 54, which left 24 dp for a film and 4 for an episode).
 @visibleForTesting
 double ngLibraryHeroShift(MediaItem item) => item.kind == MediaKind.episode && (item.title ?? '').isNotEmpty ? 24 : 44;
+
+class NgCachedLibraryTabs {
+  NgCachedLibraryTabs({required this.updatedAt});
+
+  DateTime updatedAt;
+
+  /// When the server last sent [hubs]; null for rows read back from disk.
+  DateTime? hubsAt;
+  List<MediaHub>? hubs;
+  List<TitleGroup>? collections;
+  List<MediaPlaylist>? playlists;
+  List<LibraryGenre>? genres;
+}
+
+/// Bounded in-memory LRU cache + disk snapshot persistence for NG library tabs
+/// (Recommended hubs, Collections, Playlists, Genres) and up to 3 active
+/// [NgBrowseModel] instances so switching between Movies <-> TV Shows and
+/// cold-starting a library renders immediately with zero spinner.
+abstract final class NgLibraryTabCache {
+  static const int _maxEntries = 8;
+  static const int _maxBrowseModels = 3;
+  static const int _maxDiskEntries = 64;
+  static const int _diskVersion = 2; // Version 2 stores the server's hubs; Recommended prepares them on read.
+  static const Duration _ttl = Duration(minutes: 3);
+  static const Duration _staleAfter = Duration(seconds: 45);
+  static const Duration _diskMaxAge = Duration(hours: 24);
+  static const Duration _temporaryFileMaxAge = Duration(hours: 1);
+  static int _tempCounter = 0;
+
+  static final Map<String, NgCachedLibraryTabs> _entries = {};
+  static final Map<String, ({NgBrowseModel model, DateTime parkedAt})> _browseModels = {};
+
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
+  /// The profile the cache belongs to. Library keys are the same for every profile of a server, and what a profile
+  /// may see is not, so memory is dropped on a switch and each profile has its own folder on disk.
+  static String _profile = '';
+
+  /// Moves on with every switch or [clear]. A fetch that started in an earlier session must not store its answer.
+  static int _session = 0;
+  static int get session => _session;
+
+  static void useProfile(String? profileId) {
+    final next = profileId ?? '';
+    if (next == _profile) return;
+    _profile = next;
+    clear();
+    unawaited(_pruneDiskCache());
+  }
+
+  static String keyOf(NgLibrarySubject subject) =>
+      '${subject.primary.globalKey}|${subject.members.map((m) => m.globalKey).join(',')}';
+
+  static NgCachedLibraryTabs? get(String key) {
+    final e = _entries.remove(key);
+    if (e == null) return null;
+    if (now().difference(e.updatedAt) > _ttl) return null;
+    _entries[key] = e;
+    return e;
+  }
+
+  static bool isStale(String key) {
+    // Only the hubs' own age counts: loading Genres or Playlists does not make old rows fresh.
+    final at = _entries[key]?.hubsAt;
+    return at == null || now().difference(at) > _staleAfter;
+  }
+
+  static NgCachedLibraryTabs _touch(String key) {
+    final existing = _entries.remove(key);
+    final entry = existing ?? NgCachedLibraryTabs(updatedAt: now());
+    entry.updatedAt = now();
+    _entries[key] = entry;
+    while (_entries.length > _maxEntries) {
+      _entries.remove(_entries.keys.first);
+    }
+    return entry;
+  }
+
+  static void putHubs(String key, List<MediaHub> hubs, {required int session}) {
+    if (session != _session) return;
+    _touch(key)
+      ..hubs = hubs
+      ..hubsAt = now();
+    unawaited(_writeDiskHubs(key, hubs));
+  }
+
+  static void putCollections(String key, List<TitleGroup> collections) => _touch(key).collections = collections;
+  static void putPlaylists(String key, List<MediaPlaylist> playlists, {required int session}) {
+    if (session == _session) _touch(key).playlists = playlists;
+  }
+
+  static void putGenres(String key, List<LibraryGenre> genres, {required int session}) {
+    if (session == _session) _touch(key).genres = genres;
+  }
+
+  /// The model parked for [key], unless it has been away longer than [_ttl]: nothing refreshes a parked model, so an
+  /// old one would hide titles added since.
+  static NgBrowseModel? takeBrowseModel(String key) {
+    final parked = _browseModels.remove(key);
+    if (parked == null) return null;
+    if (parked.model.hasCurrentGrouping && now().difference(parked.parkedAt) <= _ttl) return parked.model;
+    parked.model.dispose();
+    return null;
+  }
+
+  static void putBrowseModel(String key, NgBrowseModel model, {required int session}) {
+    if (session != _session) {
+      model.dispose();
+      return;
+    }
+    final previous = _browseModels.remove(key);
+    if (previous != null && !identical(previous.model, model)) previous.model.dispose();
+    _browseModels[key] = (model: model, parkedAt: now());
+    while (_browseModels.length > _maxBrowseModels) {
+      final oldestKey = _browseModels.keys.first;
+      _browseModels.remove(oldestKey)?.model.dispose();
+    }
+  }
+
+  static void invalidate(String key) {
+    _entries.remove(key);
+    _browseModels.remove(key)?.model.dispose();
+    unawaited(_deleteDiskHubs(key));
+  }
+
+  /// Drops what is in memory. The profile's rows on disk stay: they are what a cold start shows until the server
+  /// answers, and the re-bind every launch ends with calls this.
+  static void clear() {
+    _session++;
+    _entries.clear();
+    for (final parked in _browseModels.values) {
+      parked.model.dispose();
+    }
+    _browseModels.clear();
+  }
+
+  static Future<File> _diskFile(String key) async {
+    // Read before the first await: the file belongs to the profile that asked, whoever is active when it lands.
+    final folder = _safe(_profile);
+    final root = await getApplicationSupportDirectory();
+    return File(p.join(root.path, 'ng_library', folder, '${_safe(key)}.json'));
+  }
+
+  static String _safe(String value) {
+    return sha256.convert(utf8.encode(value)).toString();
+  }
+
+  static Future<List<MediaHub>?> readDiskHubs(String key) async {
+    try {
+      final file = await _diskFile(key);
+      if (!await file.exists()) return null;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map || decoded['version'] != _diskVersion) {
+        unawaited(_deleteDiskHubs(key));
+        return null;
+      }
+      final savedAt = DateTime.tryParse(decoded['savedAt'] as String? ?? '');
+      if (savedAt == null || now().difference(savedAt) > _diskMaxAge) {
+        unawaited(_deleteDiskHubs(key));
+        return null;
+      }
+      final rawHubs = decoded['hubs'];
+      if (rawHubs is! List) return null;
+      final hubs = <MediaHub>[];
+      for (final rawHub in rawHubs) {
+        if (rawHub is! Map) continue;
+        final rawItems = rawHub['items'];
+        if (rawItems is! List) continue;
+        final items = <MediaItem>[
+          for (final rawItem in rawItems)
+            if (rawItem is Map) MediaItem.fromJson(Map<String, dynamic>.from(rawItem)),
+        ];
+        hubs.add(
+          MediaHub(
+            id: rawHub['id'] as String? ?? '',
+            identifier: rawHub['identifier'] as String?,
+            title: rawHub['title'] as String? ?? '',
+            type: rawHub['type'] as String? ?? 'mixed',
+            items: items,
+            size: (rawHub['size'] as num?)?.toInt() ?? items.length,
+            more: rawHub['more'] as bool? ?? false,
+            libraryId: rawHub['libraryId'] as String?,
+            serverId: rawHub['serverId'] as String?,
+            serverName: rawHub['serverName'] as String?,
+          ),
+        );
+      }
+      return hubs.isEmpty ? null : hubs;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> _writeDiskHubs(String key, List<MediaHub> hubs) async {
+    File? temp;
+    try {
+      final target = await _diskFile(key);
+      await target.parent.create(recursive: true);
+      final payload = jsonEncode({
+        'version': _diskVersion,
+        'savedAt': now().toIso8601String(),
+        'hubs': [
+          for (final h in hubs)
+            {
+              'id': h.id,
+              if (h.identifier != null) 'identifier': h.identifier,
+              'title': h.title,
+              'type': h.type,
+              'size': h.size,
+              'more': h.more,
+              if (h.libraryId != null) 'libraryId': h.libraryId,
+              if (h.serverId != null) 'serverId': h.serverId,
+              if (h.serverName != null) 'serverName': h.serverName,
+              'items': [for (final item in h.items) item.copyWith(raw: null).toJson()],
+            },
+        ],
+      });
+      temp = File('${target.path}.${_tempCounter++}.tmp');
+      await temp.writeAsString(payload, flush: true);
+      await temp.rename(target.path);
+      await _pruneDiskCache();
+    } catch (_) {
+      try {
+        if (temp != null && await temp.exists()) await temp.delete();
+      } catch (_) {}
+    }
+  }
+
+  static Future<void> _deleteDiskHubs(String key) async {
+    try {
+      final file = await _diskFile(key);
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
+  }
+
+  /// Removes expired snapshots and keeps the active profile's disk cache
+  /// bounded. These files are app-owned snapshots, never server library data.
+  static Future<void> _pruneDiskCache() async {
+    try {
+      final folder = _safe(_profile);
+      final root = await getApplicationSupportDirectory();
+      final directory = Directory(p.join(root.path, 'ng_library', folder));
+      if (!await directory.exists()) return;
+      final current = now();
+      final snapshots = <({File file, DateTime modified})>[];
+      await for (final entity in directory.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        final temporary = name.endsWith('.tmp');
+        if (!temporary && !name.endsWith('.json')) continue;
+        try {
+          final modified = (await entity.stat()).modified;
+          final age = current.difference(modified);
+          if ((temporary && age > _temporaryFileMaxAge) || (!temporary && age > _diskMaxAge)) {
+            await entity.delete();
+          } else if (!temporary) {
+            snapshots.add((file: entity, modified: modified));
+          }
+        } on FileSystemException {
+          // Another cache operation may have removed this stale entry already.
+        }
+      }
+      snapshots.sort((a, b) => b.modified.compareTo(a.modified));
+      for (final snapshot in snapshots.skip(_maxDiskEntries)) {
+        try {
+          await snapshot.file.delete();
+        } on FileSystemException {
+          // Concurrent invalidation is harmless.
+        }
+      }
+    } catch (_) {
+      // A cache cleanup failure must not prevent library browsing.
+    }
+  }
+
+  /// Quietly pre-warms Recommended hubs for the top visible video libraries
+  /// (e.g. Movies & TV Shows) after Home finishes initial paint so the first
+  /// switch to a library opens immediately.
+  /// One library's Recommended hubs as its page shows them: from the cache while fresh (unless [force]), else
+  /// fetched and cached under the key the page itself uses (Home reads the TV libraries' Continue watching here).
+  static Future<List<MediaHub>> hubsForLibrary(AppLibraryData data, MediaLibrary library, {bool force = false}) async {
+    final subject = NgLibrarySubject.single(library);
+    final key = keyOf(subject);
+    final cached = force ? null : get(key)?.hubs;
+    if (cached != null) return ngPrepareHubs(cached);
+    final session = _session;
+    final hubs = await data.hubs(library);
+    // The server's hubs go in, never the filtered rows: the library page prepares them with its own settings.
+    putHubs(key, hubs, session: session);
+    return ngPrepareHubs(hubs);
+  }
+
+  static Future<void> prewarmSubjects(AppLibraryData data, List<NgLibrarySubject> subjects) async {
+    await _pruneDiskCache();
+    final session = _session;
+    for (final s in subjects.take(2)) {
+      if (session != _session) return;
+      final key = keyOf(s);
+      if (get(key)?.hubs != null) continue;
+      // Hydrate memory from disk first so an immediate switch gets instant paint while network refreshes.
+      final diskHubs = await readDiskHubs(key);
+      if (session != _session) return;
+      // No hubsAt: rows from disk are stale from the start, so a page that shows them refreshes them.
+      if (diskHubs != null && get(key)?.hubs == null) _touch(key).hubs = diskHubs;
+      try {
+        putHubs(key, await data.hubs(s.primary), session: session);
+      } catch (_) {
+        // Best-effort background warmup.
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+  }
+}

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../utils/platform_detector.dart';
 
 import '../../../navigation/main_screen_scope.dart';
 import '../../../utils/desktop_window_padding.dart';
@@ -33,6 +35,7 @@ class NgShellFrame extends StatefulWidget {
     required this.onBackAtHome,
     required this.onContentNeedsFocus,
     this.profileMenu,
+    this.onTogglePinned,
     this.profileMenuTitle,
     this.profileLeading,
     this.onRailOpenChanged,
@@ -55,6 +58,7 @@ class NgShellFrame extends StatefulWidget {
   /// The page area (an IndexedStack of the pages).
   final Widget content;
   final bool pinned;
+  final VoidCallback? onTogglePinned;
 
   /// Runs a rail entry (select the page, push a screen, reconnect). The frame then closes the rail as fits.
   final ValueChanged<NgRailEntry> onChoose;
@@ -197,9 +201,11 @@ class NgShellFrameState extends State<NgShellFrame> {
   /// Opens the rail with focus on the current page's entry.
   void openRail() {
     _setRailOpen(true);
-    final target = widget.currentEntryId ?? _firstFocusableId();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_railOpen) return;
+      // Read once the open list is built: it can hold entries the strip at rest leaves out (the More group), and
+      // the page in front may be one of them.
+      final target = widget.currentEntryId ?? _firstFocusableId();
       final controller = NgFocusScope.maybeOf(context);
       if (target == null || controller == null || !controller.focus(NgRailKeys.entry(target))) {
         _railScope.requestFocus();
@@ -226,6 +232,23 @@ class NgShellFrameState extends State<NgShellFrame> {
     });
   }
 
+  /// Left with nothing to its left opens the rail, on the pages that do not do it themselves (the sources and book
+  /// shelves, Games). Pages that handle Left never get here.
+  KeyEventResult _onContentKey(FocusNode node, KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.arrowLeft || event is KeyUpEvent) return KeyEventResult.ignored;
+    if (_railOpen || isPanelOpen) return KeyEventResult.ignored;
+    final focused = FocusManager.instance.primaryFocus;
+    final at = focused?.context;
+    // Left moves the caret in a text field.
+    if (focused == null || at == null || at.findAncestorStateOfType<EditableTextState>() != null) {
+      return KeyEventResult.ignored;
+    }
+    if (focused is! FocusScopeNode && focused.focusInDirection(TraversalDirection.left)) return KeyEventResult.handled;
+    // A held Left stops at the edge.
+    if (event is KeyDownEvent) openRail();
+    return KeyEventResult.handled;
+  }
+
   /// Return Home and put focus back in the content.
   void _goHome() {
     if (widget.homeEntryId != null) widget.onGoHome();
@@ -243,6 +266,7 @@ class NgShellFrameState extends State<NgShellFrame> {
         return;
       case NgRailAction.reconnect:
       case NgRailAction.hiddenLibraries:
+      case NgRailAction.more:
         widget.onChoose(entry);
         return;
       case NgRailAction.tab:
@@ -410,6 +434,7 @@ class NgShellFrameState extends State<NgShellFrame> {
                     right: 0,
                     child: FocusScope(
                       node: _contentScope,
+                      onKeyEvent: _onContentKey,
                       child: FittedBox(
                         fit: BoxFit.fill,
                         child: SizedBox(
@@ -480,6 +505,13 @@ class NgShellFrameState extends State<NgShellFrame> {
                           currentId: widget.currentEntryId,
                           open: _railOpen || widget.pinned,
                           onChoose: _choose,
+                          onTogglePinned: widget.onTogglePinned == null
+                              ? null
+                              : () {
+                                  final toggle = widget.pinned || !_railOpen;
+                                  if (_railOpen) closeRail();
+                                  if (toggle) widget.onTogglePinned!();
+                                },
                           onClose: () => closeRail(),
                           onMenu: widget.libraryMenu == null ? null : _onRailMenu,
                           profileLeading: widget.profileLeading,
@@ -487,6 +519,10 @@ class NgShellFrameState extends State<NgShellFrame> {
                       ),
                     ),
                   ),
+                  if (panelItems != null && _panelTitle != null && PlatformDetector.isDesktopOS())
+                    Positioned.fill(
+                      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: closePanel),
+                    ),
                   if (panelItems != null && _panelTitle != null)
                     // The side panel places itself on the screen (the kit sheet frame: 36 from the right, 14 from top and bottom).
                     Positioned.fill(

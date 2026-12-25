@@ -202,6 +202,147 @@ MediaSubtitleTrack? findDownloadedExternalSubtitleTrack(
   return null;
 }
 
+/// After a server-side subtitle download, find the new stream on the playing source and switch to it, polling while
+/// the server indexes it. Shared by the stock controls and the NG TV player so both apply the download the same way.
+/// [controls] returns the CURRENT controls widget (it changes when playback moves on), [isMounted] the owner's state.
+Future<SubtitleDownloadApplyOutcome> applyDownloadedSubtitle(
+  BuildContext context, {
+  required PlexVideoControls Function() controls,
+  required bool Function() isMounted,
+  required String serverId,
+  required String ratingKey,
+  String? preferredLanguageCode,
+}) async {
+  if (!isMounted()) return SubtitleDownloadApplyOutcome.unavailable;
+  if (controls().metadata.serverId != serverId || controls().metadata.id != ratingKey) {
+    return SubtitleDownloadApplyOutcome.superseded;
+  }
+  final switchSource = controls().onPlaybackSourceChanged;
+  if (switchSource == null) return SubtitleDownloadApplyOutcome.unavailable;
+
+  final itemKey = controls().metadata.globalKey;
+  bool targetIsCurrent() =>
+      isMounted() &&
+      controls().metadata.globalKey == itemKey &&
+      controls().metadata.serverId == serverId &&
+      controls().metadata.id == ratingKey;
+
+  try {
+    final client = context.getMediaClientForServer(ServerId(serverId));
+    final expectedDownloadedStreamId = await client.consumeDownloadedSubtitleStreamId(
+      ratingKey,
+      mediaIndex: controls().selectedMediaIndex,
+    );
+
+    if (expectedDownloadedStreamId != null) {
+      final immediateOutcome = await switchSource(
+        newSubtitleChoice: PlaybackSourceSubtitleChoice.source(expectedDownloadedStreamId),
+      );
+      final mappedImmediateOutcome = subtitleDownloadApplyOutcomeFor(immediateOutcome);
+      if (mappedImmediateOutcome == SubtitleDownloadApplyOutcome.applied) {
+        try {
+          final tracksAfterImmediateApply = await client.fetchSourceSubtitleTracks(
+            ratingKey,
+            mediaIndex: controls().selectedMediaIndex,
+          );
+          final selectedNow = tracksAfterImmediateApply.any(
+            (track) => track.id == expectedDownloadedStreamId && track.selected,
+          );
+          if (selectedNow) {
+            return mappedImmediateOutcome;
+          }
+        } catch (e) {
+          appLogger.w('Failed to verify immediate subtitle apply state', error: e);
+        }
+      }
+    }
+
+    // Server-side subtitle download is asynchronous: apply polls until the
+    // new stream appears on the active media source.
+    // Snapshot the authoritative source IDs so we can identify the new
+    // download without asking mpv to synchronously open its remote URL.
+    final existingSourceIds = controls().sourceSubtitleTracks.map((track) => track.id).toSet();
+    final currentSelectedSourceId = controls().selectedSubtitleChoice?.isOff == false
+        ? controls().selectedSubtitleChoice?.sourceStreamId
+        : null;
+
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    MediaSubtitleTrack? newTrack;
+
+    while (isMounted() && DateTime.now().isBefore(deadline)) {
+      await Future.delayed(const Duration(seconds: 2));
+      if (!isMounted()) return SubtitleDownloadApplyOutcome.superseded;
+
+      try {
+        if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
+        // The position keeps a stacked item on the file that is playing,
+        // whose streams [existingSourceIds] came from.
+        final tracks = await client.fetchSourceSubtitleTracks(
+          ratingKey,
+          mediaIndex: controls().selectedMediaIndex,
+          position: controls().player.state.position,
+        );
+        if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
+        if (expectedDownloadedStreamId != null) {
+          final exactMatch = tracks.where((track) => track.id == expectedDownloadedStreamId).toList(growable: false);
+          if (exactMatch.isNotEmpty) {
+            newTrack = exactMatch.firstWhere((track) => track.isExternalFile, orElse: () => exactMatch.first);
+            break;
+          }
+
+          final retryOutcome = await switchSource(
+            newSubtitleChoice: PlaybackSourceSubtitleChoice.source(expectedDownloadedStreamId),
+          );
+          final mappedRetryOutcome = subtitleDownloadApplyOutcomeFor(retryOutcome);
+          if (mappedRetryOutcome == SubtitleDownloadApplyOutcome.applied) {
+            // A reload may settle before the refreshed source-track view marks
+            // the downloaded stream selected. Keep polling until selection is
+            // observable to avoid reporting a false success.
+            continue;
+          }
+        }
+        newTrack = findDownloadedExternalSubtitleTrack(
+          tracks,
+          existingSourceIds,
+          preferredLanguageCode: preferredLanguageCode,
+          currentSelectedSourceId: currentSelectedSourceId,
+        );
+        if (newTrack != null) break;
+      } catch (e) {
+        appLogger.w('Subtitle download poll iteration failed', error: e);
+        if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
+      }
+    }
+
+    if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
+    if (newTrack == null) return SubtitleDownloadApplyOutcome.timedOut;
+    final outcome = await switchSource(newSubtitleChoice: PlaybackSourceSubtitleChoice.source(newTrack.id));
+    final mappedOutcome = subtitleDownloadApplyOutcomeFor(outcome);
+    if (mappedOutcome != SubtitleDownloadApplyOutcome.applied) return mappedOutcome;
+    if (client.backend != MediaBackend.plex) return mappedOutcome;
+
+    final expectedSelectedStreamId = expectedDownloadedStreamId ?? newTrack.id;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
+      try {
+        final tracks = await client.fetchSourceSubtitleTracks(ratingKey, mediaIndex: controls().selectedMediaIndex);
+        if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
+        final selectedNow = tracks.any((track) => track.id == expectedSelectedStreamId && track.selected);
+        if (selectedNow) return mappedOutcome;
+      } catch (e) {
+        appLogger.w('Failed to verify downloaded subtitle selection state', error: e);
+      }
+      if (attempt < 3) {
+        await Future.delayed(const Duration(seconds: 1));
+      }
+    }
+    return SubtitleDownloadApplyOutcome.timedOut;
+  } catch (e) {
+    appLogger.w('Failed to refresh subtitles after download', error: e);
+    return SubtitleDownloadApplyOutcome.failed;
+  }
+}
+
 @visibleForTesting
 SubtitleDownloadApplyOutcome subtitleDownloadApplyOutcomeFor(PlaybackSourceChangeOutcome outcome) {
   return switch (outcome) {

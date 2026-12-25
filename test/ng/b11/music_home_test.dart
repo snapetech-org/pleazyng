@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/ng/tv/kit/ng_buttons.dart';
 import 'package:plezy/ng/tv/kit/ng_overlays.dart';
 import 'package:plezy/ng/tv/onboarding/ng_onb_page.dart';
 import 'package:plezy/ng/core/music/ng_music_model.dart';
@@ -10,6 +11,7 @@ import 'package:plezy/ng/core/memory/ng_memory_store.dart';
 import 'package:plezy/ng/tv/focus/ng_focus_scope.dart';
 import 'package:plezy/ng/tv/shell/ng_rail_entries.dart';
 import 'package:plezy/ng/tv/shell/ng_shell_frame.dart';
+import 'package:plezy/ng/tv/shell/ng_shell_pages.dart';
 
 import '../kit/kit_board.dart' show loadNgFonts;
 import '../s3c/s3c_board.dart';
@@ -312,6 +314,16 @@ void main() {
     await tester.pump();
     expect(find.text('Nothing to play yet'), findsOneWidget);
   });
+
+  testWidgets('an empty For you offers the albums: one press goes to the Albums tab', (tester) async {
+    await pump(tester, FakeHomeSource(const NgMusicHomeSnapshot()), FakeHomeActions());
+    final albums = find.byKey(const ValueKey('music-empty-albums'));
+    expect(albums, findsOneWidget);
+    await tester.tap(albums);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nothing to play yet'), findsNothing);
+    expect(find.text('Open the music library'), findsOneWidget, reason: 'the Albums tab');
+  });
 }
 
 /// M1: Music is a rail destination. The frame draws the rail beside the page; the entry is the current one.
@@ -367,5 +379,96 @@ void railTests() {
     // Left from the first tab (nothing further left) opens the rail.
     await key(tester, LogicalKeyboardKey.arrowLeft);
     expect(frame.currentState!.isRailOpen, isTrue);
+  });
+
+  testWidgets('Music chosen from another page with nothing played yet: the remote lands on the page', (tester) async {
+    final frame = GlobalKey<NgShellFrameState>();
+    final home = GlobalKey<NgMusicHomeScreenState>();
+    final other = FocusNode(debugLabel: 'the other page');
+    addTearDown(other.dispose);
+    var musicShown = false;
+    // The shell's tab pages are keyed (they keep their state wherever the shell puts them).
+    final pages = GlobalKey();
+    // As in the app: the page mounts while its data loads, and only then learns that nothing was played.
+    final source = FakeHomeSource(const NgMusicHomeSnapshot(loading: true));
+    // The shell's own arrangement ([NgShellPages]): the page in front and Music share the content.
+    await pumpCanvas(
+      tester,
+      NgFocusScope(
+        memory: NgRouteMemory(),
+        child: StatefulBuilder(
+          builder: (context, setState) => NgShellFrame(
+            key: frame,
+            entries: entries,
+            currentEntryId: musicShown ? 'music' : 'tab:discover',
+            homeEntryId: 'tab:discover',
+            content: NgShellPages(
+              pages: Center(
+                key: pages,
+                child: NgPill(label: 'On the other page', focusNode: other, onPressed: () {}),
+              ),
+              music: musicShown
+                  ? NgMusicHomeScreen(
+                      key: home,
+                      embedded: true,
+                      source: source,
+                      actions: FakeHomeActions(),
+                      library: FakeLibrary(hasLibrary: false),
+                    )
+                  : null,
+              musicShown: musicShown,
+            ),
+            onChoose: (entry) {
+              if (entry.action != NgRailAction.music) return;
+              setState(() => musicShown = true);
+              frame.currentState?.closeRail();
+            },
+            onGoHome: () {},
+            onBackAtHome: () {},
+            onContentNeedsFocus: () => home.currentState?.focusActiveTabIfReady(),
+            profileMenuTitle: 'Profile',
+            profileMenu: () => const [],
+            selectLibrary: (_) {},
+            openSettings: () {},
+          ),
+        ),
+      ),
+      canvas: tvCanvas,
+    );
+    other.requestFocus();
+    await tester.pump();
+    expect(other.hasPrimaryFocus, isTrue);
+
+    await key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(frame.currentState!.isRailOpen, isTrue);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(frame.currentState!.isRailOpen, isFalse);
+    expect(find.text('Loading your music'), findsOneWidget);
+    source.snapshot = const NgMusicHomeSnapshot();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nothing to play yet'), findsOneWidget);
+
+    bool onMusic() {
+      final at = FocusManager.instance.primaryFocus;
+      final page = home.currentContext;
+      if (at == null || at is FocusScopeNode || at.context == null || page == null) return false;
+      var inside = false;
+      at.context!.visitAncestorElements((e) {
+        if (e == page) inside = true;
+        return !inside;
+      });
+      return inside;
+    }
+
+    expect(onMusic(), isTrue, reason: 'a control of the Music page holds focus, not the hidden page or nothing');
+    // And the page answers the remote: Down reaches the one action of the empty tab, OK takes it.
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nothing to play yet'), findsNothing);
+    expect(find.text('Open the music library'), findsOneWidget, reason: 'the Albums tab');
   });
 }

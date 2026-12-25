@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.zip.CRC32;
 import org.junit.Test;
 import org.tukaani.xz.LZMA2Options;
 import org.tukaani.xz.XZOutputStream;
@@ -22,6 +23,22 @@ public class PackedMotionModelTest {
       compressed.write(bytes);
     }
     return output.toByteArray();
+  }
+
+  private static byte[] withLzma2DictionaryProperty(byte[] packed, int property) {
+    int blockStart = 12;
+    int headerSize = ((packed[blockStart] & 0xff) + 1) * 4;
+    if (headerSize < 8 || packed[blockStart + 2] != 0x21 || packed[blockStart + 3] != 1) {
+      throw new IllegalArgumentException("Expected a single LZMA2 XZ filter");
+    }
+    packed[blockStart + 4] = (byte) property;
+    CRC32 crc = new CRC32();
+    crc.update(packed, blockStart, headerSize - 4);
+    long checksum = crc.getValue();
+    for (int index = 0; index < 4; index++) {
+      packed[blockStart + headerSize - 4 + index] = (byte) (checksum >>> (index * 8));
+    }
+    return packed;
   }
 
   private static String sha256(byte[] bytes) throws Exception {
@@ -44,7 +61,9 @@ public class PackedMotionModelTest {
     byte[] raw = new byte[220_000];
     for (int index = 0; index < raw.length; index++) raw[index] = (byte) (index * 31);
     byte[] model = Arrays.copyOfRange(raw, 65_530, 145_000);
-    byte[] packed = pack(raw, 16 * 1024 * 1024);
+    // A 64 KiB dictionary is enough to cross the decoder's 64 KiB streaming
+    // buffer repeatedly without making XZ's encoder reserve a 16 MiB window.
+    byte[] packed = pack(raw, 64 * 1024);
     assertArrayEquals(model, decode(packed, raw, 65_530, model));
     assertArrayEquals(Arrays.copyOfRange(raw, 0, 3),
         decode(packed, raw, 0, Arrays.copyOfRange(raw, 0, 3)));
@@ -91,7 +110,9 @@ public class PackedMotionModelTest {
   @Test
   public void rejectsDictionaryExceedingMemoryBudget() throws Exception {
     byte[] raw = new byte[100];
-    byte[] packed = pack(raw, 32 * 1024 * 1024);
+    // Keep test generation small and patch the valid XZ block header to declare
+    // a 32 MiB dictionary. The decoder must reject it before allocating one.
+    byte[] packed = withLzma2DictionaryProperty(pack(raw, 64 * 1024), 26);
     assertThrows(IOException.class, () -> decode(packed, raw, 0, raw));
   }
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/ng/tv/detail/ng_more_panel.dart';
+import 'package:plezy/ng/tv/kit/ng_glyph.dart';
+import 'package:plezy/ng/tv/kit/ng_rows.dart';
 import 'package:plezy/widgets/media_context_menu.dart';
 
 import '../kit/kit_board.dart' show loadNgFonts;
@@ -57,5 +59,25 @@ void main() {
     );
     expect(find.text('Links'), findsOneWidget);
     expect(find.text('Episode details'), findsNothing);
+  });
+
+  testWidgets('the watchlist row shows a plus to add and a cross to remove', (tester) async {
+    Future<String?> glyphFor(String label) async {
+      await pumpCanvas(
+        tester,
+        NgMorePanel(
+          title: 'The show',
+          info: const NgMoreInfo(subtitle: 'The show'),
+          choices: [MediaMenuChoice(value: 'toggle_watchlist', label: label)],
+        ),
+        canvas: tvCanvas,
+      );
+      final row = find.byKey(const ValueKey('ng-more-toggle_watchlist'));
+      expect(tester.widget<NgRow>(row).label, label);
+      return tester.widget<NgGlyph>(find.descendant(of: row, matching: find.byType(NgGlyph)).first).name;
+    }
+
+    expect(await glyphFor(t.explore.addToWatchlist), 'plus');
+    expect(await glyphFor(t.explore.removeFromWatchlist), 'x');
   });
 }

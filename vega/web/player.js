@@ -40,13 +40,50 @@ document.querySelector("#open").onsubmit = (event) => {
   playVideo(uri.href);
 };
 
+const pendingPrivate = new Map();
+window.addEventListener("pleazyng-private-result", event => {
+  const {id, result, error} = event.detail || {};
+  const pending = pendingPrivate.get(id);
+  if (!pending) return;
+  pendingPrivate.delete(id);
+  if (error) pending.reject(new Error("Private connection unavailable"));
+  else pending.resolve(result);
+});
+function bridgeRequest(type, request) {
+  const bridge = globalThis.ReactNativeWebView;
+  if (!bridge) return Promise.reject(new Error("Private connections require Pleazyng for Vega"));
+  const id = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      pendingPrivate.delete(id);
+      reject(new Error("Private connection timed out"));
+    }, 30000);
+    pendingPrivate.set(id, {
+      resolve: value => { clearTimeout(timeout); resolve(value); },
+      reject: error => { clearTimeout(timeout); reject(error); },
+    });
+    bridge.postMessage(JSON.stringify({type, id, request}));
+  });
+}
+function privateRequest(request) {
+  const bridge = globalThis.ReactNativeWebView;
+  if (request?.op === "openExternal") {
+    if (typeof request.url !== "string" || !/^https:\/\/[^\s]+$/i.test(request.url))
+      return Promise.reject(new Error("Invalid approval link"));
+    bridge?.postMessage(JSON.stringify({type:"openExternal",url:request.url}));
+    return bridge ? Promise.resolve("opened") : Promise.reject(new Error("Private connections require Pleazyng for Vega"));
+  }
+  return bridgeRequest("privateNetwork", request);
+}
+const privateStorage = request => bridgeRequest("privateStore", request);
+
 setupLibrary(playVideo, () => {
   ++openSequence;
   smoothing.setSource("");
   video.pause();
   video.removeAttribute("src");
   video.load();
-});
+}, privateRequest, privateStorage);
 
 async function playVideo(mediaURL) {
   const sequence = ++openSequence;

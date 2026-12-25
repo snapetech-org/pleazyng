@@ -1,0 +1,305 @@
+diff --git a/projects/evoplayer/addons/src/evo_net.c b/projects/evoplayer/addons/src/evo_net.c
+index 5ff6d40..8535062 100644
+--- a/projects/evoplayer/addons/src/evo_net.c
++++ b/projects/evoplayer/addons/src/evo_net.c
+@@ -548,7 +548,7 @@ SSL_CTX *evo_net_get_ssl_ctx(void)
+             if (g_tls_verify)
+                 PROV_LOG("net: TLS verification on (%d root certificates)", g_tls_roots);
+             else
+-                PROV_LOG("net: %s not readable - TLS certificates NOT verified", EVO_NET_CA_BUNDLE);
++                PROV_LOG("net: %s not readable - refusing HTTPS without certificate roots", EVO_NET_CA_BUNDLE);
+         }
+     }
+     pthread_mutex_unlock(&g_ssl_init_mutex);
+@@ -1129,7 +1129,7 @@ static int execute_http(const char *method,
+         SSL *ssl = (SSL *)pooled_ssl;
+         if (is_https && !reused) {
+             SSL_CTX *ctx = evo_net_get_ssl_ctx();
+-            if (!ctx) {
++            if (!ctx || !g_tls_verify) {
+                 close(sock);
+                 return EVO_NET_ERR_SSL_CTX;
+             }
+diff --git a/projects/evoplayer/addons/src/evo_updater.c b/projects/evoplayer/addons/src/evo_updater.c
+index 50b3a77..30f6a9f 100644
+--- a/projects/evoplayer/addons/src/evo_updater.c
++++ b/projects/evoplayer/addons/src/evo_updater.c
+@@ -28,8 +28,8 @@
+ #define EVO_PLAYER_VERSION "v0.14.5"
+ #endif
+
+-#define UPD_RELEASE_API  "https://api.github.com/repos/sainsaji/EVO-PLAYER-PS5/releases/latest"
+-#define UPD_DOWNLOAD_PFX "https://github.com/sainsaji/EVO-PLAYER-PS5/releases/download/"
++#define UPD_RELEASE_API  "https://api.github.com/repos/snapetech-org/pleazyng/releases/latest"
++#define UPD_DOWNLOAD_PFX "https://github.com/snapetech-org/pleazyng/releases/download/"
+ #define UPD_TITLE_ID     "PPSA99039"
+ #define UPD_MIN_BYTES    (1u << 20)
+ #define UPD_MAX_BYTES    (512u << 20)
+@@ -210,7 +210,7 @@ static void *check_thread(void *arg)
+     const cJSON *asset = NULL, *assets = cJSON_GetObjectItemCaseSensitive(root, "assets");
+     cJSON_ArrayForEach(asset, assets) {
+         const cJSON *name = cJSON_GetObjectItemCaseSensitive(asset, "name");
+-        if (cJSON_IsString(name) && name->valuestring && ends_with(name->valuestring, want)) break;
++        if (cJSON_IsString(name) && name->valuestring && strncmp(name->valuestring, "pleazyng-ps5-", 13) == 0 && ends_with(name->valuestring, want)) break;
+     }
+     const cJSON *url = asset ? cJSON_GetObjectItemCaseSensitive(asset, "browser_download_url") : NULL;
+     const cJSON *size = asset ? cJSON_GetObjectItemCaseSensitive(asset, "size") : NULL;
+diff --git a/projects/evoplayer/addons/src/provider_plex.c b/projects/evoplayer/addons/src/provider_plex.c
+index 4365cd8..e38443b 100644
+--- a/projects/evoplayer/addons/src/provider_plex.c
++++ b/projects/evoplayer/addons/src/provider_plex.c
+@@ -13,8 +13,27 @@
+ #include "cJSON.h"
+ #include "evo_data_path.h"
+
+-#define PLEX_CLIENT_ID "evo-player-ps5"
+-#define PLEX_HEADERS "X-Plex-Client-Identifier: " PLEX_CLIENT_ID
++#include <time.h>
++/* Plex uses a client identifier to distinguish playback sessions. Give each
++ * installation its own persistent, non-secret identifier. */
++static char plex_device_header[96];
++#define PLEX_HEADERS plex_device_header
++static void load_plex_device(void) {
++    char id[18] = {0};
++    const char *file = evo_data_path("plex-device-id");
++    FILE *f = fopen(file, "r");
++    if (f) {
++        if (!fgets(id, sizeof id, f)) id[0] = 0;
++        fclose(f);
++    }
++    if (strlen(id) != 16 || strspn(id, "0123456789abcdef") != 16) {
++        snprintf(id, sizeof id, "%08x%08x", (unsigned)time(NULL), (unsigned)clock());
++        f = fopen(file, "w");
++        if (f) { fputs(id, f); fclose(f); }
++    }
++    snprintf(plex_device_header, sizeof plex_device_header,
++             "X-Plex-Client-Identifier: pleazyng-ps5-%s", id);
++}
+ #define PLEX_PRODUCT "X-Plex-Product: EVO Player"
+ #define PLEX_ACCEPT "Accept: application/json"
+ static const char *headers[] = { PLEX_HEADERS, PLEX_PRODUCT, PLEX_ACCEPT,
+@@ -33,6 +52,7 @@ static void save_token(void) {
+     fclose(f);
+ }
+ static int plex_init(void) {
++    load_plex_device();
+     FILE *f = fopen(evo_data_path("plex.conf"), "r");
+     token[0] = 0;
+     if (f) {
+diff --git a/projects/evoplayer/assets/rml/about.rml b/projects/evoplayer/assets/rml/about.rml
+index 89c0aba..9f7ed1a 100644
+--- a/projects/evoplayer/assets/rml/about.rml
++++ b/projects/evoplayer/assets/rml/about.rml
+@@ -52,12 +52,12 @@
+             </div>
+             <div class="fact">
+                 <div class="fact-key">MEDIA CORE</div>
+-                <div class="fact-value">FFmpeg 7.0.1</div>
++                <div class="fact-value">FFmpeg 7.1.1</div>
+                 <div class="fact-note">Demux, software fallback, subtitles and surround downmix</div>
+             </div>
+             <div class="fact">
+                 <div class="fact-key">TARGET</div>
+-                <div class="fact-value">Firmware 13.60</div>
++                <div class="fact-value">PS5 homebrew</div>
+                 <div class="fact-note">PPSA99039 app module on the PS5 Payload SDK</div>
+             </div>
+         </div>
+@@ -65,7 +65,7 @@
+         <div id="about-links">
+             <div class="link-row">
+                 <span class="link-key">PROJECT</span>
+-                <span class="link-value">github.com/sainsaji/EVO-PLAYER-PS5</span>
++                <span class="link-value">github.com/snapetech-org/pleazyng</span>
+             </div>
+             <div class="link-row">
+                 <span class="link-key">THEMES</span>
+@@ -73,7 +73,7 @@
+             </div>
+             <div class="link-row">
+                 <span class="link-key">LICENSE</span>
+-                <span class="link-value">Open-source, community software</span>
++                <span class="link-value">GPLv3+ &#183; Based on EVO Player by sainsaji and ProsperoPlayer</span>
+             </div>
+         </div>
+
+diff --git a/projects/evoplayer/assets/rml/launch.rml b/projects/evoplayer/assets/rml/launch.rml
+index 3c7a305..7d080a8 100644
+--- a/projects/evoplayer/assets/rml/launch.rml
++++ b/projects/evoplayer/assets/rml/launch.rml
+@@ -60,7 +60,7 @@
+                 <div class="shelf-head">
+                     <div class="shelf-label">
+                         <div class="shelf-tick" id="shelf-recent-tick"></div>
+-                        <span class="shelf-title">JUMP BACK IN</span>
++                        <span class="shelf-title">CONTINUE WATCHING</span>
+                     </div>
+                     <div class="shelf-count" id="shelf-recent-count"></div>
+                 </div>
+@@ -157,7 +157,7 @@
+                 <div class="shelf-head">
+                     <div class="shelf-label">
+                         <div class="shelf-tick" id="shelf-library-tick"></div>
+-                        <span class="shelf-title">LIBRARY</span>
++                        <span class="shelf-title">TRIANGLE  /  SOURCES &amp; LIBRARY</span>
+                     </div>
+                     <div class="shelf-count" id="shelf-library-count"></div>
+                 </div>
+diff --git a/projects/evoplayer/core/include/evo/screens/LaunchScreen.hpp b/projects/evoplayer/core/include/evo/screens/LaunchScreen.hpp
+index 9af8335..ae410e7 100644
+--- a/projects/evoplayer/core/include/evo/screens/LaunchScreen.hpp
++++ b/projects/evoplayer/core/include/evo/screens/LaunchScreen.hpp
+@@ -66,6 +66,7 @@ private:
+     std::string m_removeConfirmName;
+
+     StateMachine<LaunchScreenState, LaunchScreenEvent> m_launchFsm;
++    bool m_sources = true;
+     int m_selectedRow = 0;
+     int m_selectedCol = 0;
+
+diff --git a/projects/evoplayer/core/src/screens/LaunchScreen.cpp b/projects/evoplayer/core/src/screens/LaunchScreen.cpp
+index 8af55b6..667a7b9 100644
+--- a/projects/evoplayer/core/src/screens/LaunchScreen.cpp
++++ b/projects/evoplayer/core/src/screens/LaunchScreen.cpp
+@@ -1,4 +1,5 @@
+ #include "evo/screens/ProviderHostScreen.hpp"
++#include "pleazyng_home.hpp"
+ #include "evo/screens/LaunchScreen.hpp"
+ #include "evo_features.h"
+ #include "evo/screens/BrowserScreen.hpp"
+@@ -99,6 +100,7 @@ void LaunchScreen::onEnter() {
+         EVO_LOGW("app", "the last run crashed; its log is in %s", evo_prev_run_path());
+         toast("EVO CLOSED UNEXPECTEDLY", "Settings > System > Report the last run");
+     }
++    static_assert(pleazyng::count == EVO_RMLUI_TILES, "home shelf and focus bounds must agree");
+     m_selectedRow = (recent_file_count > 0) ? 0 : 2;
+     m_selectedCol = 0;
+     m_heroSettlePath.clear();
+@@ -229,7 +231,8 @@ void LaunchScreen::activateSelection() {
+                                                               recent_files[0].title);
+             }
+         } else {
+-            screenMgr->navigateTo(ScreenId::UsbBrowser);
++            ProviderHostScreen::setPendingProvider("home:");
++            screenMgr->navigateTo(ScreenId::EmbyBrowse);
+         }
+     } else if (m_selectedRow == 1) {
+         // Recent shelf
+@@ -246,6 +249,11 @@ void LaunchScreen::activateSelection() {
+         // after it do.
+         if (m_selectedCol < 0 || m_selectedCol >= libraryTileCount())
+             return;
++        if (m_sources) {
++            ProviderHostScreen::setPendingProvider(pleazyng::shortcut(m_selectedCol));
++            screenMgr->navigateTo(ScreenId::EmbyBrowse);
++            return;
++        }
+         switch (libraryTiles()[m_selectedCol].action) {
+             case LIB_BROWSE:
+             case LIB_RECENT:
+@@ -303,6 +311,14 @@ bool LaunchScreen::handleInput(uint32_t pressed, uint32_t held, uint32_t release
+         return true;
+     }
+
++    if (pressed & PadButtons::Triangle) {
++        m_sources = !m_sources;
++        m_selectedRow = 2;
++        m_selectedCol = 0;
++        m_launchFsm.postEvent(LaunchScreenEvent::FocusLibrary);
++        evo_feedback(EVO_FB_MOVE);
++        return true;
++    }
+     if (pressed & PadButtons::Options) {
+         /* Options on the hero or a Jump Back In tile removes that one entry -
+          * the home screen had no menu at all, so a stale resume point (a file
+@@ -408,13 +424,13 @@ void LaunchScreen::render(uint32_t* framebuffer, int width, int height) {
+         const auto& r = recent_files[0];
+         const std::string heroName = displayTitle(r);
+         evo_url_sanitize(r.path, safeHeroDetail, sizeof(safeHeroDetail));
+-        evo_url_sanitize(!heroName.empty() ? heroName.c_str() : safeHeroDetail, safeHeroTitle, sizeof(safeHeroTitle));
++        evo_url_sanitize(!heroName.empty() ? heroName.c_str() : pleazyng::origin(r.path), safeHeroTitle, sizeof(safeHeroTitle));
+         params.hero_eyebrow = (r.last_pos > 1.0) ? "CONTINUE WATCHING" : "START WATCHING";
+         /* Say so before Play is pressed, not after a 3 s connect fails. */
+         if (NetworkStorageService::serverStatusForUrl(r.path) == 0)
+             params.hero_eyebrow = "SERVER OFFLINE";
+         params.hero_title = safeHeroTitle;
+-        params.hero_detail = (std::strncmp(safeHeroDetail, "evo://", 6) == 0) ? "Provider media" : safeHeroDetail;
++        params.hero_detail = pleazyng::origin(r.path);
+         params.hero_action = (r.last_pos > 1.0) ? "RESUME" : "PLAY";
+         if (r.duration > 1.0) {
+             params.hero_progress = static_cast<int>((r.last_pos / r.duration) * 1000.0);
+@@ -449,8 +465,8 @@ void LaunchScreen::render(uint32_t* framebuffer, int width, int height) {
+     } else {
+         params.hero_eyebrow = "WELCOME";
+         params.hero_title = "Welcome to EVO Player";
+-        params.hero_detail = "Browse storage to select and play media files";
+-        params.hero_action = "BROWSE USB";
++        params.hero_detail = "Pick a server below or press Triangle for files and settings";
++        params.hero_action = "ADD SOURCE";
+         params.hero_progress = -1;
+     }
+
+@@ -464,9 +480,9 @@ void LaunchScreen::render(uint32_t* framebuffer, int width, int height) {
+         char safeRecentPath[512];
+         evo_url_sanitize(r.path, safeRecentPath, sizeof(safeRecentPath));
+         const std::string name = displayTitle(r);
+-        evo_url_sanitize(!name.empty() ? name.c_str() : safeRecentPath, safeRecentTitles[i], sizeof(safeRecentTitles[i]));
++        evo_url_sanitize(!name.empty() ? name.c_str() : pleazyng::origin(r.path), safeRecentTitles[i], sizeof(safeRecentTitles[i]));
+         params.recent[i].title = safeRecentTitles[i];
+-        params.recent[i].detail = (std::strncmp(safeRecentPath, "evo://", 6) == 0) ? "Provider media" : "Recent File";
++        params.recent[i].detail = pleazyng::origin(r.path);
+         params.recent[i].icon_path = "../icons/icon_recent_files.png";
+         if (std::strncmp(r.path, "evo://", 6) == 0) {      /* no poster: the service's own mark, not a clock */
+             static const struct { const char* prefix; const char* icon; } kBrands[] = {
+@@ -517,9 +533,10 @@ void LaunchScreen::render(uint32_t* framebuffer, int width, int height) {
+     params.library_visible = libraryTileCount();
+
+     for (int i = 0; i < params.library_visible; ++i) {
+-        params.library[i].title = lib[i].title;
+-        params.library[i].detail = lib[i].detail;
+-        params.library[i].icon_path = lib[i].icon;
++        const auto& source = pleazyng::sources[i];
++        params.library[i].title = m_sources ? source.title : lib[i].title;
++        params.library[i].detail = m_sources ? source.detail : lib[i].detail;
++        params.library[i].icon_path = m_sources ? source.icon : lib[i].icon;
+         params.library[i].progress = -1;
+         params.library[i].art = nullptr;
+         params.library[i].is_focused = (!railFocused && m_selectedRow == 2 && m_selectedCol == i);
+@@ -568,6 +585,7 @@ void LaunchScreen::fillHomeTips(evo_rmlui_launch_params_t& params) {
+
+     int n = 0;
+     auto add = [&](const std::string& t) { if (n < EVO_RMLUI_HOME_TIPS) s_tips[n++] = t; };
++    add("Press Triangle on Home to switch between servers and your library");
+     if (web) add("Your phone can be the remote: open " + addr + "/remote");
+     if (web) add("Paste a YouTube link and EVO plays the whole video: " + addr + "/input");
+     add("Cast from the YouTube app: pick EVO Player in the cast list");
+diff --git a/projects/evoplayer/core/src/screens/ProviderHostScreen.cpp b/projects/evoplayer/core/src/screens/ProviderHostScreen.cpp
+index ce8839e..952f2ce 100644
+--- a/projects/evoplayer/core/src/screens/ProviderHostScreen.cpp
++++ b/projects/evoplayer/core/src/screens/ProviderHostScreen.cpp
+@@ -1,4 +1,5 @@
+ #include "evo/screens/ProviderHostScreen.hpp"
++#include "pleazyng_home.hpp"
+ #include "evo/Application.hpp"
+ #include "evo/screens/ScreenManager.hpp"
+ #include "evo/services/PlaybackController.hpp"
+@@ -494,7 +495,18 @@ void ProviderHostScreen::onEnter()
+         return;
+     }
+
+-    std::string want = g_pendingProvider;
++    std::string want;
++    want.swap(g_pendingProvider);
++    if (want.compare(0, 5, "home:") == 0) {
++        m_pickIndex = 0;
++        enterPicker();
++        const int index = pleazyng::shortcutIndex(want, m_pickIds);
++        if (index >= 0) {
++            m_pickIndex = index;
++            choosePicked(false);
++        }
++        return;
++    }
+     if (want.empty()) {
+         /* Returning from Player playback: keep the active session intact so
+          * the user lands back in the exact folder and on the exact channel

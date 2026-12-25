@@ -1,3 +1,4 @@
+import '../private_network/network.dart';
 import 'app_logger.dart';
 import 'media_server_http_client.dart';
 import '../exceptions/media_server_exceptions.dart';
@@ -144,6 +145,8 @@ class FailoverHttpClient extends MediaServerHttpClient {
     bool retryTimeoutInPlace = false,
     AbortController? abort,
   }) async {
+    final origin = Uri.tryParse(baseUrl);
+    if (origin != null && PrivateNetworks.forUri(origin) != null) return send();
     final generation = _endpointManager?.generation;
     final MediaServerResponse response;
     try {

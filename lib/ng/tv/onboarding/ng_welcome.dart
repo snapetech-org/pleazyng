@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../utils/platform_detector.dart';
 
 import '../../../i18n/strings.g.dart';
 import '../../../media/media_backend.dart';
@@ -184,7 +185,13 @@ class _NgWelcomeState extends State<NgWelcome> {
     final focused = rows.isEmpty ? null : rows[_focused.clamp(0, rows.length - 1)];
     final steps = focused == null ? null : _steps(focused.kind);
     final listTop = 186.0;
-    final fits = rows.length <= 5;
+    final desktop = PlatformDetector.isDesktopOS();
+    final fits = rows.length <= (desktop ? 4 : 5);
+    Widget choices(Widget child) {
+      if (desktop) child = NgRowBoost(child: NgRowCards(child: child));
+      return fits ? child : _scrollable(child);
+    }
+
     return NgOnbPage(
       name: 'onb-welcome',
       brand: false,
@@ -218,7 +225,7 @@ class _NgWelcomeState extends State<NgWelcome> {
           top: listTop,
           width: fits ? 456 : 468,
           bottom: fits ? null : 54,
-          child: (fits ? (Widget c) => c : _scrollable)(
+          child: choices(
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

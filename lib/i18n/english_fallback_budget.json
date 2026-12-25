@@ -1,6 +1,6 @@
 {
-  "maximumKeys": 2672,
-  "maximumEntries": 95358,
-  "reviewedAt": "2026-12-14",
-  "status": "The TV interface adds 1171 English fallback keys from @ncbudd across 36 non-English locales. Existing account and purchase translations are preserved. Reduce the ceiling as reviewed translations replace these fallbacks. This count measures untranslated entries only."
+  "maximumKeys": 2692,
+  "maximumEntries": 96078,
+  "reviewedAt": "2026-12-21",
+  "status": "The TV interface adds 1191 English fallback keys from @ncbudd across 36 non-English locales. Existing account and purchase translations are preserved. Reduce the ceiling as reviewed translations replace these fallbacks. This count measures untranslated entries only."
 }

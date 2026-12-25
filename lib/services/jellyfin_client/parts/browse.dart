@@ -326,12 +326,14 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals implements LibraryGenre
     String libraryId,
     LibraryQuery query, {
     AbortController? abort,
+    String? additionalFields,
   }) async {
-    final fields = switch (query.kind) {
+    final baseFields = switch (query.kind) {
       MediaKind.album => _musicAlbumRowFields,
       MediaKind.track => _musicTrackRowFields,
       _ => _browseFields,
     };
+    final fields = additionalFields == null || additionalFields.isEmpty ? baseFields : '$baseFields,$additionalFields';
     final translator = JellyfinLibraryQueryTranslator(userId: connection.userId, parentId: libraryId, fields: fields);
     final params = translator.toQueryParameters(query);
     // MusicAlbum is a folder-like DTO. Asking for UserData makes Jellyfin
@@ -375,6 +377,15 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals implements LibraryGenre
         : fallbackPageTotal(offset: query.offset, itemCount: items.length, requestedSize: query.limit);
     return LibraryPage<MediaItem>(items: _mapItems(items), totalCount: total, offset: query.offset);
   }
+
+  /// Page publication items while including the lightweight file container
+  /// hint needed to select the existing EPUB, PDF, and audio readers. Keeps
+  /// this field off ordinary media browsing queries.
+  Future<LibraryPage<MediaItem>> fetchPublicationLibraryPage(
+    String libraryId, {
+    required LibraryQuery query,
+    AbortController? abort,
+  }) => _fetchLibraryContent(libraryId, query, abort: abort, additionalFields: 'Container');
 
   /// Jellyfin's `/Items/Filters` returns Genres / OfficialRatings / Tags /
   /// Years in one call. Emby has no aggregate or official-rating route, so its
