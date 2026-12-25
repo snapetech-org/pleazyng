@@ -40,7 +40,7 @@ class GuestFormReadbackTests(unittest.TestCase):
             node = Node(name, role)
             node.value = value
             nodes.append(node)
-        desktop = Node('desktop', children=[Node('pleazyng', children=nodes)])
+        desktop = Node('desktop', children=[Node('pleazyng', role='application', children=nodes)])
         read_text = Mock(side_effect=lambda node, start, end: node.value[start:end])
         gi = ModuleType('gi')
         gi.require_version = Mock()
@@ -65,6 +65,17 @@ class GuestFormReadbackTests(unittest.TestCase):
                              ('Display name (optional)', 'QA direct H264')):
             with self.subTest(label=label):
                 self.assertEqual(self.read(label, [(label, 'text', value)]), value)
+
+    def test_search_readback_tracks_the_text_node_after_its_name_changes(self):
+        self.assertEqual(
+            self.read('Search everything', [('Maestro Movie', 'text', 'Maestro Movie')]),
+            'Maestro Movie',
+        )
+
+    def test_search_readback_rejects_ambiguous_editable_text_nodes(self):
+        with self.assertRaisesRegex(RuntimeError, 'Expected one authored non-secret QA text field'):
+            self.read('Search everything', [('Maestro Movie', 'text', 'Maestro Movie'),
+                                            ('Other query', 'text', 'Other query')])
 
     def test_form_readback_rejects_secret_labels_protected_fields_and_duplicates(self):
         cases = [('Password', [('Password', 'password text', 'do not read')]),

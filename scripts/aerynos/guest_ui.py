@@ -54,6 +54,10 @@ def main():
     label = sys.argv[2]
     found = ([n for n in nodes if n.get_role_name() == label] if command == 'fill-role'
              else [n for n in nodes if (n.get_name() or '').split('\n', 1)[0] == label])
+    if command == 'form-text' and label in ('Search · Settings', 'Search everything') and not found:
+        # Flutter can replace a search field's placeholder name with its typed
+        # value. Keep readback scoped to the one editable text node on Search.
+        found = [n for n in nodes if n.get_role_name() == 'text']
     if command == 'fill-role' and len(found) != 1:
         raise RuntimeError('Expected one editable field with role ' + label)
     if not found:
