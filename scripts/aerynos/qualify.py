@@ -308,10 +308,9 @@ class AppQA:
         raise TimeoutError('Fixture libraries did not load after sign-in')
 
     def settings(self):
-        self.ui('click', 'Settings')
-        time.sleep(1)
-        if not any((n['name'] or '').split('\n', 1)[0] == 'Video Playback' for n in self.ui()):
-            self.ui('click', 'Settings')
+        # The desktop Settings shortcut is available even when the nav icon
+        # does not expose a Settings-labeled AT-SPI node on this session.
+        self.key('ctrl-comma')
         self.wait('Video Playback')
         self.ui('click', 'Video Playback')
         self.wait('Experimental Dolby Vision')

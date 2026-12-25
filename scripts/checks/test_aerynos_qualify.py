@@ -373,6 +373,20 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             self.assertEqual(calls, [()])
             self.assertTrue((app.evidence / 'search-ready.json').exists())
 
+    def test_settings_navigation_uses_the_desktop_keyboard_shortcut(self):
+        app = AppQA.__new__(AppQA)
+        app.guest = SimpleNamespace(qmp=Mock())
+        app.wait = Mock()
+        app.ui = Mock()
+
+        app.settings()
+
+        app.guest.qmp.assert_called_once_with(
+            'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
+        )
+        app.wait.assert_has_calls([call('Video Playback'), call('Experimental Dolby Vision')])
+        app.ui.assert_called_once_with('click', 'Video Playback')
+
     def test_search_requires_one_editable_field_and_retains_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
             app = AppQA.__new__(AppQA)
