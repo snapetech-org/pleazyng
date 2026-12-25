@@ -156,17 +156,31 @@ tags:
 - extendedWaitUntil:
     visible: "(?s)^Appearance.*"
     timeout: 10000
-- assertVisible: "(?s)^Video Playback.*"
-- scrollUntilVisible:
-    element: "(?s)^Connections.*"
-    direction: DOWN
-- assertVisible: "(?s)^Connections.*"
-- scrollUntilVisible:
-    element: "(?s)^Appearance.*"
-    direction: UP
 - runFlow:
     when:
       platform: Android
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - assertVisible: "(?s)^Profiles and household.*"
+      - assertVisible: "(?s)^Playback.*"
+      - assertVisible: "(?s)^Servers and connections.*"
+      - assertVisible: "(?s)^Services and accounts.*"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - assertVisible: "(?s)^Video Playback.*"
+      - scrollUntilVisible:
+          element: "(?s)^Connections.*"
+          direction: DOWN
+      - assertVisible: "(?s)^Connections.*"
+      - scrollUntilVisible:
+          element: "(?s)^Appearance.*"
+          direction: UP
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
     file: ../subflows/settings_deep_checks.yaml
 # Leave the next flow on Home. Settings is a pushed route, and one Back returns
 # to its caller; repeated Back presses can exit the app on a phone-sized device.

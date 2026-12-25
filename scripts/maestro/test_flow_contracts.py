@@ -489,6 +489,23 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertIn("timeout: 10000", flow[detail_visible:detail_visible + 80])
         self.assertNotIn('notVisible: "Pause"', flow[back:])
 
+    def test_tv_profile_settings_checks_tv_categories_without_mobile_deep_checks(self) -> None:
+        flow = (ROOT / ".maestro/flows/07_profiles_settings.yaml").read_text()
+        appearance = flow.index('visible: "(?s)^Appearance.*"')
+        tv_start = flow.index('true: ${output.useTvRemoteNavigation}', appearance)
+        tv_end = flow.index('- runFlow:', tv_start)
+        tv_branch = flow[tv_start:tv_end]
+        mobile_start = flow.index('true: ${!output.useTvRemoteNavigation}', tv_end)
+        mobile_end = flow.index('- runFlow:', mobile_start)
+        mobile_branch = flow[mobile_start:mobile_end]
+        deep_checks = flow.index('file: ../subflows/settings_deep_checks.yaml')
+
+        for category in ("Profiles and household", "Playback", "Servers and connections", "Services and accounts"):
+            with self.subTest(category=category):
+                self.assertIn(f'assertVisible: "(?s)^{category}.*"', tv_branch)
+        self.assertIn('assertVisible: "(?s)^Video Playback.*"', mobile_branch)
+        self.assertIn('true: ${!output.useTvRemoteNavigation}', flow[deep_checks - 120:deep_checks])
+
     def test_playback_flow_reveals_icon_only_tv_search_before_opening_search(self) -> None:
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
 
