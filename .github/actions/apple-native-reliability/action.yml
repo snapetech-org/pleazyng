@@ -93,8 +93,24 @@ runs:
         [[ ! -e "$PUB_CACHE" && ! -L "$PUB_CACHE" ]]
         printf 'project=%s\nsdk=%s\nruntime=%s\ndestination=%s\n' \
           "$project" "$sdk" "$runtime" "$destination" >> "$GITHUB_OUTPUT"
-        # Keep scratch paths scoped to this invocation of the composite.
-        GITHUB_ENV="$GITHUB_OUTPUT" bash scripts/prepare_apple_jit_scratch.sh "$project" 20 nfs-intermediates >/dev/null
+        if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+          expected_root="/Volumes/p/runs/p${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${project}"
+          [[ "${PLEZYNG_APPLE_TASK_ROOT:-}" == "$expected_root" ]]
+          for name in PLEZYNG_APPLE_TASK_ROOT PLEZYNG_APPLE_TASK_OWNER_FILE \
+            PLEZYNG_APPLE_WORKSPACE APPLE_BUILD_DIR APPLE_SCRATCH_MODE \
+            APPLE_SOURCE_PACKAGES_DIR APPLE_DERIVED_DATA_PATH APPLE_RESULT_BUNDLE; do
+            value="${!name:-}"
+            [[ -n "$value" ]]
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_OUTPUT"
+          done
+          if [[ -n "${PLEZYNG_APPLE_LOCAL_SOURCE_ROOT:-}" ]]; then
+            printf 'PLEZYNG_APPLE_LOCAL_SOURCE_ROOT=%s\n' "$PLEZYNG_APPLE_LOCAL_SOURCE_ROOT" >> "$GITHUB_OUTPUT"
+          fi
+        else
+          # Hosted jobs create their disposable scratch after Flutter setup;
+          # private jobs already prepared this exact task root for the SDK.
+          GITHUB_ENV="$GITHUB_OUTPUT" bash scripts/prepare_apple_jit_scratch.sh "$project" 20 nfs-intermediates >/dev/null
+        fi
 
     - name: Check out the exact source for this suite
       id: checkout

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the pinned Apple Flutter SDK in the Mac JIT job's local APFS temp directory."""
+"""Prepare the pinned Apple Flutter SDK in task-owned runner storage."""
 
 from __future__ import annotations
 
@@ -101,17 +101,27 @@ def _require_regular_or_missing(path: Path) -> None:
         raise RuntimeError(f"unexpected filesystem object in the Flutter cache: {path}")
 
 
-def _ensure_private_directory(path: Path) -> Path:
+def _ensure_private_directory(path: Path, *, allowed_root: Path | None = None) -> Path:
     home = Path.home().resolve()
     expanded = path.expanduser()
     if not expanded.is_absolute():
         raise RuntimeError("Flutter cache path must be absolute")
     lexical = Path(os.path.abspath(expanded))
     resolved = lexical.resolve(strict=False)
-    if lexical == home or not lexical.is_relative_to(home) or not resolved.is_relative_to(home):
-        raise RuntimeError("Flutter cache must stay inside the JIT user's home directory")
-    cursor = home
-    for part in lexical.relative_to(home).parts:
+    trusted_root = home if allowed_root is None else Path(os.path.abspath(allowed_root.expanduser()))
+    if allowed_root is not None:
+        if trusted_root.is_symlink() or not trusted_root.is_dir():
+            raise RuntimeError("NFS Flutter task root must be an existing, non-symlink directory")
+        trusted_root_resolved = trusted_root.resolve(strict=True)
+        if trusted_root_resolved != trusted_root or trusted_root == home:
+            raise RuntimeError("NFS Flutter task root has an unexpected resolved path")
+    if (lexical == trusted_root or not lexical.is_relative_to(trusted_root)
+            or not resolved.is_relative_to(trusted_root)):
+        if allowed_root is None:
+            raise RuntimeError("Flutter cache must stay inside the JIT user's home directory")
+        raise RuntimeError("NFS Flutter cache must stay inside its verified task directory")
+    cursor = trusted_root
+    for part in lexical.relative_to(trusted_root).parts:
         cursor = cursor / part
         if cursor.is_symlink():
             raise RuntimeError(f"refusing a symlink in the Flutter cache path: {cursor}")
@@ -155,21 +165,75 @@ def cache_is_valid(cache_path: Path, version: str, sha256: str) -> bool:
     return metadata.get("version") == version and metadata.get("sha256") == sha256
 
 
-def require_per_job_cache_root(cache_root: Path, runner_temp: str | None) -> Path:
-    if not runner_temp:
-        raise RuntimeError("RUNNER_TEMP is required for the per-job Flutter SDK cache")
-    lexical_temporary = Path(os.path.abspath(Path(runner_temp).expanduser()))
-    temporary = lexical_temporary.resolve()
+def require_per_job_cache_root(
+    cache_root: Path,
+    runner_temp: str | None,
+    *,
+    task_root: str | None = None,
+    owner_file: str | None = None,
+    run_id: str | None = None,
+    run_attempt: str | None = None,
+    job: str | None = None,
+    source_sha: str | None = None,
+) -> Path:
     root = Path(os.path.abspath(cache_root.expanduser()))
-    # The launcher may expose local job temp through `_work` and `_temp`
-    # aliases. Canonicalize that trusted base only: resolving the cache suffix
-    # here would hide cache-owned symlinks from _ensure_private_directory.
-    if root.is_relative_to(lexical_temporary):
-        root = temporary / root.relative_to(lexical_temporary)
-    elif not root.is_relative_to(temporary):
+    if runner_temp:
+        lexical_temporary = Path(os.path.abspath(Path(runner_temp).expanduser()))
+        temporary = lexical_temporary.resolve()
+        # The launcher may expose local job temp through `_work` and `_temp`
+        # aliases. Canonicalize that trusted base only: resolving the cache
+        # suffix here would hide cache-owned symlinks from validation below.
+        if root.is_relative_to(lexical_temporary):
+            local_root = temporary / root.relative_to(lexical_temporary)
+            if local_root.resolve(strict=False).is_relative_to(temporary):
+                return local_root
+        elif root.is_relative_to(temporary) and root.resolve(strict=False).is_relative_to(temporary):
+            return root
+
+    if not all((task_root, owner_file, run_id, run_attempt, job, source_sha)):
         raise RuntimeError("Flutter SDK cache must stay inside this JIT job's RUNNER_TEMP")
-    if not root.resolve(strict=False).is_relative_to(temporary):
-        raise RuntimeError("Flutter SDK cache must stay inside this JIT job's RUNNER_TEMP")
+    if not re.fullmatch(r"[0-9]+", run_id or "") or not re.fullmatch(r"[1-9][0-9]*", run_attempt or ""):
+        raise RuntimeError("NFS Flutter task identity has an invalid run ID or attempt")
+    if (not re.fullmatch(r"[a-z0-9][a-z0-9-]*", job or "")
+            or not re.fullmatch(r"[0-9a-f]{40}", source_sha or "")):
+        raise RuntimeError("NFS Flutter task identity has an invalid job or source SHA")
+
+    task = Path(os.path.abspath(Path(task_root).expanduser()))
+    expected_prefix = f"p{run_id}-{run_attempt}-"
+    if not task.name.startswith(expected_prefix) or not re.fullmatch(
+        r"[a-z0-9][a-z0-9-]*", task.name[len(expected_prefix):]
+    ):
+        raise RuntimeError("NFS Flutter task path does not match this GitHub run and attempt")
+    if root != task / "flutter-sdk":
+        raise RuntimeError("NFS Flutter cache must be the flutter-sdk directory in the current task root")
+    if task.is_symlink() or not task.is_dir() or task.resolve(strict=True) != task:
+        raise RuntimeError("NFS Flutter task root must be an existing, canonical directory")
+    task_info = task.stat()
+    if task_info.st_uid != os.getuid() or stat.S_IMODE(task_info.st_mode) != 0o700:
+        raise RuntimeError("NFS Flutter task root must be private and owned by the JIT user")
+
+    expected_owner = task.parent / f".plezyng-apple-scratch-{task.name}.owner"
+    owner = Path(os.path.abspath(Path(owner_file).expanduser()))
+    if owner != expected_owner or owner.is_symlink() or not owner.is_file():
+        raise RuntimeError("NFS Flutter cache lacks this task's owner receipt")
+    owner_info = owner.stat()
+    if owner_info.st_uid != os.getuid() or stat.S_IMODE(owner_info.st_mode) & 0o077:
+        raise RuntimeError("NFS Flutter task owner receipt is not private to the JIT user")
+    rows = owner.read_text(encoding="utf-8").splitlines()
+    pairs = [line.split("=", 1) for line in rows if "=" in line]
+    receipt = dict(pairs)
+    if len(pairs) != len(rows) or len(receipt) != len(pairs):
+        raise RuntimeError("NFS Flutter task owner receipt is malformed")
+    expected_receipt = {
+        "run_id": run_id,
+        "run_attempt": run_attempt,
+        "job": job,
+        "sha": source_sha,
+        "task_root": str(task),
+        "scratch_mode": "nfs-intermediates",
+    }
+    if any(receipt.get(key) != value for key, value in expected_receipt.items()):
+        raise RuntimeError("NFS Flutter task owner receipt does not match this job")
     return root
 
 
@@ -419,14 +483,25 @@ def ensure_sdk(version: str, cache_root: Path) -> Path:
     if machine not in architectures:
         raise RuntimeError(f"unsupported macOS architecture for the Flutter cache: {machine}")
     architecture = architectures[machine]
-    cache_root = require_per_job_cache_root(cache_root, os.environ.get("RUNNER_TEMP"))
+    task_root = os.environ.get("PLEZYNG_APPLE_TASK_ROOT")
+    cache_root = require_per_job_cache_root(
+        cache_root,
+        os.environ.get("RUNNER_TEMP"),
+        task_root=task_root,
+        owner_file=os.environ.get("PLEZYNG_APPLE_TASK_OWNER_FILE"),
+        run_id=os.environ.get("GITHUB_RUN_ID"),
+        run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),
+        job=os.environ.get("GITHUB_JOB"),
+        source_sha=os.environ.get("GITHUB_SHA"),
+    )
     metadata = fetch_release_metadata(version, architecture)
-    cache_root = _ensure_private_directory(cache_root)
+    allowed_root = Path(task_root) if task_root and cache_root == Path(task_root) / "flutter-sdk" else None
+    cache_root = _ensure_private_directory(cache_root, allowed_root=allowed_root)
     with _cache_lock(cache_root):
         cache_path = cache_root / f"stable-{version}-{architecture}"
         if cache_is_valid(cache_path, version, metadata["sha256"]):
             if shutil.disk_usage(cache_root).free < MIN_FREE_BYTES:
-                raise RuntimeError(f"Mac JIT APFS free space fell below {MIN_FREE_BYTES / 1024**3:.0f} GiB")
+                raise RuntimeError(f"Flutter cache volume free space fell below {MIN_FREE_BYTES / 1024**3:.0f} GiB")
             print(f"Reusing verified Flutter {version} SDK from local APFS cache.", flush=True)
             return cache_path
 
@@ -452,8 +527,8 @@ def ensure_sdk(version: str, cache_root: Path) -> Path:
             if part.is_file() and not part.is_symlink():
                 part.unlink()
         if shutil.disk_usage(cache_root).free < MIN_FREE_BYTES:
-            raise RuntimeError(f"Mac JIT APFS free space fell below {MIN_FREE_BYTES / 1024**3:.0f} GiB after Flutter SDK installation")
-        print(f"Installed verified Flutter {version} SDK in local APFS cache.", flush=True)
+            raise RuntimeError(f"Flutter cache volume free space fell below {MIN_FREE_BYTES / 1024**3:.0f} GiB after SDK installation")
+        print(f"Installed verified Flutter {version} SDK in the selected task cache.", flush=True)
         return cache_path
 
 

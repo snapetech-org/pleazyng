@@ -2236,6 +2236,7 @@ jobs:
         with:
           hosted-xcode-version: '27.x'
           require-duo-sdk: 'true'
+          apple-scratch-job: ios
           flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Cache Pub dependencies
@@ -2284,6 +2285,7 @@ jobs:
           pod --version
 
       - name: Prepare iOS NFS Xcode intermediates and local APFS products
+        if: ${{ runner.environment == 'github-hosted' }}
         shell: bash
         run: |
           minimum_free_gib=40
@@ -2910,6 +2912,7 @@ jobs:
         uses: ./.github/actions/setup-flutter-apple
         with:
           hosted-xcode-version: '27.x'
+          apple-scratch-job: tvos
           flutter-version: ${{ env.TVOS_FLUTTER_VERSION }}
 
       - name: Cache Pub dependencies
@@ -2925,6 +2928,7 @@ jobs:
           key: ${{ env.TRUSTED_BUILD_CACHE_VERSION }}-tvos-engine-${{ hashFiles('tvos/engine.version', 'tvos/engine.sha256') }}
 
       - name: Prepare NFS Xcode intermediates and local APFS products
+        if: ${{ runner.environment == 'github-hosted' }}
         shell: bash
         run: |
           minimum_free_gib=40
@@ -3555,6 +3559,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           hosted-xcode-version: '27.x'
+          apple-scratch-job: macos
 
       - name: Cache Pub dependencies
         if: ${{ steps.restore-notarization.outputs.restored != 'true' }}
@@ -3609,7 +3614,7 @@ jobs:
           pod --version
 
       - name: Prepare macOS NFS Xcode intermediates and local APFS products
-        if: ${{ steps.restore-notarization.outputs.restored != 'true' && (inputs.macos_compilation_job_id == '') }}
+        if: ${{ steps.restore-notarization.outputs.restored != 'true' && (inputs.macos_compilation_job_id == '') && runner.environment == 'github-hosted' }}
         shell: bash
         run: |
           minimum_free_gib=40

@@ -72,6 +72,69 @@ class FlutterSdkCacheTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "RUNNER_TEMP"):
                 require_per_job_cache_root(cache, None)
 
+    def test_nfs_flutter_cache_requires_the_current_private_apple_task_receipt(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            runner_temp = root / "runner-temp"
+            runner_temp.mkdir()
+            runs = root / "nfs" / "runs"
+            runs.mkdir(parents=True)
+            task = runs / "p12345-2-macos"
+            task.mkdir(mode=0o700)
+            owner = runs / f".plezyng-apple-scratch-{task.name}.owner"
+            source_sha = "a" * 40
+            owner.write_text(
+                "run_id=12345\n"
+                "run_attempt=2\n"
+                "job=apple-native-suite\n"
+                f"sha={source_sha}\n"
+                "scratch_mode=nfs-intermediates\n"
+                f"task_root={task}\n"
+                "local_xcode_root=/tmp/xcode\n"
+                "local_source_root=/tmp/source\n",
+                encoding="utf-8",
+            )
+            owner.chmod(0o600)
+            cache = task / "flutter-sdk"
+
+            selected = require_per_job_cache_root(
+                cache,
+                str(runner_temp),
+                task_root=str(task),
+                owner_file=str(owner),
+                run_id="12345",
+                run_attempt="2",
+                job="apple-native-suite",
+                source_sha=source_sha,
+            )
+            self.assertEqual(selected, cache)
+            private_cache = _ensure_private_directory(selected, allowed_root=task)
+            self.assertEqual(private_cache, cache)
+            self.assertEqual(stat.S_IMODE(cache.stat().st_mode), 0o700)
+
+            with self.assertRaisesRegex(RuntimeError, "owner receipt"):
+                require_per_job_cache_root(
+                    cache,
+                    str(runner_temp),
+                    task_root=str(task),
+                    owner_file=str(owner),
+                    run_id="12345",
+                    run_attempt="2",
+                    job="apple-native-suite",
+                    source_sha="b" * 40,
+                )
+            with self.assertRaisesRegex(RuntimeError, "flutter-sdk directory"):
+                require_per_job_cache_root(
+                    task / "outside",
+                    str(runner_temp),
+                    task_root=str(task),
+                    owner_file=str(owner),
+                    run_id="12345",
+                    run_attempt="2",
+                    job="apple-native-suite",
+                    source_sha=source_sha,
+                )
+
     def runner_temp_aliases(self, root: Path) -> tuple[Path, Path, Path]:
         home = root / "home"
         runner = home / "job/runner"

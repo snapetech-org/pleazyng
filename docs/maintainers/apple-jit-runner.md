@@ -18,8 +18,12 @@ unsigned Apple builds and ordinary tests continue on an available compatible
 route.
 
 The private Mac runner keeps at least 12 GiB free on local APFS for runner
-registration and tool startup. The queued Apple controller always places the
-large job workspace at `/Volumes/p/runs` on the kspld0 NFS export; the broker
+registration and tool startup. Before Flutter setup, private Apple jobs place
+the checksum-verified Flutter SDK archive, extraction staging and SDK cache in
+their owner-verified per-job directory under `/Volumes/p/runs`. This keeps the
+SDK installation peak off APFS while retaining the app and final products on
+local storage. The queued Apple controller always places the large job
+workspace at `/Volumes/p/runs` on the kspld0 NFS export; the broker
 requires both configured NFS mount aliases to reference that same export with
 at least 40 GiB free. The launcher repeats the mount, ownership, write-access,
 local-space and NFS-space checks before it requests a one-time JIT

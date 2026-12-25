@@ -36,6 +36,39 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_private_apple_flutter_sdk_uses_verified_nfs_task_storage(self):
+        action = yaml.safe_load(
+            (ROOT / '.github/actions/setup-flutter-apple/action.yml').read_text()
+        )
+        steps = action['runs']['steps']
+        prepare = next(
+            index for index, step in enumerate(steps)
+            if step.get('name') == 'Prepare private Apple scratch before Flutter setup'
+        )
+        flutter_cache = next(
+            index for index, step in enumerate(steps)
+            if step.get('name') == 'Prepare the pinned Flutter SDK in the per-job cache'
+        )
+        self.assertLess(prepare, flutter_cache)
+        prepare_step = steps[prepare]
+        self.assertEqual(
+            prepare_step['if'], "runner.environment == 'self-hosted' && inputs.apple-scratch-job != ''"
+        )
+        self.assertIn('prepare_apple_jit_scratch.sh "$APPLE_SCRATCH_JOB" 20 nfs-intermediates', prepare_step['run'])
+        self.assertIn("format('/Volumes/p/runs/p{0}-{1}-{2}/flutter-sdk'", steps[flutter_cache]['env']['FLUTTER_CACHE_ROOT'])
+        setup_path = next(step for step in steps if step.get('name') == 'Add cached Flutter SDK to PATH')
+        self.assertIn('/Volumes/p/runs/p{0}-{1}-{2}/flutter-sdk', setup_path['with']['cache-path'])
+
+        build = yaml.safe_load(self._workflow())['jobs']
+        for job_name, scratch_job in (('build-ios', 'ios'), ('build-tvos', 'tvos'), ('build-macos', 'macos')):
+            setup = next(step for step in build[job_name]['steps'] if step.get('name') == 'Setup Flutter')
+            with self.subTest(job=job_name):
+                self.assertEqual(setup['with']['apple-scratch-job'], scratch_job)
+
+        ci_jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
+        ci_setup = next(step for step in ci_jobs['apple-native-suite']['steps'] if step.get('name') == 'Setup Flutter')
+        self.assertEqual(ci_setup['with']['apple-scratch-job'], '${{ matrix.slug }}')
+
     def test_release_candidate_run_name_includes_store_identity_overrides(self):
         run_name = next(
             line for line in self._workflow().splitlines() if line.startswith('run-name:')

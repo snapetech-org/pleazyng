@@ -247,7 +247,7 @@ class NativePreparationOrderTests(unittest.TestCase):
         self.assertIn('command -v xcodegen >/dev/null || brew install xcodegen', tools)
         self.assertIn('command -v git-lfs >/dev/null || brew install git-lfs', tools)
 
-    def test_private_apple_suites_verify_their_selected_sdk_before_allocating_scratch(self):
+    def test_apple_suites_verify_their_selected_sdk_before_configuring_native_build_paths(self):
         prepare = yaml.safe_load(APPLE_SUITE.read_text())['runs']['steps'][0]['run']
         probes = """
             xcodebuild() { [[ "$*" == '-version' ]] && echo "Xcode $XCODE_VERSION"; }
@@ -268,8 +268,20 @@ class NativePreparationOrderTests(unittest.TestCase):
                 ('github-hosted', '26.5', '26.5', True),
             ]:
                 with self.subTest(platform=platform, runner=runner, xcode=xcode, sdk=actual_sdk):
+                    task_root = f"/Volumes/p/runs/p12345-1-{slug}"
                     env = dict(RUNNER_ENVIRONMENT=runner, PLATFORM=platform, XCODE_VERSION=xcode,
                                EXPECTED_SDK=sdk, SDK_VERSION=actual_sdk, GITHUB_OUTPUT='/dev/null',
+                               GITHUB_RUN_ID='12345', GITHUB_RUN_ATTEMPT='1',
+                               PLEZYNG_APPLE_TASK_ROOT=task_root,
+                               PLEZYNG_APPLE_TASK_OWNER_FILE=(
+                                   f"/Volumes/p/runs/.plezyng-apple-scratch-p12345-1-{slug}.owner"
+                               ),
+                               PLEZYNG_APPLE_WORKSPACE=task_root,
+                               APPLE_BUILD_DIR=f'/fixture/pleazyng-12345-1-{slug}-xcode/build',
+                               APPLE_SCRATCH_MODE='nfs-intermediates',
+                               APPLE_SOURCE_PACKAGES_DIR=f'{task_root}/build/{slug}/SourcePackages',
+                               APPLE_DERIVED_DATA_PATH=f'{task_root}/DerivedData',
+                               APPLE_RESULT_BUNDLE=f'{task_root}/apple-native-reliability.xcresult',
                                RUNNER_TEMP='/fixture', PUB_CACHE=f'/fixture/apple-native-pub-{slug}')
                     result = subprocess.run(['bash', '-euo', 'pipefail', '-c', probes + prepare],
                                             env=env, capture_output=True, text=True)

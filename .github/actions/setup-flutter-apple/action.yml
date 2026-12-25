@@ -1,5 +1,5 @@
 name: Setup Flutter on an Apple runner
-description: Prepare pinned Apple tooling and a checksum-verified Flutter SDK in task-owned local APFS storage.
+description: Prepare pinned Apple tooling and a checksum-verified Flutter SDK in task-owned runner storage.
 inputs:
   flutter-version:
     description: Exact Flutter stable version.
@@ -10,6 +10,9 @@ inputs:
   require-duo-sdk:
     description: Select a Duo-capable toolchain on private iOS builders as well.
     default: 'false'
+  apple-scratch-job:
+    description: Private Apple task scratch slug; places the verified Flutter SDK under that job's NFS task root.
+    default: ''
 runs:
   using: composite
   steps:
@@ -69,17 +72,26 @@ runs:
           python3 -c 'import sys; assert tuple(map(int, sys.argv[1].split(".")[:2])) >= (27, 1), sys.argv[1]' "$version"
         done
 
+    - name: Prepare private Apple scratch before Flutter setup
+      if: runner.environment == 'self-hosted' && inputs.apple-scratch-job != ''
+      shell: bash
+      env:
+        APPLE_SCRATCH_JOB: ${{ inputs.apple-scratch-job }}
+      run: |
+        set -euo pipefail
+        bash scripts/prepare_apple_jit_scratch.sh "$APPLE_SCRATCH_JOB" 20 nfs-intermediates
+
     - name: Set up private-network Go toolchain
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: native/private_network/go.mod
         cache: false
 
-    - name: Prepare the pinned Flutter SDK in local APFS cache
+    - name: Prepare the pinned Flutter SDK in the per-job cache
       shell: bash
       env:
         FLUTTER_VERSION: ${{ inputs.flutter-version }}
-        FLUTTER_CACHE_ROOT: ${{ runner.temp }}/flutter-sdk
+        FLUTTER_CACHE_ROOT: ${{ runner.environment == 'self-hosted' && inputs.apple-scratch-job != '' && format('/Volumes/p/runs/p{0}-{1}-{2}/flutter-sdk', github.run_id, github.run_attempt, inputs.apple-scratch-job) || format('{0}/flutter-sdk', runner.temp) }}
       run: |
         set -euo pipefail
         python3 scripts/cache_macos_flutter_sdk.py ensure \
@@ -93,5 +105,5 @@ runs:
         flutter-version: ${{ inputs.flutter-version }}
         architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
         cache: false
-        cache-path: ${{ runner.temp }}/flutter-sdk/stable-${{ inputs.flutter-version }}-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+        cache-path: ${{ runner.environment == 'self-hosted' && inputs.apple-scratch-job != '' && format('/Volumes/p/runs/p{0}-{1}-{2}/flutter-sdk', github.run_id, github.run_attempt, inputs.apple-scratch-job) || format('{0}/flutter-sdk', runner.temp) }}/stable-${{ inputs.flutter-version }}-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
         pub-cache: false

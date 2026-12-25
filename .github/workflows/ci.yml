@@ -1002,6 +1002,7 @@ jobs:
         with:
           hosted-xcode-version: '27.x'
           require-duo-sdk: ${{ matrix.slug == 'ios' && 'true' || 'false' }}
+          apple-scratch-job: ${{ matrix.slug }}
           flutter-version: ${{ env.FLUTTER_VERSION }}
       - name: Ensure CMake for the embedded Steam receiver
         shell: bash

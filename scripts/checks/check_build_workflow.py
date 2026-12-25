@@ -1689,6 +1689,34 @@ require(
     "Apple CI must keep SwiftPM checkouts, DerivedData, and test results on NFS while products stay on APFS",
 )
 apple_scratch_script = (ROOT / "scripts/prepare_apple_jit_scratch.sh").read_text()
+apple_flutter_action = (ROOT / ".github/actions/setup-flutter-apple/action.yml").read_text()
+apple_flutter_prepare = named_step(
+    apple_flutter_action, "Prepare private Apple scratch before Flutter setup"
+)
+apple_flutter_cache = named_step(
+    apple_flutter_action, "Prepare the pinned Flutter SDK in the per-job cache"
+)
+apple_flutter_path = named_step(apple_flutter_action, "Add cached Flutter SDK to PATH")
+require(
+    apple_flutter_action.find("name: Prepare private Apple scratch before Flutter setup")
+    < apple_flutter_action.find("name: Prepare the pinned Flutter SDK in the per-job cache")
+    and "inputs.apple-scratch-job" in apple_flutter_prepare
+    and 'prepare_apple_jit_scratch.sh "$APPLE_SCRATCH_JOB" 20 nfs-intermediates' in apple_flutter_prepare
+    and "/Volumes/p/runs/p{0}-{1}-{2}/flutter-sdk" in apple_flutter_cache
+    and "/Volumes/p/runs/p{0}-{1}-{2}/flutter-sdk" in apple_flutter_path,
+    "Private Apple jobs must prepare owner-scoped NFS scratch before Flutter SDK download and extraction",
+)
+for apple_job_name, scratch_job in (("build-ios", "ios"), ("build-tvos", "tvos"), ("build-macos", "macos")):
+    apple_setup = named_step(job(apple_job_name), "Setup Flutter")
+    require(
+        f"apple-scratch-job: {scratch_job}" in apple_setup,
+        f"{apple_job_name} must select its own per-job Flutter NFS cache",
+    )
+apple_ci_setup = named_step(job_block(ci_text, "apple-native-suite"), "Setup Flutter")
+require(
+    "apple-scratch-job: ${{ matrix.slug }}" in apple_ci_setup,
+    "Apple native qualification must select its platform-specific Flutter NFS cache",
+)
 apple_scratch_helper_scripts = (
     apple_scratch_script,
     (ROOT / "scripts/cleanup_apple_jit_scratch.sh").read_text(),
