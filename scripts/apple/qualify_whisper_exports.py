@@ -22,6 +22,8 @@ import zlib
 import whisper_ios_exports as profile
 
 
+MAX_DOWNLOAD_BYTES = 128 * 1024 * 1024
+
 RUNTIME_INPUTS = {
     "ggml-tiny.en-q5_1.bin": (
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en-q5_1.bin",
@@ -36,7 +38,9 @@ def download(url: str, target: Path, digest: str) -> None:
     if target.is_file() and profile.sha256(target) == digest:
         return
     with urllib.request.urlopen(url, timeout=60) as source:
-        data = source.read()
+        data = source.read(MAX_DOWNLOAD_BYTES + 1)
+    if len(data) > MAX_DOWNLOAD_BYTES:
+        raise ValueError("Whisper qualification download exceeded the bounded input size")
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Whisper qualification download failed its independent hash")
     target.parent.mkdir(parents=True, exist_ok=True)

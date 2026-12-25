@@ -1,4 +1,5 @@
 """Exercise the complete FFI boundary, source pins and device-only pod hook."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import whisper_ios_exports as whisper
+import qualify_whisper_exports as qualification
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,6 +75,28 @@ class WhisperExportTests(unittest.TestCase):
         self.directory = Path(self.temporary.name)
         self.lock = whisper.read_policy(ROOT)
         self.binary = self.directory / whisper.RUNTIME
+
+    def test_host_qualification_download_is_bounded_and_hash_verified(self):
+        content = b'fixture input'
+        target = self.directory / 'download.bin'
+        response = unittest.mock.MagicMock()
+        response.__enter__.return_value.read.return_value = content
+        with patch.object(qualification.urllib.request, 'urlopen', return_value=response) as open_url:
+            qualification.download('https://example.invalid/pinned', target,
+                                   hashlib.sha256(content).hexdigest())
+        self.assertEqual(target.read_bytes(), content)
+        self.assertEqual(open_url.call_args.kwargs['timeout'], 60)
+        self.assertEqual(response.__enter__.return_value.read.call_args.args, (qualification.MAX_DOWNLOAD_BYTES + 1,))
+
+    def test_host_qualification_download_rejects_oversized_response_before_writing(self):
+        target = self.directory / 'oversized.bin'
+        response = unittest.mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'abc'
+        with patch.object(qualification, 'MAX_DOWNLOAD_BYTES', 2), \
+                patch.object(qualification.urllib.request, 'urlopen', return_value=response), \
+                self.assertRaisesRegex(ValueError, 'bounded input size'):
+            qualification.download('https://example.invalid/pinned', target, '0' * 64)
+        self.assertFalse(target.exists())
 
     def test_exact_complete_bridge_and_identity_exports_are_accepted(self):
         self.binary.write_bytes(fixture(self.lock['exports']))
