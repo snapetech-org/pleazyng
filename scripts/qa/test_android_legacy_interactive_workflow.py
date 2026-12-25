@@ -26,6 +26,10 @@ class AndroidLegacyInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("test -c /dev/kvm", workflow)
         self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-9", workflow)
         self.assertIn("android-9 --fail-fast", workflow)
+        self.assertIn(
+            "profile-regressions --disposable-emulator --fail-fast",
+            workflow,
+        )
         self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn('android-9-crash-log.txt', workflow)
         self.assertIn('android-9-failure.xml', workflow)

@@ -248,6 +248,7 @@ jobs:
           adb -s emulator-5554 uninstall org.snapetech.pleazyng
           export MAESTRO_UNINSTALL_BEFORE_INSTALL=true
           python3 scripts/maestro/run_maestro_ci.py android-9 --fail-fast
+          python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator --fail-fast
 
       - name: Capture API 28 emulator diagnostics
         if: ${{ failure() }}

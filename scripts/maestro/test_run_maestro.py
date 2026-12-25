@@ -676,6 +676,32 @@ class LifecycleTests(unittest.TestCase):
 
 
 class CiGroupTests(unittest.TestCase):
+    def test_android_9_group_covers_core_catalog_media_and_recovery_flows(self) -> None:
+        recipes = run_maestro_ci.GROUPS["android-9"]
+
+        self.assertEqual(recipes[0], ("basic", "--adb-reverse"))
+        self.assertEqual(recipes[1], ("catalog", "--adb-reverse"))
+        self.assertEqual(recipes[2], ("media",))
+        self.assertTrue(
+            all("--adb-reverse" in recipe for recipe in recipes if recipe[0] == "basic")
+        )
+        registered_flows = _registered_regression_flows({"android-9": recipes})
+        self.assertSetEqual(
+            registered_flows,
+            {
+                ".maestro/regression_flows/06_playback_recovery.yaml",
+                ".maestro/regression_flows/07_sheet_back_dismiss.yaml",
+                ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml",
+                ".maestro/regression_flows/09_language_picker_locales.yaml",
+            },
+        )
+        self.assertTrue(
+            any(".maestro/real_flows/02_music_browse.yaml" in recipe for recipe in recipes)
+        )
+        self.assertTrue(
+            any(".maestro/flows/09_download_offline_playback.yaml" in recipe for recipe in recipes)
+        )
+
     def test_android_15_group_can_stop_after_first_failed_suite(self) -> None:
         expected_runs = len(run_maestro_ci.GROUPS["android-15"])
         statuses = [0, 1, *([0] * (expected_runs - 2))]
