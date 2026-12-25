@@ -46,49 +46,6 @@ from release_all_platforms import (  # noqa: E402
 
 
 class AppleRunnerRoutingTests(unittest.TestCase):
-    @patch("release_all_platforms.ensure_frozen_release_source")
-    @patch("release_all_platforms.ensure_remote_main_sha")
-    @patch("release_all_platforms.dispatch", return_value={
-        "databaseId": 49, "status": "queued", "conclusion": None,
-    })
-    @patch("release_all_platforms.matching_run", return_value=None)
-    def test_fresh_release_identity_includes_the_selected_apple_route(
-        self, matching_run, dispatch_mock, _ensure_main, _ensure_candidate,
-    ) -> None:
-        source_sha = "c" * 40
-        candidate = f"v3.0.64-candidate.{source_sha}"
-
-        for route in ("hosted", "private"):
-            with self.subTest(route=route):
-                ensure_release(
-                    "v3.0.64", source_sha, include_webos_release=True,
-                    candidate_ref=candidate, tvos_runner_pool=route,
-                    macos_runner_pool=route, ios_runner_pool=route, start_only=True,
-                )
-                expected = f"action:release:pool:hybrid:tag:v3.0.64:apple:{route}"
-                self.assertEqual(dispatch_mock.call_args.kwargs["expected_title"], expected)
-                self.assertEqual(dispatch_mock.call_args.args[3]["tvos_runner_pool"], route)
-
-        self.assertEqual(
-            [call.kwargs["expected_title"][0] for call in matching_run.call_args_list],
-            [
-                "action:release:pool:hybrid:tag:v3.0.64:apple:hosted",
-                "action:release:pool:hybrid:tag:v3.0.64:apple:private",
-            ],
-        )
-        workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
-        self.assertIn(
-            "format('action:{0}:pool:{1}:tag:v{2}:apple:{3}', inputs.action, "
-            "inputs.runner_pool, inputs.build_version, inputs.tvos_runner_pool)",
-            workflow,
-        )
-        self.assertIn(
-            "format('action:release:pool:{0}:tag:v{1}:apple:{2}:runner-retry-of:{3}', "
-            "inputs.runner_pool, inputs.build_version, inputs.tvos_runner_pool, "
-            "inputs.reuse_repaired_run_id)",
-            workflow,
-        )
-
     def test_store_candidate_title_distinguishes_version_and_build_overrides(self) -> None:
         base = candidate_build_title("3.0.0")
         first = candidate_build_title(
@@ -1116,7 +1073,7 @@ class ReleaseCandidateBuildGateTests(unittest.TestCase):
         self.assertNotIn("reuse_platform_run_id", fields)
         self.assertEqual(
             dispatch.call_args.kwargs["expected_title"],
-            "action:release:pool:hybrid:tag:v3.0.36:apple:hosted:runner-retry-of:47",
+            "action:release:pool:hybrid:tag:v3.0.36:runner-retry-of:47",
         )
         self.assertEqual(dispatch.call_args.kwargs["expected_sha"], "d" * 40)
 

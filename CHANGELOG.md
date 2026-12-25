@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Distinguish release runs by their selected Apple runner route so a cancelled route cannot block a compatible recovery.
+- Keep release dispatch names compatible with shared JIT admission when Apple builds use hosted runners.
 - Refresh Seerr request availability after permission changes so stale in-flight responses cannot leave outdated request controls.
 - Require the installed Homebrew app version to match the release being qualified.
 - Route BookOrbit audio from its declared format rather than its display filename.
