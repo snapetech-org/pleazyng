@@ -100,6 +100,13 @@ class AerynosSetupTests(unittest.TestCase):
         self.assertIn("moss repo add pleazyng-ci file://{index}/stone.index", source)
         self.assertIn("moss pkg info pleazyng", source)
 
+    def test_aerynos_recipe_excludes_only_the_empty_arch_soname(self):
+        template = (ROOT / 'linux/packaging/aerynos/stone.yaml.template').read_text()
+        rule = r"soname\(\(x86_64\)\)"
+        self.assertIn("rundeps-exclude:\n    - '" + rule + "'", template)
+        self.assertRegex('soname((x86_64))', rule)
+        self.assertNotRegex('soname(libc.so.6(x86_64))', rule)
+
 
 if __name__ == '__main__':
     unittest.main()

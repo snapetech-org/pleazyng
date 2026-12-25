@@ -36,6 +36,8 @@ paths       :
     - /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1
 provides-exclude:
     - '^(cmake|pkgconfig|python)\('
+rundeps-exclude:
+    - 'soname\(\(x86_64\)\)'
 builddeps   :
     - binary(ar)
     - binary(patchelf)
