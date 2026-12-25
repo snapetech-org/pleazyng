@@ -36,7 +36,7 @@ The Linux integration uses native pixel-buffer readback at up to 1920×1080/60 F
 
 ## Pack catalog updates
 
-Use **Check for pack updates** in the library to fetch a signed catalog when the release has configured signing keys. Playback never initiates a catalog request. Downloads require an app pin or a current, verified catalog; failed verification leaves the previous catalog and all installed presets intact. Expired or withdrawn packs remain available offline after installation, but cannot be downloaded again until authorized. New catalog versions can offer **Download update** while retaining installed versions. Builds without a release trust root keep the included pack and local import available, with remote updates disabled.
+Use **Check for pack updates** in the library to fetch a signed catalog under the app's release trust. The release can verify schema-v1 catalogs with configured Ed25519 keys and the canonical schema-v2 catalog through its pinned keyless Sigstore publisher route; empty Ed25519 keys disable only schema-v1. Playback never initiates a catalog request. Downloads require an app pin or a current, verified catalog; failed verification leaves the previous catalog and all installed presets intact. Expired or withdrawn packs remain available offline after installation, but cannot be downloaded again until authorized. New catalog versions can offer **Download update** while retaining installed versions.
 
 
 ### Choosing a native engine
