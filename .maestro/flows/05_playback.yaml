@@ -126,9 +126,13 @@ env:
           commands:
             - runFlow:
                 when:
-                  visible: "Show playback controls"
+                  notVisible: "Pause"
                 commands:
-                  - tapOn: "Show playback controls"
+                  # Android can expose this full-screen hit target in its hierarchy
+                  # without Maestro matching the semantic label. Tap the player to
+                  # reveal chrome only while the Pause control is hidden.
+                  - tapOn:
+                      point: "50%, 50%"
       - extendedWaitUntil:
           visible: "Pause"
           timeout: 60000

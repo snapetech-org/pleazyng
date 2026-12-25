@@ -468,8 +468,7 @@ class MaestroFlowContractTests(unittest.TestCase):
         flow = (ROOT / ".maestro/flows/05_playback.yaml").read_text()
         demo_image = (ROOT / ".maestro/jellyfin-demo/Dockerfile").read_text()
 
-        reveal = 'visible: "Show playback controls"'
-        tap = '- tapOn: "Show playback controls"'
+        tap = 'point: "50%, 50%"'
         pause = 'visible: "Pause"'
         search = '- tapOn: "(?s)^Search.*"'
         movie = 'visible: "(?s).*Maestro Movie.*"'
@@ -480,8 +479,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         self.assertLess(flow.index(search), flow.index(movie))
         self.assertNotIn('tapOn: "Browse"', flow)
         self.assertIn('--extend-file "/media/movies/maestro-movie/Maestro Movie.mp4"', demo_image)
-        self.assertIn(reveal, flow)
-        self.assertLess(flow.index(reveal), flow.index(tap))
+        self.assertIn('notVisible: "Pause"', flow)
+        self.assertLess(flow.index('notVisible: "Pause"'), flow.index(tap))
         self.assertLess(flow.index(tap), flow.index(pause))
         self.assertIn('text: "(?s)^(?:Play|Resume)$"', flow)
         back = flow.index("      - back")
