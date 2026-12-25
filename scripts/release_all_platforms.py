@@ -217,11 +217,11 @@ def gh_json(*args: str) -> object:
 def failed_release_preflight_without_build(run: dict) -> bool:
     """Return true only when a release dispatch failed before any build job ran.
 
-    A release request can be rejected by the tag validator before it creates
-    artifacts. Such a run must not block a corrected request with the same
-    immutable source and release title. Require the exact validator failure
-    and every other job to be skipped; unknown or partial job evidence fails
-    closed.
+    A release request or captured candidate can be rejected by its exact
+    source preflight before it creates artifacts. Such a run must not block a
+    corrected request with the same immutable source and release title.
+    Require one exact preflight step failure and every other job to be skipped;
+    unknown or partial job evidence fails closed.
     """
     run_id = run.get("databaseId")
     if (type(run_id) is not int or run.get("status") != "completed"
@@ -252,15 +252,18 @@ def failed_release_preflight_without_build(run: dict) -> bool:
         job for job in jobs
         if job.get("conclusion") in {"failure", "timed_out", "startup_failure", "action_required", "cancelled"}
     ]
-    if len(failures) != 1 or failures[0].get("name") != "Validate release request" \
-            or failures[0].get("conclusion") != "failure":
+    if len(failures) != 1 or failures[0].get("conclusion") != "failure":
         return False
+    allowed_preflights = {
+        ("Validate release request", "Validate immutable release tag against trusted main"),
+        ("Validate captured source", "Verify candidate source and version before qualification"),
+    }
     failed_steps = [
         step for step in failures[0].get("steps", [])
         if isinstance(step, dict) and step.get("conclusion") == "failure"
     ]
     if (len(failed_steps) != 1
-            or failed_steps[0].get("name") != "Validate immutable release tag against trusted main"):
+            or (failures[0].get("name"), failed_steps[0].get("name")) not in allowed_preflights):
         return False
     allowed_successes = {"Select available compatible runners"}
     successes = [job for job in jobs if job is not failures[0] and job.get("conclusion") == "success"]

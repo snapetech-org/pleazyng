@@ -143,6 +143,43 @@ class AppleRunnerRoutingTests(unittest.TestCase):
         }
         self.assertFalse(failed_release_preflight_without_build(wrong_failure))
 
+    def test_failed_candidate_source_preflight_is_ignored_only_when_all_build_jobs_skipped(self) -> None:
+        rejected_candidate = {
+            "databaseId": 51803831487,
+            "status": "completed",
+            "conclusion": "failure",
+            "jobs": [
+                {"name": "Select available compatible runners", "status": "completed", "conclusion": "success"},
+                {"name": "Validate captured source", "status": "completed", "conclusion": "failure",
+                 "steps": [{"name": "Verify candidate source and version before qualification",
+                            "status": "completed", "conclusion": "failure"}]},
+                {"name": "Release CI", "status": "completed", "conclusion": "skipped"},
+                {"name": "Build WebOS TV package (ARMv7)", "status": "completed", "conclusion": "skipped"},
+                {"name": "create-release", "status": "completed", "conclusion": "skipped"},
+            ],
+        }
+        self.assertTrue(failed_release_preflight_without_build(rejected_candidate))
+
+        started_build = {
+            **rejected_candidate,
+            "jobs": [
+                *rejected_candidate["jobs"][:-2],
+                {"name": "Build WebOS TV package (ARMv7)", "status": "completed", "conclusion": "success"},
+                {"name": "create-release", "status": "completed", "conclusion": "skipped"},
+            ],
+        }
+        self.assertFalse(failed_release_preflight_without_build(started_build))
+
+        wrong_candidate_failure = {
+            **rejected_candidate,
+            "jobs": [
+                {"name": "Validate captured source", "status": "completed", "conclusion": "failure",
+                 "steps": [{"name": "Checkout source", "status": "completed", "conclusion": "failure"}]},
+                *rejected_candidate["jobs"][2:],
+            ],
+        }
+        self.assertFalse(failed_release_preflight_without_build(wrong_candidate_failure))
+
     def test_hosted_apple_sidecar_cleanup_is_allowlisted_by_both_tag_guards(self) -> None:
         paths = {
             "scripts/clean_appledouble_sidecars.sh",
