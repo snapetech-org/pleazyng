@@ -330,6 +330,30 @@ void main() {
     expect(client.intents.peek(MediaKind.movie, 5)?.own, 'approved');
   });
 
+  test('invalidateAll fences and reloads an uncached in-flight answer', () async {
+    final old = Completer<http.Response>();
+    var calls = 0;
+    final client = _client(
+      MockClient((_) async {
+        calls++;
+        if (calls == 1) return old.future;
+        final current = _state('movie', 12)..['canRequest'] = false;
+        return _answer([current]);
+      }),
+    );
+    final pending = client.intents.load(MediaKind.movie, 12);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    client.intents.invalidateAll();
+    old.complete(_answer([_state('movie', 12, own: 'pending')]));
+    await pending;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(calls, 2);
+    expect(client.intents.peek(MediaKind.movie, 12)?.canRequest, isFalse);
+    expect(client.intents.peek(MediaKind.movie, 12)?.own, isNull);
+  });
+
   test('an older Seerr without the endpoint quietly retains the request sheet', () async {
     var calls = 0;
     final client = _client(

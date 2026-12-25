@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Refresh Seerr request availability after permission changes so stale in-flight responses cannot leave outdated request controls.
 - Require the session capability for every loopback private media proxy request, including absolute-form and CONNECT tunnels.
 - Keep PS5 archives in x64 Linux artifacts while allowing arm64 release uploads to complete.
 - Recreate virtual source adapters when a retained source changes configuration, and quietly discard scans cancelled during that replacement.

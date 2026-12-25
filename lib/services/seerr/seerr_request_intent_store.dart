@@ -17,6 +17,7 @@ class SeerrRequestIntentStore extends ChangeNotifier {
   final _states = <String, (SeerrRequestIntent, DateTime)>{};
   final _waiting = <String, Completer<void>>{};
   final _keys = <String, (MediaKind, int)>{};
+  final _items = <String, (MediaKind, int)>{};
   final _epochs = <String, int>{};
   Timer? _flushTimer;
   bool _unsupported = false;
@@ -38,6 +39,7 @@ class SeerrRequestIntentStore extends ChangeNotifier {
     if (_waiting[identity] case final pending?) return pending.future;
     final pending = Completer<void>();
     _waiting[identity] = pending;
+    _items[identity] = (kind, id);
     _keys[identity] = (kind, id);
     _flushTimer ??= Timer(const Duration(milliseconds: 25), _flush);
     return pending.future;
@@ -57,11 +59,22 @@ class SeerrRequestIntentStore extends ChangeNotifier {
   void invalidateAll() {
     if (_closed) return;
     final recent = _states.values.toList().reversed.take(40).map((entry) => (entry.$1.kind, entry.$1.tmdbId)).toList();
-    for (final identity in _states.keys) {
+    final queued = _keys.keys.toSet();
+    final inFlight = [
+      for (final entry in _waiting.entries)
+        if (!queued.contains(entry.key)) (entry.key, entry.value, _items[entry.key]),
+    ];
+    for (final identity in {..._states.keys, ..._waiting.keys, ..._keys.keys}) {
       _epochs[identity] = (_epochs[identity] ?? 0) + 1;
     }
     _states.clear();
     notifyListeners();
+    for (final entry in inFlight) {
+      final item = entry.$3;
+      if (item != null) {
+        unawaited(entry.$2.future.then((_) => load(item.$1, item.$2)));
+      }
+    }
     for (final (kind, id) in recent) {
       unawaited(load(kind, id));
     }
@@ -114,6 +127,7 @@ class SeerrRequestIntentStore extends ChangeNotifier {
     } finally {
       for (final entry in entries) {
         _waiting.remove(entry.key)?.complete();
+        _items.remove(entry.key);
       }
     }
   }
@@ -127,6 +141,7 @@ class SeerrRequestIntentStore extends ChangeNotifier {
     }
     _waiting.clear();
     _keys.clear();
+    _items.clear();
     _states.clear();
     super.dispose();
   }
