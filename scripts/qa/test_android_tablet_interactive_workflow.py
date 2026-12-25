@@ -34,6 +34,13 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn('tablet-failure.xml', workflow)
         self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
         self.assertIn("Build the same-source tablet interaction APK", workflow)
+        self.assertIn("Set up the private-network Go toolchain for native assets", workflow)
+        self.assertIn("uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5", workflow)
+        self.assertIn("go-version-file: native/private_network/go.mod", workflow)
+        self.assertLess(
+            workflow.index("Set up the private-network Go toolchain for native assets"),
+            workflow.index("Build the same-source tablet interaction APK"),
+        )
         self.assertIn("PLEZY_MAESTRO_E2E=true", workflow)
         self.assertIn("--target-platform=android-arm64", workflow)
         self.assertIn("pleazyng-maestro-tablet.apk", workflow)
