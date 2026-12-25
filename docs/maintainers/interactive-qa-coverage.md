@@ -17,7 +17,48 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 19:13 UTC
+## Latest execution checkpoint — 2026-12-25 20:41 UTC
+
+The QA branch is pushed through `0c2d5dde1`. The current app source is
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; since that commit, the product
+paths under `lib`, `android`, `ios`, `macos`, `windows`, `tvos`, and `linux`
+have no changes. QA flows and tooling have changed, so evidence still records
+the exact tested app and harness source separately.
+
+The corrected aerynOS harness waits for the rendered Video Playback route and
+sends actual QMP wheel events. Run `51843602906` confirmed those events move
+through Audio, Quality, Subtitles, and Seek & Timing, then failed because the
+fixed 16-tick limit did not reach Advanced lower on the page. Its screenshots
+and diagnostics are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51843602906-failed-evidence/`.
+Commit `0c2d5dde1` now scrolls until the target appears or repeated screenshots
+show the page stopped moving. The focused Python suite passed all 34 tests.
+The earlier failure `51841248412` and its diagnostics remain under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51841248412-failed-evidence/`.
+Candidate stage `51845138762` is active for tooling `0c2d5dde1`; the next
+qualification will use verified release app source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`.
+
+Build run `51838896390` is from product source `cb2857f93`. Its iOS release
+job failed before build steps because no hosted runner was acquired on two
+attempts; the second annotation is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51838896390-runner-acquisition/build-ios-attempt2-annotations.json`.
+The Android developer/package job is being rerun alone in attempt 3. Successful
+Linux, Linux ARM64, PS5, Vega, and Tizen validation artifacts remain available;
+the WebOS route was observed unavailable because the runner lacked the required
+60 GiB. This is not a complete release matrix.
+
+Current-source interactive work is still active: iOS run `51841370607` is
+building a simulator app from `a95c5073c` for iPhone and iPad. The product
+paths match `cb2857f93`, but no simulator interaction result is claimed yet.
+Tizen x64 tester-package run `51844518585` is packaging and has no emulator UI
+result. Older Amazon Automotive run `51834964847` is active with
+service-first and parked-setup coverage only. CI run `51839630904` also has
+Android JVM/native and Apple jobs in progress. Current-source Android device
+interactions, full desktop UI, tvOS, Tizen emulator UI, WebOS, Vega, PS5, and
+remaining device/build forms are still open. The goal remains open.
+
+## Previous execution checkpoint — 2026-12-25 19:13 UTC
 
 The QA branch is pushed through `4f8c76cbc`. The tested v3.0.64 app remains
 build run `51795405340`, product source
@@ -50,7 +91,7 @@ in the interactive harness and must pass the new emulator runs.
 
 The goal remains open.
 
-## Latest execution checkpoint — 2026-12-25 19:53 UTC
+## Previous execution checkpoint — 2026-12-25 19:53 UTC
 
 The QA branch is pushed through `39a366d15`. The existing v3.0.64 app is
 release run `51795405340`, product source
