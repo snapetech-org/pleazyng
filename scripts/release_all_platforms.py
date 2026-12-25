@@ -1578,16 +1578,15 @@ def ensure_ci(commit_sha: str, *, execution_profile: str = "hybrid", source_ref:
 
 
 def candidate_build_title(
-    version: str, *, private_apple_signing_unavailable: bool = False,
-    apple_store_version: str | None = None, apple_store_build_number: str | None = None,
+    version: str, *, apple_store_version: str | None = None,
+    apple_store_build_number: str | None = None,
 ) -> str:
-    prefix = "apple-signing-unavailable:" if private_apple_signing_unavailable else ""
     store_identity = (
         f":apple-store:{apple_store_version}+{apple_store_build_number}"
         if apple_store_version and apple_store_build_number
         else ""
     )
-    return f"{prefix}action:build:pool:hybrid:mode:release:version:{version}{store_identity}"
+    return f"action:build:pool:hybrid:mode:release:version:{version}{store_identity}"
 
 
 def candidate_build_runner_retry_title(
@@ -1672,15 +1671,14 @@ def ensure_candidate_build(
         PLEZY_REPO, RELEASE_WORKFLOW, commit_sha, ref="main",
         expected_title=(
             candidate_build_title(
-                version, private_apple_signing_unavailable=private_apple_signing_unavailable,
-                apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
+                version, apple_store_version=apple_store_version,
+                apple_store_build_number=apple_store_build_number,
             ),
             candidate_build_title(
-                version, private_apple_signing_unavailable=private_apple_signing_unavailable,
-                apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
+                version, apple_store_version=apple_store_version,
+                apple_store_build_number=apple_store_build_number,
             ).replace("pool:hybrid", "pool:private"),
-            candidate_build_title(version, private_apple_signing_unavailable=private_apple_signing_unavailable,
-                                  apple_store_version=apple_store_version,
+            candidate_build_title(version, apple_store_version=apple_store_version,
                                   apple_store_build_number=apple_store_build_number).replace("pool:hybrid", "pool:public"),
         ),
     )
@@ -1716,7 +1714,7 @@ def ensure_candidate_build(
                      version, retry_of, apple_store_version=apple_store_version,
                      apple_store_build_number=apple_store_build_number)
                  if retry_of is not None else candidate_build_title(
-                     version, private_apple_signing_unavailable=private_apple_signing_unavailable,
+                     version,
                      apple_store_version=apple_store_version, apple_store_build_number=apple_store_build_number,
                  ))
     existing = (source if retry_of is None else matching_run(
@@ -2061,8 +2059,6 @@ def ensure_release(
             raise ReleaseError("A captured main build requires its exact version/SHA candidate reference.")
         ensure_frozen_release_source(candidate_ref, commit_sha)
     run_title = f"action:release:pool:hybrid:tag:{tag}"
-    if private_apple_signing_unavailable:
-        run_title = f"apple-signing-unavailable:{run_title}"
     # A release that builds webOS or selects Apple capacity needs the admitted
     # hybrid route. The workflow selector chooses private Apple/Linux capacity
     # only from a fresh receipt and keeps compatible hosted fallback.

@@ -66,6 +66,23 @@ class AppleRunnerRoutingTests(unittest.TestCase):
             f"{first}:runner-retry-of:99",
         )
 
+    @patch("release_all_platforms.run_has_successful_job", return_value=True)
+    @patch("release_all_platforms.matching_candidate_build")
+    def test_unavailable_apple_signing_keeps_candidate_workflow_title(
+        self, matching_candidate, _successful_job,
+    ) -> None:
+        successful = {"databaseId": 123, "status": "completed", "conclusion": "success"}
+        matching_candidate.return_value = successful
+
+        result = ensure_candidate_build(
+            "3.0.0", "b" * 40, private_apple_signing_unavailable=True,
+        )
+
+        self.assertIs(result, successful)
+        title = matching_candidate.call_args.kwargs["expected_title"][0]
+        self.assertEqual(title, "action:build:pool:hybrid:mode:release:version:3.0.0")
+        self.assertNotIn("apple-signing-unavailable", title)
+
     @patch("release_all_platforms.run_has_successful_step", return_value=True)
     @patch("release_all_platforms.run_has_successful_job", return_value=True)
     @patch("release_all_platforms.matching_candidate_build")
@@ -706,6 +723,22 @@ class ReleaseCIGateManifestTests(unittest.TestCase):
 
 
 class ReleaseCandidateBuildGateTests(unittest.TestCase):
+    @patch("release_all_platforms.ensure_remote_main_sha")
+    @patch("release_all_platforms.dispatch", return_value={"databaseId": 125, "status": "in_progress"})
+    @patch("release_all_platforms.matching_run", return_value=None)
+    def test_unavailable_apple_signing_keeps_release_workflow_title(
+        self, matching_run, dispatch, _ensure_main,
+    ) -> None:
+        ensure_release(
+            "v3.0.64", "c" * 40, include_webos_release=True,
+            private_apple_signing_unavailable=True, start_only=True,
+            tvos_runner_pool="hosted", macos_runner_pool="hosted", ios_runner_pool="hosted",
+        )
+
+        expected_title = "action:release:pool:hybrid:tag:v3.0.64"
+        self.assertEqual(matching_run.call_args.kwargs["expected_title"][0], expected_title)
+        self.assertEqual(dispatch.call_args.kwargs["expected_title"], expected_title)
+
     @patch("release_all_platforms.workflow_runs")
     @patch("release_all_platforms.failed_release_preflight_without_build")
     def test_latest_validation_only_rejection_does_not_hide_active_candidate(
