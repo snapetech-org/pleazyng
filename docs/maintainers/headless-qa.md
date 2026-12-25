@@ -99,16 +99,25 @@ gh workflow run foldable-android.yml --ref main -f release_run=BUILD_RUN_ID -f t
 The selected run must contain the `android-apk` artifact. The workflow uses a
 public GitHub-hosted Ubuntu runner with its own KVM emulator.
 
-For exact-source interactions, select one target and set `build_source=true`.
-The dispatcher uses its own commit. Fold, phone and universal Pixel Tablet lanes build a
-debug interaction APK from
-that commit, while retaining the selected release APK for its own package
-smoke. Fire TV retains signed-package verification and Leanback/D-pad smoke,
-then installs a same-source x86_64 debug APK for the TV settings Maestro flow.
-The iOS lane builds and checkpoints a same-source simulator app with the Apple
-native reliability action, verifies its producer receipt, and installs it on
-hosted iPhone and iPad simulators. These debug and simulator builds are distinct
-from signed store packages and physical-device qualification.
+For an interaction APK built from the selected build's exact product and test
+source, set `build_source=true`. The workflow checks out the selected build
+run's `head_sha` and builds from that commit; it does not use the dispatch
+branch tip. Fold, phone and universal Pixel Tablet lanes build a debug
+interaction APK from that source, while retaining the selected release APK for
+its package smoke. Fire TV retains signed-package verification and Leanback /
+D-pad smoke, then installs a same-source x86_64 debug APK. The iOS lane builds
+and checkpoints a same-source simulator app with the Apple native reliability
+action, verifies its producer receipt, and installs it on hosted iPhone and
+iPad simulators.
+
+To run a newer QA harness against an already built app, dispatch from the QA
+branch with `build_source=false`. The interaction workflow checks out the
+dispatch ref for its flows and scripts and installs the release APK from the
+selected completed build run. Confirm that the app-affecting source in the
+dispatch ref matches that producer SHA; harness-only changes are safe to test
+against the producer artifact. A newer app source needs a new matching build.
+These debug and simulator builds remain distinct from signed store packages
+and physical-device qualification.
 
 Test shrinking as well as debug behavior. The `minified` build type is
 debug-signed and uses release Dart artifacts, its matching engine, and R8 with
