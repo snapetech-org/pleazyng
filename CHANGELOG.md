@@ -9,6 +9,7 @@
 - Wait for aerynOS accessibility QA socket readiness before sending UI requests.
 - Bound downloads in the optional Whisper host qualification probe before hash verification.
 - Ignore malformed non-string trailer classification fields from media providers.
+- Independently adapt TV list-tile long-press from D-pad hold-select behavior contributed to upstream Plezy by [@adamsparsons](https://github.com/adamsparsons) in [commit `0ef47f2711ec`](https://github.com/edde746/plezy/commit/0ef47f2711ecb5ff30089831410b6f29b580cdcb).
 - Keep private Apple Xcode intermediates on the shared NFS scratch volume while retaining source and signed app products on local APFS for Gatekeeper validation.
 - Require the session capability for every loopback private media proxy request, including absolute-form and CONNECT tunnels.
 - Keep PS5 archives in x64 Linux artifacts while allowing arm64 release uploads to complete.
