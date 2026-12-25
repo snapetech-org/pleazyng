@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -73,6 +74,29 @@ class AppleStoreSourceFilterTest(unittest.TestCase):
             apply_apple_store_source_filter(self.root)
         for relative in (*BASE, SHELL):
             self.assertEqual((self.root / relative).read_bytes(), (ROOT / relative).read_bytes())
+
+    def test_write_failure_rolls_back_prior_source_changes(self):
+        originals = {
+            self.root / relative: (self.root / relative).read_bytes()
+            for relative in (*BASE, SHELL, SYSTEM, DESTINATIONS)
+        }
+        write_bytes = Path.write_bytes
+        writes = 0
+
+        def fail_once_on_second_write(path, data):
+            nonlocal writes
+            writes += 1
+            if writes == 2:
+                raise OSError("injected source write failure")
+            return write_bytes(path, data)
+
+        with patch.object(Path, "write_bytes", fail_once_on_second_write):
+            with self.assertRaisesRegex(OSError, "injected source write failure"):
+                apply_apple_store_source_filter(self.root)
+
+        self.assertEqual(writes, 2 + len(originals))  # first change, failed write, full rollback
+        for path, original in originals.items():
+            self.assertEqual(path.read_bytes(), original)
 
 
 if __name__ == "__main__":

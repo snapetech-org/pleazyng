@@ -254,8 +254,18 @@ def apply_apple_store_source_filter(root: Path) -> tuple[dict[Path, bytes], dict
             "filtered_sha256": hashlib.sha256(filtered).hexdigest(),
         })
 
-    for path, filtered in filtered_files.items():
-        path.write_bytes(filtered)
+    try:
+        for path, filtered in filtered_files.items():
+            path.write_bytes(filtered)
+    except BaseException as error:
+        # Callers cannot receive the restore map until this function returns.
+        # Roll back any earlier writes here so a failed filter never strands a
+        # partially restricted source tree for a retry in the same workspace.
+        try:
+            restore_apple_store_source_filter(originals)
+        except BaseException as restore_error:
+            error.add_note(f"Apple Store source filter rollback also failed: {restore_error}")
+        raise
     return originals, {"schema_version": 1, "profile": "apple-store-restricted", "files": receipts}
 
 
