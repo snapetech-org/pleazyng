@@ -77,6 +77,24 @@ class CoreHandoffTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, 'ancestor of canonical main'):
                 from_core.require_canonical_ancestor(self.sha)
 
+    def test_qa_ancestry_is_bound_to_the_owner_dispatched_branch_head(self):
+        head_sha = 'c' * 40
+        ahead = {'status': 'ahead', 'base_commit': {'sha': self.sha},
+                 'merge_base_commit': {'sha': self.sha}, 'behind_by': 0}
+        with patch.object(from_core, 'api', return_value=ahead) as api:
+            from_core.require_canonical_ancestor(
+                self.sha, 'refs/heads/qa/headless-build-qualification-20261218', head_sha)
+        api.assert_called_once_with(
+            f'repos/{from_core.REPOSITORY}/compare/{self.sha}...{head_sha}')
+        for qa_ref, qa_head in (('refs/heads/main', head_sha),
+                                ('refs/heads/qa/other', 'short')):
+            with self.subTest(qa_ref=qa_ref, qa_head=qa_head), self.assertRaises(ValueError):
+                from_core.require_canonical_ancestor(self.sha, qa_ref, qa_head)
+        with patch.object(from_core, 'api', return_value={**ahead, 'status': 'diverged'}), \
+                self.assertRaisesRegex(ValueError, 'authorized QA branch'):
+            from_core.require_canonical_ancestor(
+                self.sha, 'refs/heads/qa/headless-build-qualification-20261218', head_sha)
+
     def bundle(self, path, machine=62, extra=None):
         header = bytearray(20)
         header[:6] = b'\x7fELF\x02\x01'
@@ -102,6 +120,14 @@ class CoreHandoffTests(unittest.TestCase):
             self.bundle(path, extra={'../outside': b'bad'})
             with self.assertRaises(ValueError):
                 from_core.inspect_bundle(path)
+
+    def test_stage_workflow_admits_only_owner_qa_dispatch_for_staging(self):
+        workflow = (Path(__file__).resolve().parents[2]
+                    / '.github/workflows/aerynos-from-core.yml').read_text()
+        self.assertIn("github.event_name == 'workflow_dispatch'", workflow)
+        self.assertIn("github.actor == 'snapetech'", workflow)
+        self.assertIn("startsWith(github.ref, 'refs/heads/qa/')", workflow)
+        self.assertIn('--qa-ref "$GITHUB_REF" --qa-head-sha "$GITHUB_SHA"', workflow)
 
 
 if __name__ == '__main__':

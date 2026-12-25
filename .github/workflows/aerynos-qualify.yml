@@ -78,7 +78,12 @@ jobs:
           tooling_sha = data.get('tooling_sha', '')
           if not re.fullmatch(r'[0-9a-f]{40}', tooling_sha):
               raise SystemExit('Producer artifact has an invalid tooling revision')
-          subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', tooling_sha, 'origin/main'], check=True)
+          if os.environ['GITHUB_REF'] == 'refs/heads/main':
+              subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', tooling_sha, 'origin/main'], check=True)
+          elif (not os.environ['GITHUB_REF'].startswith('refs/heads/qa/')
+                or os.environ.get('GITHUB_ACTOR') != 'snapetech'
+                or tooling_sha != os.environ['GITHUB_SHA']):
+              raise SystemExit('QA qualification tooling must be the owner-dispatched QA branch head')
           PY
       - name: Install native VM and fixture tools
         timeout-minutes: 10

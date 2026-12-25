@@ -87,6 +87,7 @@ class AerynosSetupTests(unittest.TestCase):
         self.assertIn("github.repository == 'snapetech-org/pleazyng' && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/qa/')", workflow)
         self.assertIn("ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}", workflow)
         self.assertIn("tooling_sha, 'origin/main'", workflow)
+        self.assertIn("tooling_sha != os.environ['GITHUB_SHA']", workflow)
 
     def test_generated_stone_index_is_retained_before_moss_resolution(self):
         source = (ROOT / 'scripts/aerynos/qualify.py').read_text()

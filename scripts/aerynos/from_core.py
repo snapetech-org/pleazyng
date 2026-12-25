@@ -40,13 +40,22 @@ def ensure_source_commit(tooling_path, source_sha):
         run(check)
 
 
-def require_canonical_ancestor(source_sha):
-    comparison = api(f'repos/{REPOSITORY}/compare/{source_sha}...main')
+def require_canonical_ancestor(source_sha, qa_ref=None, qa_head_sha=None):
+    if qa_ref is None and qa_head_sha is None:
+        comparison_ref = 'main'
+    elif (qa_ref is not None and qa_head_sha is not None
+          and qa_ref.startswith('refs/heads/qa/')
+          and re.fullmatch('[0-9a-f]{40}', qa_head_sha)):
+        comparison_ref = qa_head_sha
+    else:
+        raise ValueError('QA source must be bound to a full head on an authorized QA branch')
+    comparison = api(f'repos/{REPOSITORY}/compare/{source_sha}...{comparison_ref}')
     if (comparison.get('status') not in ('ahead', 'identical')
             or comparison.get('base_commit', {}).get('sha') != source_sha
             or comparison.get('merge_base_commit', {}).get('sha') != source_sha
             or comparison.get('behind_by') != 0):
-        raise ValueError('Approved core source is not an ancestor of canonical main')
+        target = 'authorized QA branch' if qa_ref is not None else 'canonical main'
+        raise ValueError(f'Approved core source is not an ancestor of {target}')
 
 
 def digest(path):
@@ -104,14 +113,14 @@ def inspect_bundle(path):
             raise ValueError('Core artifact must contain the Linux x86_64 executable')
 
 
-def stage(tooling, source_sha, producer_run_id, bundle, output):
+def stage(tooling, source_sha, producer_run_id, bundle, output, qa_ref=None, qa_head_sha=None):
     if not re.fullmatch('[0-9a-f]{40}', source_sha) or producer_run_id < 1:
         raise ValueError('Full immutable source SHA and core producer run ID are required')
     tooling_path, bundle, output = tooling.resolve(), bundle.resolve(), output.resolve()
     tooling_sha = run(['git', '-C', tooling_path, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
     ensure_source_commit(tooling_path, source_sha)
     require_repository_identity(REPOSITORY)
-    require_canonical_ancestor(source_sha)
+    require_canonical_ancestor(source_sha, qa_ref, qa_head_sha)
     producer = api(f'repos/{REPOSITORY}/actions/runs/{producer_run_id}')
     jobs = api(f'repos/{REPOSITORY}/actions/runs/{producer_run_id}/jobs?per_page=100')['jobs']
     artifacts = api(f'repos/{REPOSITORY}/actions/runs/{producer_run_id}/artifacts?per_page=100')['artifacts']
@@ -150,5 +159,8 @@ if __name__ == '__main__':
     parser.add_argument('--producer-run-id', type=int, required=True)
     parser.add_argument('--bundle', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--qa-ref')
+    parser.add_argument('--qa-head-sha')
     args = parser.parse_args()
-    stage(args.tooling, args.source_sha, args.producer_run_id, args.bundle, args.output)
+    stage(args.tooling, args.source_sha, args.producer_run_id, args.bundle, args.output,
+          args.qa_ref, args.qa_head_sha)
