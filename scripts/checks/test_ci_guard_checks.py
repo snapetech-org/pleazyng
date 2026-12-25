@@ -33,6 +33,27 @@ class GuardTestDiscoveryTests(unittest.TestCase):
         tagged, _ = self._run_runner_validation("hybrid", "refs/tags/v3.0.64")
         self.assertEqual(tagged.returncode, 0, tagged.stderr)
 
+    def test_public_pool_enables_the_full_ci_matrix_on_qa_branches(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+        public_branch_jobs = (
+            "test-shards",
+            "test-extras",
+            "reader-browser",
+            "android-test",
+            "native-format",
+            "linux-native-test",
+            "apple-native-suite",
+            "apple-native-ios-suite",
+            "windows-native-test",
+            "dependency-check",
+            "server",
+            "linux-packages",
+            "appimage-update-smoke",
+        )
+        for job_name in public_branch_jobs:
+            with self.subTest(job=job_name):
+                self.assertIn("inputs.runner_pool == 'public'", workflow["jobs"][job_name]["if"])
+
     def _run_runner_validation(self, runner_pool, ref):
         workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
         steps = [step for job in workflow["jobs"].values() for step in job.get("steps", [])]
