@@ -17,30 +17,34 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 18:37 UTC
+## Latest execution checkpoint — 2026-12-25 18:53 UTC
 
-The current QA head is `bc5e58581`; the verified v3.0.64 app remains build run
-`51795405340`, product source `c57e80ecefd14507e1de4a1290f96530ff67379d`.
-All pushed changes remain QA harness and coverage records. The Maestro
-profile-flow correction at `e7ddc15ee` accepts the current `Discover\nProfiles`
-semantics and the duplicated `Save\nSave` button name; its contract suite
-passed 42 tests. The aerynOS Settings navigation correction at `bd327bf27`
-requires the actual Video Playback category and has a visible-gear fallback;
-its focused unit suite passed 31 tests at `bc5e58581`.
+The QA branch is pushed through `4eb45d5cd`; the verified v3.0.64 app remains
+build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. The pushed product-independent
+fix `aa0a9ab04` matches the observed `Profiles` control and verifies the
+server-backed Home content on TV. Its Maestro contract suite passed 42 tests.
+The pushed aerynOS harness fix `4eb45d5cd` explicitly activates Settings
+before verifying the visible Video Playback category; its focused suite passed
+31 tests.
 
-Fresh release-APK Android 15 suites use harness source `e7ddc15ee` and the
-exact v3.0.64 APK. Fold `51829070143`, universal Pixel Tablet `51829082356`,
-and Fire TV `51829085475` are active. Phone run `51829077367` failed before
-its app flows: Android emulator startup reported a missing system-image
-`devices.xml` and the requested emulator was not connected. Its logs and
-artifact are preserved; a fresh phone retry `51829908876` is active. Evidence
-is under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/`.
+The first Android 15 reruns failed at those mismatches, with screenshots and
+hierarchies retained in the task CI scratch. Fold `51829070143`, universal
+Pixel Tablet `51829082356`, and Fire TV `51829085475` used old harness
+`e7ddc15ee`: the first two expose the profile control as `Profiles`, and Fire
+TV shows its Home content without a Home text node. Phone `51829908876` also
+failed at the old profile selector after its emulator started with a missing
+system-image `devices.xml` warning. The corrected Fold, tablet, and Fire TV
+runs `51831552102`, `51831552221`, and `51831552307` are active from
+`aa0a9ab04`; corrected phone run `51832001493` is active from `4eb45d5cd`.
 
-The first current aerynOS qualification `51829879486` stopped at the exact
-tooling-revision gate because its candidate was staged from `bd327bf27` before
-the test-only commit advanced the branch. Corrected candidate stage
-`51830084890` succeeded at `bc5e58581`; native qualification `51830399220` is
-active with the same verified Linux x64 release bytes.
+aerynOS run `51830399220` showed the installed app still on Home while AT-SPI
+found an inactive Settings page, so the native harness mistook hidden content
+for the active route. Candidate stage `51832001425` succeeded from
+`4eb45d5cd`; qualification `51832244119` is active against the same verified
+Linux x64 release bytes. iOS run `51831047511` remains queued on hosted macOS
+26 and was dispatched from earlier tooling `2bc352453`; its interaction result
+is not claimed.
 
 Earlier release APK API 28 run `51819035838` passed its smoke and playback
 journey. Universal Android Automotive `51826611576` passed its service-first
@@ -48,14 +52,9 @@ media-host and parked-setup checks; this does not qualify the full vehicle UI.
 The native workspace-view probe passed on Linux x64 `51823143440`, Linux ARM64
 `51823143201`, Windows x64 `51823143406`, Windows ARM64 `51823143731`, and
 macOS x64 `51823431173`. These isolated probes cover rendering, semantics, and
-multi-view lifetimes only, not full Pleazyng desktop interaction. macOS ARM64
-probe `51826757952` was canceled while queued.
-
-iOS app build job `160192666647` from run `51816267500` passed, but its iPhone
-and iPad interaction job was canceled while queued; no iOS UI result is
-claimed. Fire Tablet ARM64, Amazon Automotive ARM64, macOS ARM64, tvOS, Tizen
-device UI, webOS, Vega, and PS5 remain open. Build/package evidence and native
-host probes do not qualify full application interactions.
+multi-view lifetimes only, not full Pleazyng desktop interaction. Fire Tablet
+ARM64, Amazon Automotive ARM64, iOS/iPadOS, macOS ARM64, tvOS, Tizen device UI,
+webOS, Vega, and PS5 remain open. The goal remains open.
 
 The goal remains open.
 
