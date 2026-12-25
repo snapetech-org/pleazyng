@@ -17,9 +17,9 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 17:58 UTC
+## Latest execution checkpoint — 2026-12-25 18:04 UTC
 
-The current QA head is `0102d81e33da56b018c4851cf7eabfeea462ce51`; the
+The current QA head is `56038600ea9ede2a5c02dba2594446f31c72b58d`; the
 verified v3.0.64 app artifact remains build run `51795405340`, product source
 `c57e80ecefd14507e1de4a1290f96530ff67379d`. The pushed changes are QA harness
 only. Commit `4b7dbc98e` corrects the aerynOS Settings search route selector;
@@ -33,14 +33,15 @@ connection, so the app correctly omitted Manage Libraries. Fire TV
 the obsolete Add to label and stopped before borrowing. These are harness
 failures, not confirmed product defects. Their logs and evidence are retained
 under `/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/`. Fresh
-release APK reruns on the corrected head are active: Fold `51825458531`, phone
-`51825458701`, universal Pixel Tablet `51825458538`, and Fire TV `51825458516`.
+Fresh release APK reruns on harness source `0102d81e3` are active: Fold
+`51825458531`, phone `51825458701`, universal Pixel Tablet `51825458538`, and
+Fire TV `51825458516`.
 
 aerynOS run `51822413775` failed before opening the Search input because the
 harness waited for the input label while still on the Settings root. The
-corrected native QA now waits for the root Search tile. Exact-head candidate
-restaging run `51825471715` is active; native qualification must follow its
-success.
+corrected native QA now waits for the root Search tile. Candidate restaging
+`51825765340` succeeded at the current QA head, and native qualification
+`51826088871` is active.
 
 Android API 28 run `51819035838` passed its release APK smoke and playback
 flow. The native workspace-view probe passed on Linux x64 `51823143440`, Linux
