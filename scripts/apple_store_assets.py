@@ -43,7 +43,17 @@ def restrict_store_asset_manifest(pubspec_path: Path) -> bytes:
         retained[directory_line:directory_line] = [
             f"    - assets/provider_marks/{name}\n".encode() for name in marks
         ]
-    pubspec_path.write_bytes(b"".join(retained))
+    try:
+        pubspec_path.write_bytes(b"".join(retained))
+    except BaseException as error:
+        # Callers receive the restore bytes only after this write succeeds.
+        # Keep the source manifest intact when an interrupted/failed write
+        # leaves only a prefix of the Store-specific manifest on disk.
+        try:
+            pubspec_path.write_bytes(original)
+        except BaseException as restore_error:
+            error.add_note(f"Apple Store asset manifest rollback also failed: {restore_error}")
+        raise
     return original
 
 

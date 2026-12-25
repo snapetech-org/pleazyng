@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.apple_store_assets import (
     EXCLUDED_PROVIDER_MARKS,
@@ -13,6 +14,31 @@ from scripts.apple_store_assets import (
 
 
 class AppleStoreAssetManifestTests(unittest.TestCase):
+    def test_manifest_write_failure_restores_original_bytes(self):
+        source = b"flutter:\n  assets:\n" + b"".join(
+            f"    - assets/licenses/{name}\n".encode() for name in EXCLUDED_STORE_LICENSES
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            pubspec = Path(temporary) / "pubspec.yaml"
+            pubspec.write_bytes(source)
+            write_bytes = Path.write_bytes
+            writes = 0
+
+            def fail_once_after_partial_write(path, data):
+                nonlocal writes
+                writes += 1
+                if writes == 1:
+                    write_bytes(path, data[: max(1, len(data) // 2)])
+                    raise OSError("injected manifest write failure")
+                return write_bytes(path, data)
+
+            with patch.object(Path, "write_bytes", fail_once_after_partial_write):
+                with self.assertRaisesRegex(OSError, "injected manifest write failure"):
+                    restrict_store_asset_manifest(pubspec)
+
+            self.assertEqual(writes, 2)
+            self.assertEqual(pubspec.read_bytes(), source)
+
     def test_filters_only_excluded_license_entries_and_can_restore(self):
         source = b"flutter:\n  assets:\n" + b"".join(
             f"    - assets/licenses/{name}\n".encode() for name in EXCLUDED_STORE_LICENSES
