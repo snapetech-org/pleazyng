@@ -181,6 +181,35 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         self.assertIn(call('shift-5'), app.key.call_args_list)
         app.ui.assert_called_once_with('form-text', 'Media address')
 
+    def test_search_field_uses_verified_native_text_entry(self):
+        app = AppQA.__new__(AppQA)
+        app.pointer_field, app.key = Mock(), Mock()
+        app.ui = Mock(return_value='Maestro Movie')
+
+        with patch('qualify.time.sleep'):
+            app.form_field('Search everything', 'Maestro Movie')
+
+        app.pointer_field.assert_called_once_with('Search everything', placeholder=True)
+        self.assertEqual(app.key.call_args_list[:3], [call('ctrl-a'), call('shift-m'), call('a')])
+        self.assertIn(call('spc'), app.key.call_args_list)
+        app.ui.assert_called_once_with('form-text', 'Search everything')
+
+    def test_movie_search_uses_verified_native_text_entry(self):
+        app = AppQA.__new__(AppQA)
+        app.open_search = Mock()
+        app.form_field = Mock()
+        app.wait = Mock()
+        app.ui = Mock(side_effect=[[], [{'name': 'Play'}], []])
+
+        app.open_movie('Maestro Movie')
+
+        app.open_search.assert_called_once_with()
+        app.form_field.assert_called_once_with('Search everything', 'Maestro Movie')
+        self.assertNotIn(call('fill-role', 'text', 'Maestro Movie'), app.ui.call_args_list)
+        app.ui.assert_any_call('click', 'Maestro Movie')
+        app.ui.assert_any_call('click', 'Play')
+        app.wait.assert_has_calls([call('Maestro Movie'), call('Show playback controls')])
+
     def test_native_form_entry_rejects_unchanged_https_before_consent_or_play(self):
         with tempfile.TemporaryDirectory() as directory:
             app, events = self.direct_app(directory)

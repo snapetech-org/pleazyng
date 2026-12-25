@@ -301,7 +301,7 @@ class AppQA:
 
     def form_field(self, label, value):
         # Only authored, non-secret QA fields support text readback.
-        if label not in ('Media address', 'Display name (optional)', 'Search · Settings'):
+        if label not in ('Media address', 'Display name (optional)', 'Search · Settings', 'Search everything'):
             raise ValueError('Unexpected authored QA text field')
         punctuation = {':': 'shift-semicolon', '/': 'slash', '.': 'dot',
                        '%': 'shift-5', ' ': 'spc'}
@@ -317,7 +317,8 @@ class AppQA:
                 raise ValueError('Unsupported authored QA text character')
         if not keys:
             raise ValueError('Authored Open media value must not be empty')
-        self.pointer_field(label, placeholder=label in ('Display name (optional)', 'Search · Settings'))
+        self.pointer_field(label, placeholder=label in (
+            'Display name (optional)', 'Search · Settings', 'Search everything'))
         time.sleep(0.2)
         self.key('ctrl-a')
         time.sleep(0.12)
@@ -414,7 +415,7 @@ class AppQA:
 
     def open_movie(self, name):
         self.open_search()
-        self.ui('fill-role', 'text', name)
+        self.form_field('Search everything', name)
         self.wait(name)
         self.ui('click', name)
         deadline = time.monotonic() + 120
