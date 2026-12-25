@@ -373,7 +373,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             self.assertEqual(calls, [()])
             self.assertTrue((app.evidence / 'search-ready.json').exists())
 
-    def test_settings_navigation_activates_the_visible_gear_before_the_category(self):
+    def test_settings_navigation_uses_the_visible_category_from_the_shortcut(self):
         app = AppQA.__new__(AppQA)
         app.guest = SimpleNamespace(qmp=Mock())
         app.wait = Mock()
@@ -387,7 +387,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         app.guest.qmp.assert_called_once_with(
             'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
         )
-        app.click.assert_called_once_with(68, 753)
+        app.click.assert_not_called()
         app.wait.assert_has_calls([
             call('Video Playback'),
             call('Experimental Dolby Vision'),
