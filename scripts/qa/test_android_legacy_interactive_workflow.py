@@ -12,7 +12,12 @@ class AndroidLegacyInteractiveWorkflowTests(unittest.TestCase):
 
         self.assertIn("- android-legacy", dispatcher)
         self.assertIn("uses: ./.github/workflows/android-legacy-interactive-qa.yml", dispatcher)
-        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", dispatcher)
+        self.assertIn("source_sha: ${{ needs.source.outputs.source_sha }}", dispatcher)
+        legacy_job = dispatcher.split("  android-legacy:", 1)[1].split("\n  ios:", 1)[0]
+        self.assertNotIn(
+            "source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}",
+            legacy_job,
+        )
         self.assertIn("inputs.target == 'android-legacy'", dispatcher)
         self.assertNotIn("inputs.target == 'all' && inputs.source_sha != ''", dispatcher)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)

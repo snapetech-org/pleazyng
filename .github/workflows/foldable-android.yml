@@ -378,7 +378,7 @@ jobs:
     uses: ./.github/workflows/android-legacy-interactive-qa.yml
     with:
       release_run: ${{ inputs.release_run }}
-      source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}
+      source_sha: ${{ needs.source.outputs.source_sha }}
     permissions:
       actions: read
       contents: read
