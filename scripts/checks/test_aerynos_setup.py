@@ -93,14 +93,12 @@ class AerynosSetupTests(unittest.TestCase):
         index_at = source.index("evidence / 'index.log'")
         metadata_at = source.index("evidence / 'stone.index'")
         package_info_at = source.index("evidence / 'package-metadata.log'")
-        query_root_at = source.index("metadata_root = '/root/package-metadata-query'")
         install_at = source.index("evidence / 'install.log'")
         self.assertLess(index_at, metadata_at)
-        self.assertLess(metadata_at, query_root_at)
-        self.assertLess(query_root_at, package_info_at)
+        self.assertLess(metadata_at, package_info_at)
         self.assertLess(package_info_at, install_at)
-        self.assertIn("moss -D {metadata_root} repo add pleazyng-ci", source)
-        self.assertIn("moss -D {metadata_root} pkg info pleazyng", source)
+        self.assertIn("moss repo add pleazyng-ci file://{index}/stone.index", source)
+        self.assertIn("moss pkg info pleazyng", source)
 
 
 if __name__ == '__main__':
