@@ -36,11 +36,14 @@ matrix. No interaction results are claimed until each job finishes.
 
 The full CI run
 [`51810586810`](https://github.com/snapetech-org/pleazyng/actions/runs/51810586810)
-is still running on the same QA source with no code failures observed. Its iOS
-native reliability job was canceled before acquiring a hosted runner after
-multiple attempts; the check annotation records a hosted capacity failure. The
-macOS native reliability job remains queued. This does not qualify either Apple
-native reliability lane.
+was canceled on the same QA source after its iOS native reliability job was
+canceled before acquiring a hosted runner after multiple attempts. The check
+annotation records a hosted capacity failure, and the macOS native reliability
+job was still queued. The aggregate `Unit Tests` gate failed because the
+Flutter shards were canceled with the run; its log records the browser and
+extra unit suites as successful and the shard result as `cancelled`. No
+individual Flutter test failure was reported before cancellation. This does not
+qualify the iOS or macOS native reliability lanes.
 
 The aerynOS stage workflow
 [`51813486837`](https://github.com/snapetech-org/pleazyng/actions/runs/51813486837)
