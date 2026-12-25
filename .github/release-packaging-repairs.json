@@ -5,6 +5,11 @@
       "product_source_sha": "ebee35fa6c33b2f093dca3fe1906675bce1bf031",
       "packaging_source_sha": "08d84ac1761d71c5b8452d57760cf063bb9cd46b",
       "reason": "The pinned Apple Store cleanup can follow a symlinked build parent and delete external flutter_assets data."
+    },
+    {
+      "product_source_sha": "8fee425b587c9acaa28571e242a901ac798c9cb2",
+      "packaging_source_sha": "276c9b9e4e4d9216c12fefb9311516e94a8de3ca",
+      "reason": "The pinned Samsung model installer is incompatible with the published AAB layout and its provider assumptions; no corrected approval exists for this exact pair."
     }
   ],
   "repairs": [
