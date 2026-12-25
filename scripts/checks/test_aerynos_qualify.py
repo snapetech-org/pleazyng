@@ -376,35 +376,33 @@ class PlaybackMeasurementsTests(unittest.TestCase):
     def test_settings_navigation_uses_shortcut_and_clicks_the_playback_category(self):
         app = AppQA.__new__(AppQA)
         app.guest = SimpleNamespace(qmp=Mock())
-        app.wait = Mock()
         app.ui = Mock()
+        app.wait = Mock()
         app.pointer_field = Mock()
-        app.click = Mock()
 
         app.settings()
 
         app.guest.qmp.assert_called_once_with(
             'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
         )
+        app.ui.assert_called_once_with('click', 'Settings')
         app.wait.assert_has_calls([
-            call('Video Playback', timeout=15),
+            call('Video Playback'),
             call('Experimental Dolby Vision'),
         ])
         app.pointer_field.assert_called_once_with('Video Playback')
-        app.click.assert_not_called()
 
-    def test_settings_navigation_clicks_the_visible_gear_when_shortcut_misses(self):
+    def test_settings_navigation_activates_the_control_before_waiting_for_the_category(self):
         app = AppQA.__new__(AppQA)
         app.guest = SimpleNamespace(qmp=Mock())
-        app.wait = Mock(side_effect=[TimeoutError(), None, None])
+        app.ui = Mock()
+        app.wait = Mock()
         app.pointer_field = Mock()
-        app.click = Mock()
 
         app.settings()
 
-        app.click.assert_called_once_with(68, 753)
+        app.ui.assert_called_once_with('click', 'Settings')
         app.wait.assert_has_calls([
-            call('Video Playback', timeout=15),
             call('Video Playback'),
             call('Experimental Dolby Vision'),
         ])

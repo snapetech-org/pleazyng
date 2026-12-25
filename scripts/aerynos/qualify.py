@@ -321,14 +321,12 @@ class AppQA:
     def settings(self):
         # Ctrl+, is the native desktop route to Settings. Verify the category
         # page itself so a Search item elsewhere in the app cannot satisfy the
-        # check. If the media route kept keyboard focus, open the visible gear
-        # in this fixed 1280x800 guest instead.
+        # check. AT-SPI can retain an inactive Settings page in its tree, so
+        # explicitly activate the visible navigation control before checking
+        # for the playback category.
         self.key('ctrl-comma')
-        try:
-            self.wait('Video Playback', timeout=15)
-        except TimeoutError:
-            self.click(68, 753)
-            self.wait('Video Playback')
+        self.ui('click', 'Settings')
+        self.wait('Video Playback')
         self.pointer_field('Video Playback')
         self.wait('Experimental Dolby Vision')
 
