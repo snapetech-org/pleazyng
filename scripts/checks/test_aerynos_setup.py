@@ -91,10 +91,12 @@ class AerynosSetupTests(unittest.TestCase):
     def test_generated_stone_index_is_retained_before_moss_resolution(self):
         source = (ROOT / 'scripts/aerynos/qualify.py').read_text()
         index_at = source.index("evidence / 'index.log'")
-        metadata_at = source.index("evidence / 'stone-index.json'")
+        metadata_at = source.index("evidence / 'stone.index'")
+        package_info_at = source.index("evidence / 'package-metadata.log'")
         install_at = source.index("evidence / 'install.log'")
         self.assertLess(index_at, metadata_at)
-        self.assertLess(metadata_at, install_at)
+        self.assertLess(metadata_at, package_info_at)
+        self.assertLess(package_info_at, install_at)
 
 
 if __name__ == '__main__':
