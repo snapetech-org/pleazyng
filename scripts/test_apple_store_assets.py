@@ -60,6 +60,25 @@ class AppleStoreAssetManifestTests(unittest.TestCase):
                 purge_generated_store_assets(pubspec)
             self.assertTrue(target.is_dir())
 
+    def test_purge_rejects_symlinked_build_parent_and_preserves_external_assets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            task_root = Path(temporary)
+            source = task_root / "source"
+            source.mkdir()
+            pubspec = source / "pubspec.yaml"
+            pubspec.write_text("flutter:\n", encoding="utf-8")
+            outside = task_root / "outside"
+            generated = outside / "flutter_assets"
+            generated.mkdir(parents=True)
+            marker = generated / "keep.txt"
+            marker.write_text("unrelated data", encoding="utf-8")
+            (source / "build").symlink_to(outside, target_is_directory=True)
+
+            with self.assertRaisesRegex(ValueError, "symlinked build directory"):
+                purge_generated_store_assets(pubspec)
+
+            self.assertEqual(marker.read_text(encoding="utf-8"), "unrelated data")
+
     def test_rejects_missing_or_duplicate_entries_without_mutating(self):
         for source in (
             b"flutter:\n  assets:\n    - assets/licenses/Moonlight_NOTICE.txt\n",

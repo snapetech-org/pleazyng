@@ -54,6 +54,9 @@ def purge_generated_store_assets(pubspec_path: Path) -> None:
     build even after ``pubspec.yaml`` changes. The directory is generated output;
     source assets and unsigned build inputs are left untouched.
     """
+    build_dir = pubspec_path.parent / "build"
+    if build_dir.is_symlink():
+        raise ValueError(f"Refusing to remove Flutter assets through symlinked build directory: {build_dir}")
     generated_assets = pubspec_path.parent / "build/flutter_assets"
     if generated_assets.is_symlink():
         raise ValueError(f"Refusing to remove symlinked Flutter asset output: {generated_assets}")

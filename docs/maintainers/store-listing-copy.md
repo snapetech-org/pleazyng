@@ -286,43 +286,26 @@ For the HarmonyOS NEXT build only. Verify against the signed package before subm
 
 ## Listing and image audit
 
-- The committed Amazon TV
-  and tablet captures now come from the exact signed 3.0.36 Amazon APK and have
-  per-image provenance. The corrected Fire TV text and new image sets are ready
-  for the Developer Console. Inspect every icon, promotional-art and screenshot
-  slot, replace stale assets and verify the saved metadata before resubmitting;
-  this repository cannot show what is currently attached in the seller portal.
-- Google Play's previous draft used broader copy and its screenshot
-  receipts identify version 3.0.0 built with the Amazon flavor. Reconcile the
-  draft to Android Play capabilities and refresh captures from the Play build
+- For Amazon, use captures and text from the exact signed Amazon APK recorded
+  in artifact provenance. Before resubmission, inspect every live icon,
+  promotional-art and screenshot slot and verify the saved seller metadata.
+- For Google Play, use Android Play capabilities and captures from the
+  Play-signed build. Recheck the editable draft and its screenshot receipts
   before public production review.
-- App Store Connect was inspected on 2026-12-04. iOS and tvOS 3.0.52 are
-  `REJECTED` following the 5.6.0 Developer Code of Conduct review; each must be
-  edited in place with a replacement build and current disclosures. macOS
-  3.0.52 is an editable `PREPARE_FOR_SUBMISSION` draft. Do not create a newer
-  marketing version before Apple accepts a first release.
-- Build the Apple-restricted product from stable source tag `v3.0.54` and attach
-  signed Store identity 3.0.52+214 to iOS and tvOS. Upload each exact artifact,
-  then update the matching rejected 3.0.52 record in place. The existing Mac
-  draft uses build 213 and needs the current listing copy, reviewer notes and
-  replacement screenshots. Keep unsigned Apple packages on their normal full
-  feature configuration. Leave every Apple version out of an App Review
-  submission. In `prepare-apple-review.yml`, `release_tag` and `processing_run`
-  identify the product source and exact successful upload; use matching version
-  and build overrides for 3.0.52. Screenshot evidence must match the exact
-  product source, while App Store Connect lookup targets the current 3.0.52
-  listing record.
-- The existing macOS 3.0.52 product page visibly shows “Cloud & add-on
-  streaming” and “Manage streaming services.” Replace all iOS, tvOS and macOS
-  product-page screenshots with captures from the 3.0.54 restricted build;
-  do not inherit any screenshot that depicts an excluded feature. Verify every
-  screenshot slot and platform before sending the new versions for review.
-- Microsoft has no published listing and publisher verification remains
-  pending. Use the Windows-specific copy and captures when the assigned Store
-  identity is available.
-- Samsung Tizen and LG webOS are manual TV-store handoffs, not published store
-  listings. Their current packages and images require seller review and exact
-  device qualification before any public availability claim.
+- For Apple, inspect each platform's live version, attached build and review
+  status before preparing a draft or replacement. Treat console state and
+  available build numbers as volatile; keep current observations in the owner
+  runbook and verify them again before upload. Use `prepare-apple-review.yml`
+  with the exact successful source and upload run. Set a Store version and
+  build-number override together only when the platform needs one. Keep
+  editable versions out of App Review submission until the owner requests it.
+  Match every screenshot to the exact product source and platform build.
+- For Microsoft, use the Windows-specific copy and captures when preparing a
+  listing for its assigned Store identity. Verify live publisher and listing
+  state before delivery.
+- For Samsung Tizen and LG webOS, treat package and image handoffs as manual
+  store delivery. Verify seller acceptance and device qualification before
+  making a public availability claim.
 - Linux package summaries and Homebrew/Chocolatey/WinGet metadata are not mobile
   app-store listings. Keep their product scope and public status aligned with
   the package actually delivered.
