@@ -10,13 +10,25 @@ class MaestroFlowContractTests(unittest.TestCase):
     def test_real_music_browse_handles_tv_and_compact_library_options(self) -> None:
         flow = (ROOT / ".maestro/real_flows/02_music_browse.yaml").read_text()
 
-        library_entry = flow.index('- tapOn: "(?s)^Libraries.*"')
-        album_check = flow.index('visible: "(?s)^Regression Album.*"')
+        mobile_start = flow.index('true: ${!output.useTvRemoteNavigation}')
+        mobile_flow = flow[mobile_start:]
+        library_entry = mobile_flow.index('- tapOn: "(?s)^Libraries.*"')
+        album_check = mobile_flow.index('visible: "(?s)^Regression Album.*"')
         self.assertLess(library_entry, album_check)
         self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
-        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 3)
-        self.assertIn('text: "(?s)^Recommended.*"\n          focused: true', flow)
-        self.assertIn('text: "(?s)^Browse.*"\n          focused: true', flow)
+        tv_start = flow.index('true: ${output.useTvRemoteNavigation}')
+        tv_end = flow.index('true: ${!output.useTvRemoteNavigation}', tv_start)
+        tv_flow = flow[tv_start:tv_end]
+        self.assertEqual(tv_flow.count('pressKey: "Remote Dpad Down"'), 3)
+        tv_route = (
+            'tapOn: "More"',
+            'tapOn: "Open library"',
+            'tapOn: "Maestro Music"',
+            'tapOn: "Browse"',
+        )
+        positions = [tv_flow.index(step) for step in tv_route]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn('focused: true', tv_flow)
         self.assertEqual(
             flow.count(
                 '    when:\n'

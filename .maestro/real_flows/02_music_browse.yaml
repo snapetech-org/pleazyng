@@ -16,34 +16,29 @@ env:
     when:
       true: ${output.useTvRemoteNavigation}
     commands:
-      # The TV shell keeps its library rail icon-only; use the same tested
-      # remote route as movie browsing, then move to the Music library.
+      # The TV shell keeps its library rail icon-only; open the Music page,
+      # then use its More menu to reach the legacy library browser and grouping.
       - pressKey: "Remote Dpad Left"
       - pressKey: "Remote Dpad Down"
       - pressKey: "Remote Dpad Down"
       - pressKey: "Remote Dpad Down"
       - pressKey: "Remote Dpad Center"
       - extendedWaitUntil:
-          visible: "Recommended"
+          visible: "(?s)^Regression Album.*"
           timeout: 15000
-      - repeat:
-          times: 4
-          while:
-            notVisible:
-              text: "(?s)^Recommended.*"
-              focused: true
-          commands:
-            - pressKey: "Remote Dpad Up"
-            - waitForAnimationToEnd:
-                timeout: 1000
-      - assertVisible:
-          text: "(?s)^Recommended.*"
-          focused: true
-      - pressKey: "Remote Dpad Right"
-      - assertVisible:
-          text: "(?s)^Browse.*"
-          focused: true
-      - pressKey: "Remote Dpad Center"
+      - tapOn: "More"
+      - extendedWaitUntil:
+          visible: "Open library"
+          timeout: 15000
+      - tapOn: "Open library"
+      - extendedWaitUntil:
+          visible: "Maestro Music"
+          timeout: 15000
+      - tapOn: "Maestro Music"
+      - extendedWaitUntil:
+          visible: "Browse"
+          timeout: 15000
+      - tapOn: "Browse"
 - runFlow:
     when:
       true: ${!output.useTvRemoteNavigation}
