@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Mark the Android Automotive microphone feature as optional so Amazon device filtering can include compatible vehicles.
 - Build the Windows Steam codec retry test before CTest runs it, and guard the native reliability target list against this omission.
 - Synchronize the Cloudflare OAuth long-poll regression test with waiter registration so the duplicate-poll assertion is deterministic.
 - Reject oversized integer capacity receipts cleanly during runner selection.

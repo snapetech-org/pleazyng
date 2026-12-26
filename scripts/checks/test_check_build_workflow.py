@@ -332,6 +332,11 @@ class BuildWorkflowGuardTest(unittest.TestCase):
             verify = package_steps['Verify validation outputs']['run']
             for filename in required:
                 self.assertIn(filename, verify)
+        automotive_manifest = variant_steps['Build and verify Automotive audio APK']['run']
+        self.assertIn(
+            "uses-feature-not-required: name='android.hardware.microphone'",
+            automotive_manifest,
+        )
 
     def test_release_assembly_moonlight_source_uses_checked_out_product_commit(self):
         workflow = yaml.safe_load(self._workflow())

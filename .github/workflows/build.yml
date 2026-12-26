@@ -1538,6 +1538,7 @@ jobs:
           "$tools/apksigner" verify pleazyng-automotive-music.apk
           "$tools/aapt" dump badging pleazyng-automotive-music.apk > "$RUNNER_TEMP/automotive-badging"
           grep -Fq "uses-feature: name='android.hardware.type.automotive'" "$RUNNER_TEMP/automotive-badging"
+          grep -Fq "uses-feature-not-required: name='android.hardware.microphone'" "$RUNNER_TEMP/automotive-badging"
           "$tools/aapt" dump xmltree pleazyng-automotive-music.apk AndroidManifest.xml > "$RUNNER_TEMP/automotive-manifest"
           grep -Fq 'android.media.browse.MediaBrowserService' "$RUNNER_TEMP/automotive-manifest"
           if grep -Fq 'com.google.android.gms.car.application' "$RUNNER_TEMP/automotive-manifest"; then exit 1; fi
