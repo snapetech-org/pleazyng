@@ -399,6 +399,8 @@ class MaestroFlowContractTests(unittest.TestCase):
         )
         self.assertIn(profile_home, settings_flow)
         self.assertIn("- launchApp\n", flow)
+        self.assertIn('- tapOn: "Log out"', flow)
+        self.assertNotIn('text: "Log out"\n    below:', flow)
         self.assertIn(
             'visible: "(?s)^(?:Sign in with Plex|Plex).*"\n    file: ../subflows/onboard_jellyfin.yaml',
             flow,
