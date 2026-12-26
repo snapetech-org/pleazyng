@@ -6,23 +6,62 @@ tags:
   - real-jellyfin
   - music
   - regression
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
 - assertVisible: "(?s)^Latest Albums in Maestro Music.*"
-- tapOn: "(?s)^Libraries.*"
-- extendedWaitUntil:
-    visible: "Maestro Movies"
-    timeout: 15000
-- tapOn: "Maestro Movies"
-- extendedWaitUntil:
-    visible: "Maestro Music"
-    timeout: 10000
-- tapOn: "Maestro Music"
-- extendedWaitUntil:
-    visible: "(?s)^Regression Album.*"
-    timeout: 15000
-- assertVisible: "(?s)^Latest Albums in Maestro Music.*"
-- tapOn: "Browse"
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      # The TV shell keeps its library rail icon-only; use the same tested
+      # remote route as movie browsing, then move to the Music library.
+      - pressKey: "Remote Dpad Left"
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Center"
+      - extendedWaitUntil:
+          visible: "Recommended"
+          timeout: 15000
+      - repeat:
+          times: 4
+          while:
+            notVisible:
+              text: "(?s)^Recommended.*"
+              focused: true
+          commands:
+            - pressKey: "Remote Dpad Up"
+            - waitForAnimationToEnd:
+                timeout: 1000
+      - assertVisible:
+          text: "(?s)^Recommended.*"
+          focused: true
+      - pressKey: "Remote Dpad Right"
+      - assertVisible:
+          text: "(?s)^Browse.*"
+          focused: true
+      - pressKey: "Remote Dpad Center"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - tapOn: "(?s)^Libraries.*"
+      - extendedWaitUntil:
+          visible: "Maestro Movies"
+          timeout: 15000
+      - tapOn: "Maestro Movies"
+      - extendedWaitUntil:
+          visible: "Maestro Music"
+          timeout: 10000
+      - tapOn: "Maestro Music"
+      - extendedWaitUntil:
+          visible: "(?s)^Regression Album.*"
+          timeout: 15000
+      - assertVisible: "(?s)^Latest Albums in Maestro Music.*"
+      - tapOn: "Browse"
 - runFlow:
     when:
       visible: "Retry"

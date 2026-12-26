@@ -13,6 +13,10 @@ class MaestroFlowContractTests(unittest.TestCase):
         library_entry = flow.index('- tapOn: "(?s)^Libraries.*"')
         album_check = flow.index('visible: "(?s)^Regression Album.*"')
         self.assertLess(library_entry, album_check)
+        self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
+        self.assertEqual(flow.count('pressKey: "Remote Dpad Down"'), 3)
+        self.assertIn('text: "(?s)^Recommended.*"\n          focused: true', flow)
+        self.assertIn('text: "(?s)^Browse.*"\n          focused: true', flow)
         self.assertEqual(
             flow.count(
                 '    when:\n'
