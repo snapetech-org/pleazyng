@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Build the Windows Steam codec retry test before CTest runs it, and guard the native reliability target list against this omission.
 - Synchronize the Cloudflare OAuth long-poll regression test with waiter registration so the duplicate-poll assertion is deterministic.
 - Reject oversized integer capacity receipts cleanly during runner selection.
 - Remove stored OverDrive patron credentials from every profile during database upgrade; the lending integration remains intentionally removed.

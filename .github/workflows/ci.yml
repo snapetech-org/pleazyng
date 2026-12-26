@@ -1398,6 +1398,7 @@ jobs:
             pleazyng `
             mpv_property_result_contract_test `
             mpv_player_property_contract_test `
+            plezy_stream_codec_retry_test `
             display_mode_manager_test `
             plezy_vulkan_presenter_lifecycle_test `
             plezy_windows_platform_test `

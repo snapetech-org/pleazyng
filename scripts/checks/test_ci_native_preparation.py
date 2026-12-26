@@ -108,6 +108,16 @@ class NativePreparationOrderTests(unittest.TestCase):
                              f'Build {platform.title()} native reliability tests')
                 self.assertRegex(build, rf'(?m)^\s+{re.escape(binary[1])} [\\`]\s*$')
 
+    def test_windows_native_reliability_builds_the_registered_steam_codec_test(self):
+        workflow = WORKFLOW.read_text()
+        steam = (ROOT / 'native/games/steam/CMakeLists.txt').read_text()
+        target = 'plezy_stream_codec_retry_test'
+        self.assertIn(f'add_executable({target} ', steam)
+        self.assertIn(f'add_test(NAME plezy_stream_codec_retry COMMAND {target})', steam)
+        build = step(job(workflow, 'windows-native-test'),
+                     'Build Windows native reliability tests')
+        self.assertRegex(build, rf'(?m)^\s+{re.escape(target)} [\\`]\s*$')
+
     def test_linux_milkrust_jobs_provide_rustup(self):
         for workflow, lane in (('ci', 'linux-native-test'), ('ci', 'linux-packages'), ('build', 'linux-bundle')):
             body = job((WORKFLOW.parent / f'{workflow}.yml').read_text(), lane)
