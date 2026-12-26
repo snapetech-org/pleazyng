@@ -17,6 +17,55 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-26 04:03 UTC
+
+The QA branch is pushed through `edc86ccf7`. Product fix `a3190a0a9` keeps
+media-detail Back controls as one labeled accessibility action; exact-source
+Linux requalification is pending.
+
+Android phone run `51891652846` used the developer artifact from build run
+`51871703147` with the updated flow suite at `e9170ffe3`. Fresh install,
+onboarding, library browse, search, playback, and downloads passed. The profile
+and Settings flow reached Subtitle Styling, then the Android emulator vanished
+while Maestro was tapping that control. The following Back flow failed because
+ADB no longer saw the emulator. Evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51891652846-phone-failure/`.
+This is an unresolved emulator/app hang; no app crash or final screenshot was
+captured.
+
+Android API 28 run `51885792816` failed after tapping the E2E Guest profile;
+the screenshot still showed Switch Profile. The release artifact came from
+product source `cb2857f93`; the emulator remained available and no app crash was
+detected. Evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51885792816-api28-evidence/`.
+This profile-switch result still needs an exact-source rerun.
+
+Fire TV run `51885602217` passed install, launch, remote navigation and eight
+of nine interaction flows. The last flow could see Log out in the account
+panel, but its `below: Settings` selector did not match the hierarchy label
+`Account\nSettings`. Commit `edc86ccf7` uses the unique visible Log out action
+directly; requalification is pending. Evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51885602217-firetv-evidence/`.
+
+AerynOS qualification `51887088318` reached movie details but the Linux
+accessibility tree omitted Back even though its arrow was visible. The app fix
+is in `a3190a0a9`; it still needs a Linux artifact built from that source and
+native requalification.
+
+Public QA build run `51892289033` is building source from `e9170ffe3` with
+`action=build`, `runner_pool=public`, and WebOS excluded because the required
+60 GiB capacity is not verified. Its exact-source Linux, Windows, Android,
+macOS and tvOS artifacts are not complete yet. Earlier dispatch `51891665816`
+failed request validation because the WebOS input defaulted on; all platform
+jobs were skipped, and it produced no artifact. iOS simulator run `51892395805`
+is separately building the simulator app from QA source with the app fix
+present; it has not reached interaction results. Older Fire Tablet run
+`51885772128` and Automotive run `51888102391` remain active on earlier QA
+source and are being preserved.
+
+The matrix remains open. No platform is considered interactively qualified
+from package or build success alone.
+
 ## Latest execution checkpoint — 2026-12-26 00:17 UTC
 
 The QA branch is pushed through `9ac595626`. Product source remains
