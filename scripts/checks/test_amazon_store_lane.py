@@ -116,6 +116,25 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
             "automotive": {"apk": Mock(), "version_code": 1000000220},
         }
 
+    def test_vega_vpkg_build_is_not_classified_as_a_fire_tv_apk(self):
+        self.assertIsNone(
+            delivery.existing_binary_profile({
+                "id": "vega-live",
+                "name": "pleazyng-amazon-vega-armv7.vpkg",
+                "versionCode": 222,
+            })
+        )
+        with self.assertRaisesRegex(RuntimeError, "no Vega/VPKG name"):
+            delivery.existing_binary_profile({"id": "unknown", "name": "APK1", "versionCode": 222})
+        self.assertEqual(
+            delivery.existing_binary_profile({
+                "id": "firetv-live",
+                "name": "pleazyng-amazon-firetv.apk",
+                "versionCode": 3219,
+            }),
+            "firetv",
+        )
+
     def amazon_targeting(self, selected_profile=None):
         devices = []
         groups = (("firetv", 102, "Fire TV Stick"), ("tablet", 40, "Fire HD 10"),
@@ -428,11 +447,17 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         store.call.side_effect = [
             (None, None), ({"id": "ours"}, "created"),
             ([{"id": "live-firetv", "versionCode": 3221},
+              {"id": "live-vega", "name": "VPKG1", "versionCode": 222},
               {"id": "live-tablet", "versionCode": 500000221},
               {"id": "live-auto", "versionCode": 1000000221}], None),
             ({"id": "ours"}, "latest"), (None, None),
         ]
-        self.assertEqual(delivery.submit(store, self.packages(), "v3.0.61", {}), "already_current_or_newer")
+        receipt = {}
+        self.assertEqual(
+            delivery.submit(store, self.packages(), "v3.0.61", receipt),
+            "already_current_or_newer",
+        )
+        self.assertEqual(receipt["ignored_vega_build_numbers"], [222])
         store.call.assert_called_with("remove task draft", "DELETE", "/ours", etag="latest")
 
     def test_only_missing_required_notes_are_filled(self):

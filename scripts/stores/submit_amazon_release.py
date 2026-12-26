@@ -372,6 +372,19 @@ def profile_for_version_code(code):
     raise ValueError("Amazon returned an APK outside the supported device-profile ranges")
 
 
+def existing_binary_profile(apk):
+    name = apk.get("name")
+    if isinstance(name, str) and re.search(r"vega|vpkg", name, re.IGNORECASE):
+        return None
+    code = apk.get("versionCode")
+    if type(code) is int and code < 1_000:
+        raise RuntimeError(
+            "Amazon returned an existing binary with a low version code and no Vega/VPKG name; "
+            "refusing to classify it as a Fire OS APK"
+        )
+    return profile_for_version_code(code)
+
+
 def fill_required_release_notes(store, edit, tag):
     listings_path = edit + "/listings"
     result, _ = store.call("list store locales", "GET", listings_path)
@@ -402,9 +415,18 @@ def submit(store, packages, tag, receipt):
         if not isinstance(existing, list) or not existing:
             raise RuntimeError("Amazon returned no existing APKs for the application")
         variants_by_profile = {}
+        vega_build_numbers = []
         for old in existing:
-            profile = profile_for_version_code(old.get("versionCode"))
+            profile = existing_binary_profile(old)
+            if profile is None:
+                if type(old.get("versionCode")) is int:
+                    vega_build_numbers.append(old["versionCode"])
+                continue
             variants_by_profile.setdefault(profile, []).append(old)
+        if vega_build_numbers:
+            receipt["ignored_vega_build_numbers"] = sorted(vega_build_numbers)
+        if not variants_by_profile:
+            raise RuntimeError("Amazon returned no existing Fire OS APKs for the application")
         old_by_profile = {}
         for profile, variants in variants_by_profile.items():
             codes = [item.get("versionCode") for item in variants]
