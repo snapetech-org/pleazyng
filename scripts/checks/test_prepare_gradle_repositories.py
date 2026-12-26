@@ -102,6 +102,15 @@ class GradleRepositoryTests(unittest.TestCase):
         for block in (ci, release):
             self.assertIn("run: python3 scripts/prepare_gradle_repositories.py", block)
 
+    def test_android_api_lint_retries_only_transient_dependency_failures(self):
+        ci = job_block((ROOT / ".github/workflows/ci.yml").read_text(), "android-test")
+        step = ci.split("- name: Check Android API compatibility\n", 1)[1]
+        step = re.split(r"\n      - ", step, maxsplit=1)[0]
+        self.assertIn("for attempt in 1 2 3", step)
+        self.assertIn("./gradlew :app:lintDebug", step)
+        self.assertIn("Could not (GET|download)", step)
+        self.assertIn("exit \"$status\"", step)
+
     def test_android_builds_are_observed_without_changing_release_variants(self):
         release = job_block((ROOT / ".github/workflows/build.yml").read_text(), "android-variant")
         self.assertEqual(release.count("scripts/run_android_build.py flutter --verbose build "), 7)
