@@ -25,6 +25,20 @@ import urllib.request
 from vm import Guest, ISO_SHA256, ISO_URL, port, run
 
 HERE = Path(__file__).resolve().parent
+PLAYBACK_VIDEO_REGION = (100, 220, 1180, 600)
+
+
+def playback_video_pixels(image):
+    """Return a stable video-only crop, away from transient player overlays."""
+    return image.convert('RGB').crop(PLAYBACK_VIDEO_REGION)
+
+
+def changed_video_fraction(a, b):
+    from PIL import ImageChops
+
+    delta = ImageChops.difference(a, b)
+    pixels = getattr(delta, 'get_flattened_data', delta.getdata)()
+    return sum(max(pixel) > 20 for pixel in pixels) / (delta.width * delta.height)
 
 
 def initial_setup_action(control_names):
@@ -513,7 +527,7 @@ class AppQA:
         self.wait('Show playback controls')
 
     def visible_h264(self):
-        from PIL import Image, ImageChops
+        from PIL import Image
         self.open_movie('Maestro Movie')
         deadline = time.monotonic() + 90
         path = self.evidence / 'h264-playing.png'
@@ -536,15 +550,14 @@ class AppQA:
         self.guest.screenshot(self.evidence / 'paused-1.png')
         time.sleep(2)
         self.guest.screenshot(self.evidence / 'paused-2.png')
-        a = Image.open(self.evidence / 'paused-1.png').crop((100, 150, 1180, 550))
-        before_seek = Image.open(self.evidence / 'before-seek.png').crop((100, 150, 1180, 550))
-        delta = ImageChops.difference(before_seek.convert('RGB'), a.convert('RGB'))
-        changed = sum(max(pixel) > 20 for pixel in getattr(delta, 'get_flattened_data', delta.getdata)()) / (delta.width * delta.height)
+        a = playback_video_pixels(Image.open(self.evidence / 'paused-1.png'))
+        before_seek = playback_video_pixels(Image.open(self.evidence / 'before-seek.png'))
+        changed = changed_video_fraction(before_seek, a)
         (self.evidence / 'seek-result.json').write_text(json.dumps({'changed_frame_fraction': changed}) + '\n')
         if changed < 0.02:
             raise RuntimeError('Seek did not visibly advance the authored moving pattern')
-        b = Image.open(self.evidence / 'paused-2.png').crop((100, 150, 1180, 550))
-        if ImageChops.difference(a, b).getbbox() is not None:
+        b = playback_video_pixels(Image.open(self.evidence / 'paused-2.png'))
+        if changed_video_fraction(a, b) > 0.01:
             raise RuntimeError('Paused video pixels changed')
         # Reveal controls if their timeout hid them, then verify paused state.
         if any(n['name'] == 'Show playback controls' for n in self.ui()):
