@@ -143,7 +143,7 @@ def device_profile(name):
 def catalog_drift_details(devices, counts):
     observed = ", ".join(f"{name}={count}" for name, count in sorted(counts.items()))
     unclassified = sorted(
-        f"{device['id']}: {device['name']}"
+        f"{device['id']}: {device['name']} (status={device.get('status')})"
         for device in devices
         if isinstance(device, dict)
         and isinstance(device.get("id"), str)
