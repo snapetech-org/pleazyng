@@ -126,7 +126,7 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
                                 "status": "TARGETING" if profile == selected_profile else "NOT_TARGETING"})
         devices[-1]["name"] = "Stellantis Jeep Wagoneer"
         for index, name in enumerate(("Fire TV Stick 4K Select", "Fire TV Stick HD (2nd generation)",
-                                      "Fire TV Stick 4K")):
+                                      "Fire TV Stick 4K", "Fire TV Stick 4K Select")):
             devices.append({"id": f"vega-{index}", "name": name, "status": "DISABLED"})
         return {"amazonDevices": devices, "nonAmazonDevices": [], "otherAndroidDevices": "NOT_TARGETING"}
 
@@ -201,9 +201,9 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         first = self.amazon_targeting_subset("firetv", {"firetv-0"})
         second = self.amazon_targeting_subset("firetv", {"firetv-1"})
         legacy_catalog = [
-            {"id": "legacy-hisense", "name": "Hisense A4NF", "status": "NOT_TARGETING"},
-            {"id": "legacy-echo", "name": "Echo Show 15 (Gen 2)", "status": "NOT_TARGETING"},
-            {"id": "legacy-tcl", "name": "TCL QM64L Premium QD-Mini LED TV", "status": "NOT_TARGETING"},
+            {"id": "legacy-hisense", "name": "Unclassified Device A", "status": "NOT_TARGETING"},
+            {"id": "legacy-echo", "name": "Unclassified Device B", "status": "NOT_TARGETING"},
+            {"id": "legacy-tcl", "name": "Unclassified Device C", "status": "NOT_TARGETING"},
         ]
         first["amazonDevices"].extend(
             [dict(legacy_catalog[0], status="TARGETING"), *legacy_catalog[1:]]
@@ -265,24 +265,53 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         targeting["amazonDevices"] = [
             device for device in targeting["amazonDevices"] if device["id"] not in removed_ids
         ]
-        targeting["amazonDevices"].extend([
-            {"id": "new-ember", "name": "Amazon Ember Artline (2026)", "status": "NOT_TARGETING"},
-            {"id": "new-hisense", "name": "Hisense U7 (2026)", "status": "NOT_TARGETING"},
-        ])
+        targeting["amazonDevices"].append(
+            {"id": "new-windows", "name": "Windows 11", "status": "NOT_TARGETING"}
+        )
         store = Mock()
         store.call.return_value = (targeting, "read-targets")
 
         with self.assertRaisesRegex(
             ValueError,
             r"firetv model catalog changed: expected 102, found 86.*"
-            r"new-ember: Amazon Ember Artline \(2026\).*"
-            r"new-hisense: Hisense U7 \(2026\)",
+            r"new-windows: Windows 11",
         ):
             delivery.validate_profile_variants(
                 store, "/edit", [{"id": "current", "versionCode": 3220}], "firetv"
             )
 
         self.assertEqual(store.call.call_count, 1)
+
+    def test_current_amazon_fire_tv_catalog_names_are_classified(self):
+        tv_names = (
+            "Toshiba C350 / Toshiba M550 / Hisense QD6QF / Hisense QD7QF",
+            "Echo Show 16",
+            "Xiaomi TV F 2026 / Xiaomi TV F Pro 2026",
+            "Xiaomi 2K LED/QLED",
+            "Amazon Ember Artline EU",
+            "Panasonic W70B LED 4K TV",
+            "Echo Show 21",
+            "TITA-EU-2K-FOS14-A950",
+            "Insignia 4K FTV (2025)",
+            "Xiaomi 4K60Hz LED/QLED",
+            "Amazon Ember Artline",
+            "Hisense A4NF",
+            "Hisense 4K (2025)",
+            "Echo Show 15 (Gen 2)",
+            "Toshiba G700",
+            "TCL QM64L Premium QD-Mini LED TV",
+        )
+        tablet_names = (
+            "Alexa Tablet 12 Pro",
+            "Alexa Tablet 12 Pro-U",
+            "Alexa Tablet 8, Amazon Kids Tablet 8-U",
+            "Alexa Tablet 11, Amazon Kids Tablet 11",
+            "Alexa Tablet 11, Amazon Kids Tablet 11-U",
+            "Alexa Tablet 8, Amazon Kids Tablet 8",
+        )
+        self.assertTrue(all(delivery.device_profile(name) == "firetv" for name in tv_names))
+        self.assertTrue(all(delivery.device_profile(name) == "tablet" for name in tablet_names))
+        self.assertIsNone(delivery.device_profile("Windows 11"))
 
     def test_three_device_profiles_are_added_in_one_edit(self):
         old = {"id": "previous", "versionCode": 3209}
@@ -315,7 +344,7 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         self.assertEqual(calls[-1].kwargs["etag"], "validated")
         self.assertEqual(receipt["previous_version_codes"], {"firetv": 3209})
         self.assertEqual(receipt["firetv_targeted_devices"], 102)
-        self.assertEqual(receipt["vega_catalog_devices"], 3)
+        self.assertEqual(receipt["vega_catalog_devices"], 4)
         self.assertEqual(receipt["tablet_targeted_devices"], 40)
         self.assertEqual(receipt["automotive_targeted_devices"], 2)
 

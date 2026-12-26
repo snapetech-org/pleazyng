@@ -15,9 +15,9 @@ from urllib.parse import quote, urlencode
 
 STORE = "developer.amazon.com"
 LARGE_APK_BYTES = 300_000_000
-# Amazon's Fire TV tab contains a nested Vega subgroup: 105 total Fire TV
-# entries are 102 Android Fire TV models plus 3 Vega OS models.
-EXPECTED_AMAZON_MODEL_COUNTS = {"firetv": 102, "tablet": 40, "automotive": 2, "vega": 3}
+# Amazon's Fire TV tab contains a nested Vega subgroup: 106 current entries
+# are 102 Android Fire TV models plus 4 Vega OS models.
+EXPECTED_AMAZON_MODEL_COUNTS = {"firetv": 102, "tablet": 40, "automotive": 2, "vega": 4}
 
 
 class AmazonError(RuntimeError):
@@ -129,8 +129,19 @@ def device_profile(name):
         return "vega"
     if any(marker in normalized for marker in ("automotive", "bmw", "stellantis", "wagoneer", "grand cherokee")):
         return "automotive"
+    if any(marker in normalized for marker in (
+        "toshiba c350", "toshiba m550", "hisense qd6qf", "hisense qd7qf",
+        "xiaomi tv f 2026", "xiaomi 2k led/qled", "xiaomi 4k60hz led/qled",
+        "amazon ember artline", "panasonic w70b", "insignia 4k ftv",
+        "hisense a4nf", "hisense 4k (2025)", "echo show 16", "echo show 21",
+        "echo show 15 (gen 2)", "tita eu 2k fos14 a950", "toshiba g700",
+        "tcl qm64l",
+    )):
+        return "firetv"
     if any(marker in normalized for marker in ("fire tv", "firetv", "fire television")):
         return "firetv"
+    if "alexa tablet" in normalized or "amazon kids tablet" in normalized:
+        return "tablet"
     if any(marker in normalized for marker in (
         "kindle fire", "fire hd", "fire max", "fire tablet", "fire 7", "fire 8", "fire 10", "fire kids",
     )):
