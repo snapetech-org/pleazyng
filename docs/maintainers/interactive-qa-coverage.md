@@ -17,7 +17,51 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-25 23:38 UTC
+## Latest execution checkpoint — 2026-12-26 00:17 UTC
+
+The QA branch is pushed through `9ac595626`. Product source remains
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; the latest app changes are still
+QA tooling and interaction flows.
+
+Build run `51838896390` completed with conclusion `cancelled`, after its Play,
+developer, Fire TV, Fire Tablet, Linux x64/arm64, Tizen ARM, Vega and PS5 jobs
+completed successfully. Windows x64/arm64, macOS, iOS, tvOS and Android
+Automotive did not produce qualified packages; WebOS was skipped because its
+60 GiB workspace capacity was not verified. The completed developer, Fire TV
+and Fire Tablet artifacts are being exercised on headless hosted emulators:
+Fold `51868648374`, phone `51868648296`, Fire TV `51868648211`, Fire Tablet
+`51868648264`, and universal Pixel Tablet `51868705999`. The first four are
+running or queued; Pixel Tablet is running. API 28 run `51863276318` failed
+after onboarding, browse, search, playback and downloads passed. Its captured
+profile flow tapped `E2E Guest` but remained on Switch Profile with Maestro
+still active. The screenshot and logs are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51863276318-terminal-evidence/`.
+This is an open Android 9 profile-switch failure; its root cause is not yet
+established.
+
+AerynOS run `51866486486` reached H.264 playback and failed because the pause
+comparison included a transient player overlay. Comparing the recorded
+screenshots only within the stable video region measured a 15.98% seek change
+and 0.00% paused-frame change. Commit `9ac595626` narrows that comparison and
+adds overlay and moving-frame regressions; the focused AerynOS suite passed
+5/5. Candidate stage `51869136384` succeeded at the exact tooling head, and
+native qualification `51869871423` is active. The earlier qualification
+`51868549772` stopped at the producer/tooling-head guard because its candidate
+had been staged before the fix; it did not run the app.
+
+The first iOS retry `51868793565` correctly rejected the stale simulator app
+from `51853079536`: that artifact's embedded product-source SHA differs from
+the selected build. A fresh iOS simulator app is now building from QA head
+`9ac595626` in run `51869957120`; this is the first run to exercise the QEMU
+Colima fix. No iOS interaction result is claimed yet. Cross-platform native CI
+`51854876186` remains pending at its tvOS native lane.
+
+All current lanes remain incomplete until the relevant UI flows pass. Full
+desktop UI on Linux, Windows and macOS, tvOS UI, Tizen device UI, WebOS, Vega,
+PS5 and Automotive interaction coverage remain open, along with the missing
+build outputs above.
+
+## Previous execution checkpoint — 2026-12-25 23:38 UTC
 
 The QA branch is pushed through `345359c65`. Product source remains
 `cb2857f93ef23a5290f788c1440711e4f09935ed`; the recent changes are QA tooling
