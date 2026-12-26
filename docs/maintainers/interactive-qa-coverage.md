@@ -17,7 +17,7 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
-## Latest execution checkpoint — 2026-12-26 04:03 UTC
+## Latest execution checkpoint — 2026-12-26 04:17 UTC
 
 The QA branch is pushed through `edc86ccf7`. Product fix `a3190a0a9` keeps
 media-detail Back controls as one labeled accessibility action; exact-source
@@ -59,9 +59,17 @@ macOS and tvOS artifacts are not complete yet. Earlier dispatch `51891665816`
 failed request validation because the WebOS input defaulted on; all platform
 jobs were skipped, and it produced no artifact. iOS simulator run `51892395805`
 is separately building the simulator app from QA source with the app fix
-present; it has not reached interaction results. Older Fire Tablet run
-`51885772128` and Automotive run `51888102391` remain active on earlier QA
-source and are being preserved.
+present; it has not reached interaction results. Fire Tablet run `51885772128`
+completed with an Android ANR during the fresh-install authentication flow.
+The retained screenshot shows “Pleazyng isn't responding”; the log records an
+input-dispatch timeout after 5.0 seconds, 65–74% guest CPU pressure, and 213
+skipped frames. The hosted ARM64 tablet emulator uses QEMU TCG, and its boot
+took about 5 minutes 41 seconds. This is a real failed UI run with emulator
+starvation as a candidate cause; an exact-source rerun is still needed before
+assigning the defect to app code. Full evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51885772128-firetablet-evidence/`.
+Automotive run `51888102391` remains active on earlier QA source and is being
+preserved.
 
 The matrix remains open. No platform is considered interactively qualified
 from package or build success alone.
