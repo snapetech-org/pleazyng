@@ -94,9 +94,17 @@ appId: org.snapetech.pleazyng
 - tapOn: "Games"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Games$"
 - tapOn: "Cloud streaming"
-- scrollUntilVisible:
-    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
-    direction: DOWN
+- repeat:
+    times: 16
+    while:
+      notVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 40%
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 1500
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
 - scrollUntilVisible:
     element: "(?s)^Servers & live TV.*"

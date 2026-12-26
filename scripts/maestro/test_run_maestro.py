@@ -241,7 +241,7 @@ class ParseConfigTests(unittest.TestCase):
             'Stremio-compatible add-ons$'
         )
         cloud_scroll = flow.index(
-            f'- scrollUntilVisible:\n    element: "{stremio}"\n    direction: DOWN',
+            f'- repeat:\n    times: 16\n    while:\n      notVisible: "{stremio}"',
             cloud_select,
         )
         cloud_assert = flow.index(f'- assertVisible: "{stremio}"', cloud_scroll)
@@ -252,6 +252,12 @@ class ParseConfigTests(unittest.TestCase):
         servers_select = flow.index('- tapOn: "Servers & live TV"', servers_scroll)
         self.assertLess(cloud_select, cloud_scroll)
         self.assertLess(cloud_scroll, cloud_assert)
+        self.assertIn('''      - swipe:
+          start: 50%, 80%
+          end: 50%, 40%
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 1500''', flow[cloud_scroll:cloud_assert])
         self.assertLess(cloud_assert, servers_scroll)
         self.assertLess(servers_scroll, servers_select)
         self.assertIn('visible: "Connectors"', flow)
