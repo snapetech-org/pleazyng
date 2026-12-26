@@ -165,6 +165,11 @@ class AppQA:
             except (subprocess.SubprocessError, json.JSONDecodeError):
                 pass
             time.sleep(1)
+        try:
+            nodes = self.ui()
+            (self.evidence / 'ui-timeout.json').write_text(json.dumps(nodes, indent=2) + '\n')
+        except Exception as error:
+            (self.evidence / 'ui-timeout-error.txt').write_text(f'{type(error).__name__}: {error}\n')
         self.guest.screenshot(self.evidence / 'ui-timeout.png')
         raise TimeoutError(f'App control did not appear: {name}')
 

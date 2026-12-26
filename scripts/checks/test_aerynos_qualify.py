@@ -87,6 +87,24 @@ class GuestFormReadbackTests(unittest.TestCase):
                 self.read(label, fields)
 
 
+class AccessibilityWaitDiagnosticTests(unittest.TestCase):
+    def test_missing_control_timeout_preserves_the_last_accessibility_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            app.guest = SimpleNamespace(screenshot=Mock())
+            app.ui = Mock(return_value=[{'name': 'Visible title', 'role': 'text'}])
+
+            with self.assertRaisesRegex(TimeoutError, 'App control did not appear: Back'):
+                app.wait('Back', timeout=0)
+
+            app.ui.assert_called_once_with()
+            app.guest.screenshot.assert_called_once_with(Path(directory) / 'ui-timeout.png')
+            self.assertEqual(
+                json.loads((Path(directory) / 'ui-timeout.json').read_text()),
+                [{'name': 'Visible title', 'role': 'text'}],
+            )
+
 class PlaybackMeasurementsTests(unittest.TestCase):
     def test_movie_detail_back_waits_for_accessible_action_after_visible_detail(self):
         app = AppQA.__new__(AppQA)
