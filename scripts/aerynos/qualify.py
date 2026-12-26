@@ -568,8 +568,11 @@ class AppQA:
         self.guest.screenshot(self.evidence / 'fullscreen.png')
         self.key('esc')
         self.ui('click', 'Back')
-        self.wait('Back')
+        # Verify the unique detail description between the player's Back
+        # control and the detail screen's Back control.
+        self.wait_for_visible_text('A deterministic movie used to verify Pleazy')
         self.ui('click', 'Back')
+        self.wait_for_visible_text('Recently Added in Maestro Movies')
 
     def controls(self):
         names = {n['name'] for n in self.ui()}
