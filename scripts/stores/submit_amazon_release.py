@@ -278,7 +278,9 @@ def remove_binary_from_draft(store, edit, apk):
 
 def existing_profile_targeting(store, edit, apk, profile):
     path = edit + "/apks" + resource_path(apk) + "/targeting"
-    targeting, _ = store.call("read existing targeting", "GET", path)
+    targeting, _ = store.call(
+        f"read existing targeting for {profile} APK {apk.get('versionCode')}", "GET", path
+    )
     if not isinstance(targeting, dict) or not isinstance(targeting.get("amazonDevices"), list):
         raise ValueError(f"Amazon returned invalid targeting for an existing {profile} APK")
 
@@ -411,6 +413,10 @@ def submit(store, packages, tag, receipt):
             old_by_profile[profile] = max(variants, key=lambda item: item["versionCode"])
         receipt["previous_version_codes"] = {
             profile: item["versionCode"] for profile, item in old_by_profile.items()
+        }
+        receipt["existing_version_codes"] = {
+            profile: sorted(item["versionCode"] for item in variants)
+            for profile, variants in variants_by_profile.items()
         }
         requested = {profile: item["version_code"] for profile, item in packages.items()}
         if set(packages) != {"firetv", "tablet", "automotive"}:
