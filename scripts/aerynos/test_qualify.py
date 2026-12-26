@@ -3,9 +3,11 @@ import unittest
 from PIL import Image, ImageDraw
 
 from aerynos.qualify import (
+    PLAYBACK_DETAIL_TEXT,
     changed_video_fraction,
     initial_setup_action,
     playback_video_pixels,
+    visible_text_matches,
 )
 
 
@@ -43,6 +45,16 @@ class PlaybackVideoPixelTests(unittest.TestCase):
         self.assertGreater(
             changed_video_fraction(playback_video_pixels(before), playback_video_pixels(after)),
             0.02,
+        )
+
+
+class VisibleTextMatchTests(unittest.TestCase):
+    def test_playback_detail_marker_matches_the_rendered_description(self):
+        rendered_description = "A deterministic movie used to verify Plezy's end-to-end flows."
+
+        self.assertTrue(visible_text_matches(PLAYBACK_DETAIL_TEXT, rendered_description))
+        self.assertFalse(
+            visible_text_matches('A deterministic movie used to verify Pleazy', rendered_description)
         )
 
 

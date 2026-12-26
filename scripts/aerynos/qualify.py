@@ -26,6 +26,7 @@ from vm import Guest, ISO_SHA256, ISO_URL, port, run
 
 HERE = Path(__file__).resolve().parent
 PLAYBACK_VIDEO_REGION = (100, 220, 1180, 600)
+PLAYBACK_DETAIL_TEXT = 'A deterministic movie used to verify'
 
 
 def playback_video_pixels(image):
@@ -49,6 +50,12 @@ def initial_setup_action(control_names):
     if 'Start fresh' in controls:
         return 'Start fresh'
     return None
+
+
+def visible_text_matches(label, visible_text):
+    words = [re.escape(word) for word in label.split()]
+    pattern = re.compile(r'\b' + r'\s+'.join(words) + r'\b', re.IGNORECASE)
+    return pattern.search(visible_text) is not None
 
 
 def digest(path):
@@ -165,8 +172,6 @@ class AppQA:
         # Flutter's AT-SPI tree can briefly retain the previous route while a
         # keyboard shortcut is changing pages. Wait for rendered text before
         # using OCR coordinates to click a visible control.
-        words = [re.escape(word) for word in label.split()]
-        pattern = re.compile(r'\b' + r'\s+'.join(words) + r'\b', re.IGNORECASE)
         safe_label = re.sub(r'[^a-z0-9]+', '-', label.casefold()).strip('-')
         image = self.evidence / f'visible-{safe_label}.png'
         deadline = time.monotonic() + timeout
@@ -175,7 +180,7 @@ class AppQA:
             visible_text = run(
                 ['tesseract', image, 'stdout'], capture_output=True, text=True
             ).stdout
-            if pattern.search(visible_text):
+            if visible_text_matches(label, visible_text):
                 return
             if time.monotonic() >= deadline:
                 raise TimeoutError(f'Visible app label did not appear: {label}')
@@ -570,7 +575,7 @@ class AppQA:
         self.ui('click', 'Back')
         # Verify the unique detail description between the player's Back
         # control and the detail screen's Back control.
-        self.wait_for_visible_text('A deterministic movie used to verify Pleazy')
+        self.wait_for_visible_text(PLAYBACK_DETAIL_TEXT)
         self.ui('click', 'Back')
         self.wait_for_visible_text('Recently Added in Maestro Movies')
 
