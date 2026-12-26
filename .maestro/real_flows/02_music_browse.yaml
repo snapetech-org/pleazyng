@@ -9,7 +9,6 @@ tags:
 ---
 - runFlow: ../subflows/ensure_onboarded.yaml
 - assertVisible: "(?s)^Latest Albums in Maestro Music.*"
-- assertVisible: "(?s)^Regression Album.*"
 - tapOn: "(?s)^Libraries.*"
 - extendedWaitUntil:
     visible: "Maestro Movies"
@@ -33,21 +32,33 @@ tags:
     visible: "(?s)^Maestro Artist.*"
     timeout: 15000
 - assertNotVisible: "(?i).*connection timeout.*"
-- tapOn: "Options"
+- runFlow:
+    when:
+      visible: "Options"
+    commands:
+      - tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Artists$"
 - tapOn: "Albums"
 - extendedWaitUntil:
     visible: "(?s)^Regression Album.*"
     timeout: 15000
-- tapOn: "Options"
+- runFlow:
+    when:
+      visible: "Options"
+    commands:
+      - tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Albums$"
 - tapOn: "Tracks"
 - extendedWaitUntil:
     visible: "(?s)^Resilient Track.*"
     timeout: 15000
-- tapOn: "Options"
+- runFlow:
+    when:
+      visible: "Options"
+    commands:
+      - tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Tracks$"
 - tapOn: "Folders"

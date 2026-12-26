@@ -7,6 +7,23 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaestroFlowContractTests(unittest.TestCase):
+    def test_real_music_browse_handles_tv_and_compact_library_options(self) -> None:
+        flow = (ROOT / ".maestro/real_flows/02_music_browse.yaml").read_text()
+
+        library_entry = flow.index('- tapOn: "(?s)^Libraries.*"')
+        album_check = flow.index('visible: "(?s)^Regression Album.*"')
+        self.assertLess(library_entry, album_check)
+        self.assertEqual(
+            flow.count(
+                '    when:\n'
+                '      visible: "Options"\n'
+                '    commands:\n'
+                '      - tapOn: "Options"\n'
+                '- tapOn: "Library options"'
+            ),
+            3,
+        )
+
     def test_profile_and_settings_flows_use_the_current_menu_accessibility_labels(self) -> None:
         paths = (
             ".maestro/flows/07_profiles_settings.yaml",
