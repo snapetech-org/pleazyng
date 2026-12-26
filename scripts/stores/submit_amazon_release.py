@@ -140,6 +140,22 @@ def device_profile(name):
     return None
 
 
+def catalog_drift_details(devices, counts):
+    observed = ", ".join(f"{name}={count}" for name, count in sorted(counts.items()))
+    unclassified = sorted(
+        f"{device['id']}: {device['name']}"
+        for device in devices
+        if isinstance(device, dict)
+        and isinstance(device.get("id"), str)
+        and isinstance(device.get("name"), str)
+        and device_profile(device["name"]) is None
+    )
+    detail = "; unclassified device records: " + (
+        " | ".join(unclassified) if unclassified else "none"
+    )
+    return f"observed counts {observed}{detail}"
+
+
 def target_binary(store, edit, apk, profile, receipt, retained_legacy_device_ids=()):
     retained_legacy_device_ids = set(retained_legacy_device_ids)
     if any(not isinstance(device_id, str) or not device_id for device_id in retained_legacy_device_ids):
@@ -188,7 +204,8 @@ def target_binary(store, edit, apk, profile, receipt, retained_legacy_device_ids
         if class_counts[category] != expected:
             raise ValueError(
                 f"Amazon's current {category} model catalog changed: expected {expected}, "
-                f"found {class_counts[category]}; review device names before changing targeting"
+                f"found {class_counts[category]}; review device names before changing targeting; "
+                f"{catalog_drift_details(updated['amazonDevices'], class_counts)}"
             )
     store.call(f"set {profile} targeting", "PUT", path, payload=updated, etag=require_etag(etag))
     confirmed, _ = store.call(f"verify {profile} targeting", "GET", path)
@@ -278,7 +295,8 @@ def existing_profile_targeting(store, edit, apk, profile):
         if counts[category] != expected:
             raise ValueError(
                 f"Amazon's current {category} model catalog changed: expected {expected}, "
-                f"found {counts[category]}; review device names before changing targeting"
+                f"found {counts[category]}; review device names before changing targeting; "
+                f"{catalog_drift_details(targeting['amazonDevices'], counts)}"
             )
     for device in targeting.get("nonAmazonDevices", []):
         if not isinstance(device, dict) or device.get("status") not in {"TARGETING", "NOT_TARGETING", "DISABLED"}:

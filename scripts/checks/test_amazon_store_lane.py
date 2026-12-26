@@ -255,6 +255,35 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
 
         self.assertEqual(store.call.call_count, 1)
 
+    def test_catalog_drift_reports_unclassified_device_names_before_writes(self):
+        targeting = self.amazon_targeting("firetv")
+        firetv_devices = [
+            device for device in targeting["amazonDevices"]
+            if delivery.device_profile(device["name"]) == "firetv"
+        ]
+        removed_ids = {device["id"] for device in firetv_devices[:16]}
+        targeting["amazonDevices"] = [
+            device for device in targeting["amazonDevices"] if device["id"] not in removed_ids
+        ]
+        targeting["amazonDevices"].extend([
+            {"id": "new-ember", "name": "Amazon Ember Artline (2026)", "status": "NOT_TARGETING"},
+            {"id": "new-hisense", "name": "Hisense U7 (2026)", "status": "NOT_TARGETING"},
+        ])
+        store = Mock()
+        store.call.return_value = (targeting, "read-targets")
+
+        with self.assertRaisesRegex(
+            ValueError,
+            r"firetv model catalog changed: expected 102, found 86.*"
+            r"new-ember: Amazon Ember Artline \(2026\).*"
+            r"new-hisense: Hisense U7 \(2026\)",
+        ):
+            delivery.validate_profile_variants(
+                store, "/edit", [{"id": "current", "versionCode": 3220}], "firetv"
+            )
+
+        self.assertEqual(store.call.call_count, 1)
+
     def test_three_device_profiles_are_added_in_one_edit(self):
         old = {"id": "previous", "versionCode": 3209}
         firetv = {"id": "previous", "versionCode": 3220}
