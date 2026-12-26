@@ -387,6 +387,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             )
             app.click.assert_called_once_with(112, 207)
 
+    @unittest.skipUnless(importlib.util.find_spec('PIL'), 'Pillow required for pixel-based controls')
     def test_visible_movie_action_uses_detail_page_and_button_pixels_when_ocr_misses_label(self):
         from PIL import Image, ImageDraw
         with tempfile.TemporaryDirectory() as directory:
@@ -412,6 +413,7 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             self.assertEqual(label, 'Play')
             app.click.assert_called_once_with(160, 283)
 
+    @unittest.skipUnless(importlib.util.find_spec('PIL'), 'Pillow required for pixel-based controls')
     def test_visible_movie_action_does_not_click_without_matching_detail_title(self):
         from PIL import Image, ImageDraw
         with tempfile.TemporaryDirectory() as directory:

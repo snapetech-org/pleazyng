@@ -12,6 +12,19 @@ final class PleazyngAppleTipLocalTestUITests: XCTestCase {
 
     @available(iOS 17.0, *)
     func testAllThreeConsumableTipsUseLocalStoreKit() async throws {
+        let session = try makeLocalTestSession()
+        let queriedProducts = try await queryProducts()
+        let purchaseTransactions = try await purchaseTips(in: session)
+        let allLocalTestTransactions = completedTransactionRecords(in: session)
+        try attachRecord(
+            queriedProducts: queriedProducts,
+            purchaseTransactions: purchaseTransactions,
+            allLocalTestTransactions: allLocalTestTransactions
+        )
+    }
+
+    @available(iOS 17.0, *)
+    private func makeLocalTestSession() throws -> SKTestSession {
         let configurationURL = try XCTUnwrap(
             Bundle(for: PleazyngAppleTipLocalTestUITests.self).url(
                 forResource: "pleazyng-tips-localtest",
@@ -26,7 +39,11 @@ final class PleazyngAppleTipLocalTestUITests: XCTestCase {
         session.disableDialogs = true
         session.clearTransactions()
         XCTAssertTrue(session.allTransactions().isEmpty, "The LOCALTEST tip session must start empty")
+        return session
+    }
 
+    @available(iOS 17.0, *)
+    private func queryProducts() async throws -> [[String: String]] {
         let productIDs = expectedTips.map(\.productID)
         let products = try await Product.products(for: productIDs)
         XCTAssertEqual(Set(products.map(\.id)), Set(productIDs), "StoreKit did not return all three configured tips")
@@ -42,7 +59,11 @@ final class PleazyngAppleTipLocalTestUITests: XCTestCase {
                 "displayPrice": product.displayPrice
             ])
         }
+        return queriedProducts
+    }
 
+    @available(iOS 17.0, *)
+    private func purchaseTips(in session: SKTestSession) async throws -> [[String: String]] {
         var purchaseTransactions: [[String: String]] = []
         for tip in expectedTips {
             let transaction = try await session.buyProduct(identifier: tip.productID)
@@ -55,24 +76,42 @@ final class PleazyngAppleTipLocalTestUITests: XCTestCase {
                 "transactionID": String(transaction.id)
             ])
         }
+        return purchaseTransactions
+    }
 
+    @available(iOS 17.0, *)
+    private func completedTransactionRecords(in session: SKTestSession) -> [[String: String]] {
         let sessionTransactions = session.allTransactions()
-        XCTAssertEqual(sessionTransactions.count, expectedTips.count, "Expected one completed local transaction per tip")
-        XCTAssertEqual(Set(sessionTransactions.map(\.productIdentifier)), Set(productIDs))
+        XCTAssertEqual(
+            sessionTransactions.count,
+            expectedTips.count,
+            "Expected one completed local transaction per tip"
+        )
+        XCTAssertEqual(
+            Set(sessionTransactions.map(\.productIdentifier)),
+            Set(expectedTips.map(\.productID))
+        )
         XCTAssertTrue(sessionTransactions.allSatisfy { $0.state == .purchased })
+        return sessionTransactions.map { item in
+            [
+                "productID": item.productIdentifier,
+                "state": item.state == .purchased ? "purchased" : "other"
+            ]
+        }
+    }
 
+    private func attachRecord(
+        queriedProducts: [[String: String]],
+        purchaseTransactions: [[String: String]],
+        allLocalTestTransactions: [[String: String]]
+    ) throws {
         let record: [String: Any] = [
             "environment": "LOCALTEST",
             "qualification": "Xcode StoreKitTest local catalog and transaction creation only. This does not qualify " +
                 "the Pleazyng purchase UI, App Store Sandbox transactions, or the Cloudflare Worker verifier.",
             "queriedProducts": queriedProducts,
             "createdTransactions": purchaseTransactions,
-            "allLocalTestTransactions": sessionTransactions.map { item in
-                [
-                    "productID": item.productIdentifier,
-                    "state": item.state == .purchased ? "purchased" : "other"
-                ]
-            },
+            "allLocalTestTransactions": allLocalTestTransactions,
             "appUIFlowTested": false,
             "workerVerificationTested": false
         ]

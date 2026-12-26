@@ -86,7 +86,7 @@ class PS5Release(unittest.TestCase):
         self.assertIn(name, verify["run"])
         attest = next(s for s in linux_steps if s.get("name") == "Attest x64 PS5 Linux archive")
         self.assertEqual(attest["with"]["subject-path"], name)
-        upload = next(s for s in linux_steps if s.get("name") == "Upload Linux ${{ matrix.arch }} artifacts")
+        upload = next(s for s in linux_steps if s.get("name") == "Upload Linux x64 artifacts")
         self.assertIn(name, upload["with"]["path"])
 
         release_steps = jobs["create-release"]["steps"]
