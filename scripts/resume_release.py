@@ -13,6 +13,7 @@ from verify_embedded_release_ci import latest_attempt_jobs, GateError
 
 REPOSITORY = 'snapetech-org/pleazyng'
 WORKFLOW = '.github/workflows/build.yml'
+PRIVATE_RUNNER_GROUP = 'ng-shared-main-jit'
 MAX_ATTEMPTS = 100
 ARTIFACT_PRODUCERS = {
     'android-apk': {'build-android'},
@@ -64,18 +65,20 @@ def inspect_run(run_id: int, *, get=api):
     history = [inventory(f'actions/runs/{run_id}/attempts/{number}/jobs', 'jobs', get, GateError)
                for number in range(1, attempt + 1)]
     newest = latest_attempt_jobs(history)
+    private_jobs = []
     if candidate_title.group(1) == 'hybrid':
         webos_job = 'Build WebOS TV package (ARMv7)'
         if not any(job.get('name') == webos_job for job in newest):
             raise GateError('A hybrid release resume requires its approved webOS capacity-overflow job.')
-        unexpected_private = sorted(
-            job['name'] for job in newest
+        private_jobs = [
+            job for job in newest
             if job.get('runner_name')
             and job.get('runner_group_name') not in {None, 'GitHub Actions'}
-            and job.get('name') != webos_job
-        )
+        ]
+        unexpected_private = sorted(job['name'] for job in private_jobs
+                                    if job.get('runner_group_name') != PRIVATE_RUNNER_GROUP)
         if unexpected_private:
-            raise GateError('Hybrid release resume found a private runner outside the webOS overflow lane: '
+            raise GateError('Hybrid release resume found a runner outside the approved shared JIT group: '
                             + ', '.join(unexpected_private))
     failed = sorted((job['name'] for job in newest
                      if job.get('status') == 'completed'
@@ -91,6 +94,18 @@ def inspect_run(run_id: int, *, get=api):
         if (identity.get('id') != run_id or identity.get('head_sha') != run['head_sha']
                 or not re.fullmatch(r'sha256:[0-9a-f]{64}', str(artifact.get('digest', '')))):
             raise GateError(f"Artifact source or digest is invalid: {artifact.get('name', '<unnamed>')}")
+    for job in private_jobs:
+        name = str(job.get('name', ''))
+        if name.startswith('Release CI / '):
+            selection = 'ci'
+        elif name.startswith('Build Samsung Tizen TV package'):
+            selection = 'tizen'
+        else:
+            selection = 'build'
+        prefix = f'runner-selection-{selection}-{run_id}-'
+        if not any(str(artifact.get('name', '')).startswith(prefix)
+                   and artifact.get('expired') is False for artifact in artifacts):
+            raise GateError(f'Private runner job lacks its source-bound selection receipt: {name}')
     # A skipped optional upload is expected when its channel is disabled.
     optional_steps = {
         'windows-store-x64-build': 'Upload Microsoft Store x64 payload',

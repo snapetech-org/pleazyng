@@ -103,6 +103,49 @@ class ResumeReleaseTests(unittest.TestCase):
                 inspect_run(77, get=self.api)
             self.run = old
 
+    def test_hybrid_resume_accepts_private_jit_with_source_bound_selection_receipt(self):
+        self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
+        self.pages[1].extend([
+            {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'success'},
+            {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'failure', 'runner_name': 'gha-kspld0-77-1-a1b2',
+             'runner_group_name': 'ng-shared-main-jit'},
+        ])
+        self.artifacts.append({'name': 'runner-selection-ci-77-1', 'expired': False,
+                               'digest': 'sha256:'+'f'*64,
+                               'workflow_run': {'id': 77, 'head_sha': 'a'*40}})
+
+        plan = inspect_run(77, get=self.api)
+
+        self.assertIn('Release CI / Android JVM and Native Tests', plan['failed_jobs'])
+
+    def test_hybrid_resume_rejects_private_jit_without_selection_receipt(self):
+        self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
+        self.pages[1].extend([
+            {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'success'},
+            {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'failure', 'runner_name': 'gha-kspld0-77-1-a1b2',
+             'runner_group_name': 'ng-shared-main-jit'},
+        ])
+
+        with self.assertRaisesRegex(GateError, 'selection receipt'):
+            inspect_run(77, get=self.api)
+
+    def test_hybrid_resume_rejects_private_runner_outside_approved_group(self):
+        self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
+        self.pages[1].extend([
+            {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'success'},
+            {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'failure', 'runner_name': 'unknown-runner',
+             'runner_group_name': 'unreviewed-private-group'},
+        ])
+
+        with self.assertRaisesRegex(GateError, 'approved shared JIT group'):
+            inspect_run(77, get=self.api)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -147,6 +147,10 @@ inputs are available, `python3 scripts/resume_release.py RUN_ID` requests a
 failed-jobs retry on the same immutable run. GitHub reruns the affected
 dependents. Console output includes the run URL.
 
+Hybrid recovery accepts private jobs only from `ng-shared-main-jit` and only
+when the run retains an unexpired source-bound runner-selection receipt for the
+corresponding CI, build, or Tizen lane.
+
 If the tag writer fails after **Record qualified source** succeeds, an operator
 with tag permission can verify the saved evidence with
 `python3 scripts/promote_qualified_release.py RUN_ID`. Add `--apply` to create
