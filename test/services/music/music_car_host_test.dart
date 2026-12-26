@@ -308,7 +308,10 @@ class PagedPlaylistClient extends CatalogClient {
     readsAt.add(offset);
     final length = lengthWithoutTotal;
     if (length != null) {
-      final rows = [for (int i = offset; i < length && i < offset + size!; i++) musicTrack('t$i')];
+      final rows = [
+        for (int i = offset; i < length && i < offset + size!; i++)
+          MediaItem.fromJson({...musicTrack('t$i').toJson(), 'playlistItemId': i + 1}),
+      ];
       final total = fallbackPageTotal(offset: offset, itemCount: rows.length, requestedSize: size);
       return LibraryPage(
         items: rows,
@@ -1120,6 +1123,10 @@ void main() {
         expect(music.selected, action == 'select' ? 204 : isNull);
       }
       expect(music.started?.map((item) => item.id), action == 'removed' ? isNull : List.generate(350, (i) => 't$i'));
+      expect(
+        music.started?.map((item) => item.playlistItemId),
+        action == 'removed' ? isNull : List.generate(350, (i) => i + 1),
+      );
       await tester.pumpWidget(const SizedBox());
       music.dispose();
       profiles.dispose();

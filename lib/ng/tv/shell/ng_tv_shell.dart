@@ -252,9 +252,9 @@ class NgTvShellState extends State<NgTvShell>
     UiHooks.openMusicDestination = _showMusicDestination;
     _copyWatchSync = NgCopyWatchSync(
       enabled: () => _libraryPrefs.mergeCopies && _libraryPrefs.shareWatched,
-      mark: (item, watched) async {
+      mark: (item, watched, operation) async {
         if (!mounted) return WatchMarkOutcome.skipped;
-        return WatchActions.setWatched(context, item, watched: watched);
+        return WatchActions.setWatched(context, item, watched: watched, copyWatchSyncOperation: operation);
       },
     );
     WidgetsBinding.instance.addObserver(this);

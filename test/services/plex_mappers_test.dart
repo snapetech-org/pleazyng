@@ -687,6 +687,52 @@ void main() {
       expect(video.hdrType, MediaHdrType.hlg);
     });
 
+    test('HDR10+ media and file hints survive fallback stream mapping', () {
+      for (final hint in [
+        (key: 'videoProfile', value: 'HDR10+'),
+        (key: 'file', value: '/movies/Film_HDR10+_H265.mkv'),
+      ]) {
+        final item = _mediaItemFromJson({
+          'ratingKey': 'hdr10plus',
+          'type': 'movie',
+          'title': 'Test',
+          'Media': [
+            {
+              'id': 1,
+              if (hint.key == 'videoProfile') hint.key: hint.value,
+              'Part': [
+                {'id': 2, if (hint.key == 'file') hint.key: hint.value},
+              ],
+            },
+          ],
+        }, serverId: ServerId(_serverId));
+
+        final video = item.mediaVersions!.single.parts.single.streams.single;
+        expect(video.hdr, isTrue, reason: hint.key);
+        expect(video.hdrType, MediaHdrType.hdr10Plus, reason: hint.key);
+      }
+    });
+
+    test('HDR10+ fallback hint matching ignores embedded and malformed text', () {
+      for (final file in ['/movies/Film.NOTHDR10+.mkv', '/movies/Film.HDR10++H265.mkv']) {
+        final item = _mediaItemFromJson({
+          'ratingKey': 'embedded-hdr10plus',
+          'type': 'movie',
+          'title': 'Test',
+          'Media': [
+            {
+              'id': 1,
+              'Part': [
+                {'id': 2, 'file': file},
+              ],
+            },
+          ],
+        }, serverId: ServerId(_serverId));
+
+        expect(item.mediaVersions!.single.parts.single.streams, isEmpty, reason: file);
+      }
+    });
+
     test('Media-level audio and file hints backfill streams when Part.Stream is absent', () {
       final json = {
         'ratingKey': '6048',

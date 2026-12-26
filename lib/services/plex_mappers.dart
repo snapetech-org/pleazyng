@@ -219,7 +219,11 @@ Set<String> _mediaDisplayHintTokens(Map<String, dynamic> media, Map? part) {
     media['extendedDisplayTitle'],
     part?['file'],
   ].whereType<Object>().map((value) => value.toString()).join(' ');
-  return RegExp(r'[a-z0-9]+').allMatches(text.toLowerCase()).map((match) => match.group(0)!).toSet();
+  final lowerText = text.toLowerCase();
+  final normalized = lowerText
+      .replaceAll(RegExp(r'(?<![a-z0-9])hdr10\+{2,}'), 'hdr10invalid ')
+      .replaceAll(RegExp(r'(?<![a-z0-9])hdr10\+(?!\+)'), 'hdr10plus ');
+  return RegExp(r'[a-z0-9]+').allMatches(normalized).map((match) => match.group(0)!).toSet();
 }
 
 MediaStreamKind _mediaStreamKindFromPlexType(Object? raw) {

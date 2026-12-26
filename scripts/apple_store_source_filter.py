@@ -200,7 +200,9 @@ def apply_apple_store_source_filter(root: Path) -> tuple[dict[Path, bytes], dict
         # two files. Frozen TV releases predate both sets of references.
         shell = "lib/ng/tv/shell/ng_tv_shell.dart"
         destinations = "lib/ng/tv/shell/ng_configured_destinations.dart"
-        if (root / destinations).is_file() or "GameLibraryController" in (root / shell).read_text():
+        has_destinations = (root / destinations).is_file()
+        has_game_library_reference = "GameLibraryController" in (root / shell).read_text()
+        if has_destinations or has_game_library_reference:
             imports = (
                 ("import '../../../games/game_library_controller.dart';\n", "", "TV game library import"),
                 ("import '../../../games/romm/romm_controller.dart';\n", "", "TV RomM import"),
@@ -211,12 +213,13 @@ def apply_apple_store_source_filter(root: Path) -> tuple[dict[Path, bytes], dict
                 ("            remoteConfigured ||\n            _storedDestinations.contains('tab:games'))",
                  "            remoteConfigured)", "TV game connector availability"),
             )
-            changes[destinations] = imports + (
-                ("  final games = await read(GameLibraryController.preferenceKey);\n", "", "TV game library read"),
-                ("  final romm = await read(RommController.preferenceKey);\n", "", "TV RomM read"),
-                ("    if (populated(games['hosts']) || games['steamAccountId'] is String || "
-                 "populated(romm['connections'])) 'tab:games',\n", "", "TV configured Games destination"),
-            )
+            if has_destinations:
+                changes[destinations] = imports + (
+                    ("  final games = await read(GameLibraryController.preferenceKey);\n", "", "TV game library read"),
+                    ("  final romm = await read(RommController.preferenceKey);\n", "", "TV RomM read"),
+                    ("    if (populated(games['hosts']) || games['steamAccountId'] is String || "
+                     "populated(romm['connections'])) 'tab:games',\n", "", "TV configured Games destination"),
+                )
         changes["lib/ng/tv/settings/pages/ng_set_system.dart"] = (
             ("import '../../games/ng_game_settings_row.dart';\n", "", "TV Games settings import"),
             ("          if (allowGames) const NgGameSettingsRow(),\n", "", "TV Games settings route"),

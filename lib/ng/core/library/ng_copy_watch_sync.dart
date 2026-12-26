@@ -137,7 +137,7 @@ class NgCopyWatchSync {
   final bool Function() enabled;
 
   /// Marks one copy (the app's normal watch action, so offline queues and trackers behave as usual).
-  final Future<WatchMarkOutcome> Function(MediaItem item, bool watched) mark;
+  final Future<WatchMarkOutcome> Function(MediaItem item, bool watched, Object operation) mark;
   final NgCopyRegistry _registry;
   late final StreamSubscription<WatchStateEvent> _subscription;
 
@@ -152,7 +152,17 @@ class NgCopyWatchSync {
     final key = copy.globalKey;
     final operation = _pending[key] = Object();
     try {
-      final result = await mark(copy, watched);
+      final result = await mark(copy, watched, operation);
+      if (!identical(_pending[key], operation)) {
+        // A newer mark or an explicit event superseded this write while it
+        // was in flight. Its server completion may have landed last, so
+        // restore the most recent known intent after the stale write settles.
+        final desired = _known[key];
+        if (enabled() && desired != null && desired != watched) {
+          unawaited(_mark(copy, desired));
+        }
+        return;
+      }
       if (result == WatchMarkOutcome.skipped && identical(_pending[key], operation)) _known[key] = null;
     } catch (error) {
       if (identical(_pending[key], operation)) _known[key] = null;
@@ -163,6 +173,13 @@ class NgCopyWatchSync {
   }
 
   void _onEvent(WatchStateEvent event) {
+    final operation = event.copyWatchSyncOperation;
+    if (operation != null && !identical(_pending[event.globalKey], operation)) {
+      // This is a completion from a superseded sibling write. _mark will
+      // restore the latest intent when that write returns; don't let its event
+      // fan the stale state back across the group first.
+      return;
+    }
     final watched = switch (event.changeType) {
       WatchStateChangeType.watched => event.isNowWatched ?? true,
       WatchStateChangeType.unwatched => event.isNowWatched ?? false,

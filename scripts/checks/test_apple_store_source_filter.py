@@ -52,6 +52,23 @@ class AppleStoreSourceFilterTest(unittest.TestCase):
         for path in originals:
             self.assertEqual(path.read_bytes(), (ROOT / path.relative_to(self.root)).read_bytes())
 
+    def test_tv_shell_game_hooks_are_removed_without_configured_destinations_file(self):
+        (self.root / DESTINATIONS).unlink()
+
+        originals, receipt = apply_apple_store_source_filter(self.root)
+
+        self.assertEqual({entry["path"] for entry in receipt["files"]}, {*BASE, SHELL, SYSTEM})
+        shell = (self.root / SHELL).read_text()
+        self.assertNotIn("GameLibraryController", shell)
+        self.assertNotIn("RommController", shell)
+        self.assertNotIn("tab:games", shell)
+        self.assertNotIn("NgGamesHost", shell)
+        self.assertFalse((self.root / DESTINATIONS).exists())
+
+        restore_apple_store_source_filter(originals)
+        for path in originals:
+            self.assertEqual(path.read_bytes(), (ROOT / path.relative_to(self.root)).read_bytes())
+
     def test_legacy_layout_without_tv_shell(self):
         shutil.rmtree(self.root / "lib/ng")
         profile = self.root / "lib/navigation/profile_session_screen.dart"

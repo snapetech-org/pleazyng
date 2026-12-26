@@ -41,6 +41,7 @@ class WatchActions {
     MediaItem item, {
     required bool watched,
     bool? offline,
+    Object? copyWatchSyncOperation,
   }) async {
     final isOffline = offline ?? context.read<OfflineModeProvider>().isOffline;
     final serverId = item.serverId;
@@ -81,6 +82,7 @@ class WatchActions {
       cacheServerId: client.cacheServerId,
       serverAcknowledged: true,
       pendingActionsReconciled: sync != null,
+      copyWatchSyncOperation: copyWatchSyncOperation,
     );
     unawaited(
       watched

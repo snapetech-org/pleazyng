@@ -72,7 +72,7 @@ void main() {
       var calls = 0;
       final sync = NgCopyWatchSync(
         enabled: () => true,
-        mark: (item, watched) async {
+        mark: (item, watched, operation) async {
           if (++calls == 1) return delayed.future;
           return WatchMarkOutcome.marked;
         },
@@ -98,6 +98,71 @@ void main() {
     });
   }
 
+  test('a late successful sibling write cannot undo the newer opposite mark', () async {
+    final r = NgCopyRegistry.instance
+      ..clear()
+      ..addAll([_group('ab')]);
+    addTearDown(r.clear);
+    final olderWrite = Completer<void>();
+    final serverState = <String, bool>{'a': false, 'b': false};
+    final calls = <String>[];
+    final sync = NgCopyWatchSync(
+      enabled: () => true,
+      mark: (item, watched, operation) async {
+        calls.add('${item.id}:$watched');
+        if (item.id == 'b' && watched) await olderWrite.future;
+        serverState[item.id] = watched;
+        WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched, copyWatchSyncOperation: operation);
+        return WatchMarkOutcome.marked;
+      },
+    );
+    addTearDown(sync.dispose);
+
+    WatchStateNotifier().notifyWatched(item: _copy('a', 'a'), isNowWatched: true);
+    await pumpEventQueue();
+    WatchStateNotifier().notifyWatched(item: _copy('a', 'a'), isNowWatched: false);
+    await pumpEventQueue();
+    expect(serverState['b'], isFalse);
+
+    olderWrite.complete();
+    await pumpEventQueue();
+    expect(calls, ['b:true', 'b:false', 'b:false']);
+    expect(serverState, {'a': false, 'b': false});
+  });
+
+  test('a newer explicit user event supersedes an in-flight sibling write', () async {
+    final r = NgCopyRegistry.instance
+      ..clear()
+      ..addAll([_group('ab')]);
+    addTearDown(r.clear);
+    final olderWrite = Completer<void>();
+    final serverState = <String, bool>{'a': false, 'b': false};
+    final calls = <String>[];
+    final sync = NgCopyWatchSync(
+      enabled: () => true,
+      mark: (item, watched, operation) async {
+        calls.add('${item.id}:$watched');
+        if (item.id == 'b' && watched) await olderWrite.future;
+        serverState[item.id] = watched;
+        WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched, copyWatchSyncOperation: operation);
+        return WatchMarkOutcome.marked;
+      },
+    );
+    addTearDown(sync.dispose);
+
+    WatchStateNotifier().notifyWatched(item: _copy('a', 'a'), isNowWatched: true);
+    await pumpEventQueue();
+    // A direct user mark on B must stay authoritative over the pending sync write.
+    serverState['b'] = false;
+    WatchStateNotifier().notifyWatched(item: _copy('b', 'b'), isNowWatched: false);
+    await pumpEventQueue();
+
+    olderWrite.complete();
+    await pumpEventQueue();
+    expect(calls, ['b:true', 'a:false', 'b:false']);
+    expect(serverState, {'a': false, 'b': false});
+  });
+
   test('skipped and failed marks retry, offline queue accepts once', () async {
     final r = NgCopyRegistry.instance
       ..clear()
@@ -106,7 +171,7 @@ void main() {
     var attempts = 0;
     final sync = NgCopyWatchSync(
       enabled: () => true,
-      mark: (item, watched) async {
+      mark: (item, watched, operation) async {
         attempts++;
         if (attempts == 1) return WatchMarkOutcome.skipped;
         if (attempts == 2) throw StateError('offline');
@@ -141,10 +206,10 @@ void main() {
     final sync = NgCopyWatchSync(
       enabled: () => enabled,
       events: events.stream,
-      mark: (item, watched) async {
+      mark: (item, watched, operation) async {
         marked.add('${item.id}:$watched');
         // The real watch action reports the copy it marked.
-        WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched);
+        WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched, copyWatchSyncOperation: operation);
         return WatchMarkOutcome.marked;
       },
     );
@@ -185,7 +250,7 @@ void main() {
     final sync = NgCopyWatchSync(
       enabled: () => true,
       events: events.stream,
-      mark: (item, watched) async {
+      mark: (item, watched, operation) async {
         marked.add('${item.id}:$watched');
         return WatchMarkOutcome.marked;
       },

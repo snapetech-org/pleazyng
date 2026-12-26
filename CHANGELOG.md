@@ -10,6 +10,7 @@
 - Match Android emulator firmware paths to the native UTF-8 byte limit before starting the isolated worker.
 - Normalize origin-only Steam invites before opening the native desktop player, and restore the connector grid when profile changes remove its selected category.
 - Validate playlist occurrence identity across every page, reject overlapping or changed windows, and cap retained membership data.
+- Preserve HDR10+ fallback labels, tolerate Apple TV source trees without the configurable destinations file, and keep stale copy watch-sync completions from overriding newer marks.
 - Fail Steam authorization before sending when ticket encryption fails, and erase temporary authorization secrets.
 - Reject incoming music handoffs as soon as host shutdown begins, and discard commit results that finish after endpoint reset.
 - Retry native Dolby Vision lease activation when Wayland DRM offers become available after the first render.

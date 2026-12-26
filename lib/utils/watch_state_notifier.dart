@@ -100,6 +100,11 @@ class WatchStateEvent with HierarchicalEventMixin {
   /// Null for events nothing will ever settle.
   final WatchPatchId? patchId;
 
+  /// Opaque identity for a watch write initiated by copy synchronization.
+  /// A late completion can then be recognized without confusing an explicit
+  /// user event with an older sibling write.
+  final Object? copyWatchSyncOperation;
+
   WatchStateEvent({
     required this.itemId,
     required this.serverId,
@@ -112,6 +117,7 @@ class WatchStateEvent with HierarchicalEventMixin {
     this.serverAcknowledged = false,
     this.pendingActionsReconciled = false,
     this.patchId,
+    this.copyWatchSyncOperation,
   }) : globalKey = buildGlobalKey(ServerId(serverId), itemId);
 
   /// `serverId:librarySectionID`, matching [MediaLibrary.globalKey]. Null when
@@ -154,6 +160,7 @@ class WatchStateNotifier extends BaseNotifier<WatchStateEvent> {
     bool serverAcknowledged = false,
     bool pendingActionsReconciled = false,
     WatchPatchId? patchId,
+    Object? copyWatchSyncOperation,
   }) {
     final serverId = serverIdForEvent(item, notifier: 'WatchStateNotifier', event: 'watched');
     if (serverId == null) return null;
@@ -170,6 +177,7 @@ class WatchStateNotifier extends BaseNotifier<WatchStateEvent> {
         serverAcknowledged: serverAcknowledged,
         pendingActionsReconciled: pendingActionsReconciled,
         patchId: id,
+        copyWatchSyncOperation: copyWatchSyncOperation,
       ),
     );
     return id;
