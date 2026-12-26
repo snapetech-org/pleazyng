@@ -18,7 +18,7 @@ import urllib.parse
 from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'aerynos'))
-from qualify import AppQA, capture_audio, check_playback_routes, ocr_label_groups
+from qualify import AppQA, PLAYBACK_DETAIL_TEXT, capture_audio, check_playback_routes, ocr_label_groups
 
 
 class GuestFormReadbackTests(unittest.TestCase):
@@ -88,6 +88,22 @@ class GuestFormReadbackTests(unittest.TestCase):
 
 
 class PlaybackMeasurementsTests(unittest.TestCase):
+    def test_movie_detail_back_waits_for_accessible_action_after_visible_detail(self):
+        app = AppQA.__new__(AppQA)
+        events = []
+        app.wait_for_visible_text = Mock(side_effect=lambda label: events.append(('visible', label)))
+        app.wait = Mock(side_effect=lambda label: events.append(('wait', label)))
+        app.ui = Mock(side_effect=lambda *args: events.append(('ui', *args)))
+
+        app.leave_movie_details()
+
+        self.assertEqual(events, [
+            ('visible', PLAYBACK_DETAIL_TEXT),
+            ('wait', 'Back'),
+            ('ui', 'click', 'Back'),
+            ('visible', 'Recently Added in Maestro Movies'),
+        ])
+
     def test_direct_fixture_serves_scratch_input_and_retains_evidence_in_distinct_output(self):
         import urllib.request
         with tempfile.TemporaryDirectory() as directory:

@@ -573,9 +573,13 @@ class AppQA:
         self.guest.screenshot(self.evidence / 'fullscreen.png')
         self.key('esc')
         self.ui('click', 'Back')
-        # Verify the unique detail description between the player's Back
-        # control and the detail screen's Back control.
+        self.leave_movie_details()
+
+    def leave_movie_details(self):
+        # The rendered detail text can appear just before its Back button is
+        # exposed in AT-SPI. Wait for the action before clicking it.
         self.wait_for_visible_text(PLAYBACK_DETAIL_TEXT)
+        self.wait('Back')
         self.ui('click', 'Back')
         self.wait_for_visible_text('Recently Added in Maestro Movies')
 
