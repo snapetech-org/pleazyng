@@ -33,18 +33,21 @@ tags:
     visible: "(?s)^Maestro Artist.*"
     timeout: 15000
 - assertNotVisible: "(?i).*connection timeout.*"
+- tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Artists$"
 - tapOn: "Albums"
 - extendedWaitUntil:
     visible: "(?s)^Regression Album.*"
     timeout: 15000
+- tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Albums$"
 - tapOn: "Tracks"
 - extendedWaitUntil:
     visible: "(?s)^Resilient Track.*"
     timeout: 15000
+- tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Tracks$"
 - tapOn: "Folders"
