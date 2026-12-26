@@ -1,0 +1,35 @@
+appId: org.snapetech.pleazyng
+name: Enter the E2E guest profile name
+env:
+  TV_REMOTE_NAV: ${TV_REMOTE_NAV || "false"}
+---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      # The TV profile field opens Pleazyng's on-screen keyboard on Select; it
+      # is not a native text field and Maestro inputText cannot fill it.
+      - pressKey: ENTER
+      - extendedWaitUntil:
+          visible: "^Save$"
+          timeout: 10000
+      - tapOn: "^Shift$"
+      - tapOn: "^E$"
+      - tapOn: "^2$"
+      - tapOn: "^Shift$"
+      - tapOn: "^E$"
+      - tapOn: "^Space$"
+      - tapOn: "^Shift$"
+      - tapOn: "^G$"
+      - tapOn: "^u$"
+      - tapOn: "^e$"
+      - tapOn: "^s$"
+      - tapOn: "^t$"
+      - tapOn: "^Save$"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - inputText: "E2E Guest"
+      - hideKeyboard

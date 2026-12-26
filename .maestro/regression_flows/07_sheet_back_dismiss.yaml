@@ -41,6 +41,7 @@ tags:
     timeout: 15000
 # The per-library menu is a nested page of the same sheet now that the host
 # exists, so Back returns to the library list instead of tearing the sheet down.
+- tapOn: "Options"
 - tapOn: "Library options"
 - extendedWaitUntil:
     visible: "(?s).*Refresh Metadata.*"

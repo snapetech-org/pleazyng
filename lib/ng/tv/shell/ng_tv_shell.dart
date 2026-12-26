@@ -195,7 +195,17 @@ class NgTvShellState extends State<NgTvShell>
     unawaited(_destinationChanges?.cancel());
     _storedDestinations = const {};
     if (sources == null || profile == null) return;
-    final repository = sources.repository;
+    unawaited(_bindDestinationRepository(sources, profile, sources.generation, scope));
+  }
+
+  Future<void> _bindDestinationRepository(
+    SourceController sources,
+    String profile,
+    int generation,
+    Record scope,
+  ) async {
+    final repository = await readySourceRepository(sources, profileId: profile, generation: generation);
+    if (!mounted || scope != _destinationScope || repository == null) return;
     Future<void> refresh() async {
       final read = ++_destinationRead;
       final ids = await configuredPreferenceDestinations(repository, profile);

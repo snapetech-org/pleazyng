@@ -65,15 +65,16 @@ class PrimaryViewPluginRegistryTest(unittest.TestCase):
 
     def test_workspace_probe_covers_every_desktop_release_architecture(self) -> None:
         for entry in (
-            "platform: linux\n            arch: x64\n            runner: ubuntu-24.04",
-            "platform: linux\n            arch: arm64\n            runner: ubuntu-24.04-arm",
-            "platform: windows\n            arch: x64\n            runner: windows-2025",
-            "platform: windows\n            arch: arm64\n            runner: windows-11-vs2026-arm",
-            "platform: macos\n            arch: x64\n            runner: macos-26-intel",
-            "platform: macos\n            arch: arm64\n            runner: macos-26",
+            '"platform":"linux","arch":"x64","runner":"ubuntu-24.04"',
+            '"platform":"linux","arch":"arm64","runner":"ubuntu-24.04-arm"',
+            '"platform":"windows","arch":"x64","runner":"windows-2025"',
+            '"platform":"windows","arch":"arm64","runner":"windows-11-vs2026-arm"',
+            '"platform":"macos","arch":"x64","runner":"macos-26-intel"',
+            '"platform":"macos","arch":"arm64","runner":"macos-26"',
         ):
             with self.subTest(entry=entry):
                 self.assertIn(entry, self.workflow)
+        self.assertIn("include: ${{ fromJSON(inputs.lane", self.workflow)
         self.assertIn("scripts/checks/test_qualify_workspace_views.py", self.workflow)
 
     def test_linux_arm64_bootstraps_the_pinned_flutter_source_revision(self) -> None:

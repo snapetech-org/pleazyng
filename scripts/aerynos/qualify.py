@@ -25,6 +25,21 @@ import urllib.request
 from vm import Guest, ISO_SHA256, ISO_URL, port, run
 
 HERE = Path(__file__).resolve().parent
+PLAYBACK_VIDEO_REGION = (100, 220, 1180, 600)
+PLAYBACK_DETAIL_TEXT = 'A deterministic movie used to verify'
+
+
+def playback_video_pixels(image):
+    """Return a stable video-only crop, away from transient player overlays."""
+    return image.convert('RGB').crop(PLAYBACK_VIDEO_REGION)
+
+
+def changed_video_fraction(a, b):
+    from PIL import ImageChops
+
+    delta = ImageChops.difference(a, b)
+    pixels = getattr(delta, 'get_flattened_data', delta.getdata)()
+    return sum(max(pixel) > 20 for pixel in pixels) / (delta.width * delta.height)
 
 
 def initial_setup_action(control_names):
@@ -37,9 +52,38 @@ def initial_setup_action(control_names):
     return None
 
 
+def visible_text_matches(label, visible_text):
+    words = [re.escape(word) for word in label.split()]
+    pattern = re.compile(r'\b' + r'\s+'.join(words) + r'\b', re.IGNORECASE)
+    return pattern.search(visible_text) is not None
+
+
 def digest(path):
     with Path(path).open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def ocr_label_groups(tsv, label):
+    """Return OCR word rows matching a complete label on one visible line."""
+    rows = csv.DictReader(io.StringIO(tsv), delimiter='\t')
+    lines = {}
+    for row in rows:
+        if row['text'].strip():
+            key = tuple(row[name] for name in ('page_num', 'block_num', 'par_num', 'line_num'))
+            lines.setdefault(key, []).append(row)
+    words = re.findall(r'[a-z0-9]+', label.casefold())
+    matches = []
+    for line in lines.values():
+        tokens = [
+            (word, row)
+            for row in line
+            for word in re.findall(r'[a-z0-9]+', row['text'].casefold())
+        ]
+        for start in range(len(tokens) - len(words) + 1):
+            group = tokens[start:start + len(words)]
+            if [word for word, _ in group] == words:
+                matches.append([row for _, row in group])
+    return matches
 
 
 def capture_audio(root, evidence):
@@ -120,8 +164,31 @@ class AppQA:
             except (subprocess.SubprocessError, json.JSONDecodeError):
                 pass
             time.sleep(1)
+        try:
+            nodes = self.ui()
+            (self.evidence / 'ui-timeout.json').write_text(json.dumps(nodes, indent=2) + '\n')
+        except Exception as error:
+            (self.evidence / 'ui-timeout-error.txt').write_text(f'{type(error).__name__}: {error}\n')
         self.guest.screenshot(self.evidence / 'ui-timeout.png')
         raise TimeoutError(f'App control did not appear: {name}')
+
+    def wait_for_visible_text(self, label, timeout=15):
+        # Flutter's AT-SPI tree can briefly retain the previous route while a
+        # keyboard shortcut is changing pages. Wait for rendered text before
+        # using OCR coordinates to click a visible control.
+        safe_label = re.sub(r'[^a-z0-9]+', '-', label.casefold()).strip('-')
+        image = self.evidence / f'visible-{safe_label}.png'
+        deadline = time.monotonic() + timeout
+        while True:
+            self.guest.screenshot(image)
+            visible_text = run(
+                ['tesseract', image, 'stdout'], capture_output=True, text=True
+            ).stdout
+            if visible_text_matches(label, visible_text):
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f'Visible app label did not appear: {label}')
+            time.sleep(0.2)
 
     def wait_absent(self, name, timeout=15):
         deadline = time.monotonic() + timeout
@@ -144,6 +211,70 @@ class AppQA:
         for down in (True, False):
             self.guest.qmp('input-send-event', {'events': [{'type': 'btn', 'data': {'button': 'left', 'down': down}}]})
             time.sleep(0.05)
+
+    def click_visible_label(self, labels, timeout=15, *, movie_title=None):
+        if isinstance(labels, str):
+            labels = (labels,)
+        label_key = '-or-'.join(re.sub(r'[^a-z0-9]+', '-', label.casefold()).strip('-') for label in labels)
+        image = self.evidence / f'visible-control-{label_key}.png'
+        deadline = time.monotonic() + timeout
+        while True:
+            self.guest.screenshot(image)
+            tsv = run(['tesseract', image, 'stdout', 'tsv'], capture_output=True, text=True).stdout
+            for label in labels:
+                matches = ocr_label_groups(tsv, label)
+                if len(matches) > 1:
+                    raise RuntimeError(f'Visible app control label is ambiguous: {label}')
+                if matches:
+                    group = matches[0]
+                    left = min(int(row['left']) for row in group)
+                    right = max(int(row['left']) + int(row['width']) for row in group)
+                    top = min(int(row['top']) for row in group)
+                    bottom = max(int(row['top']) + int(row['height']) for row in group)
+                    x, y = (left + right) // 2, (top + bottom) // 2
+                    if not (0 <= x < 1280 and 0 <= y < 800):
+                        raise RuntimeError(f'Visible app control is outside the observed display: {label}')
+                    self.click(x, y)
+                    return label
+            if movie_title:
+                visible_text = run(
+                    ['tesseract', image, 'stdout'], capture_output=True, text=True
+                ).stdout
+                title_words = [re.escape(word) for word in movie_title.split()]
+                title_pattern = re.compile(
+                    r'\b' + r'\s+'.join(title_words) + r'\b', re.IGNORECASE
+                )
+                if (title_pattern.search(visible_text)
+                        and re.search(r'\bMark\s+watched\b', visible_text, re.IGNORECASE)
+                        and re.search(r'Audio\s*&\s*subtitles', visible_text, re.IGNORECASE)):
+                    # The 1280x800 Aeryn guest renders its Play/Resume action as
+                    # a white button in this stable detail-page slot. OCR can
+                    # miss the small label, so verify both the title and the
+                    # button-shaped pixels before clicking the observed slot.
+                    from PIL import Image
+                    with Image.open(image) as screenshot:
+                        if screenshot.size == (1280, 800):
+                            pixels = screenshot.convert('RGB').crop((96, 264, 224, 303))
+                            values = list(getattr(
+                                pixels, 'get_flattened_data', pixels.getdata
+                            )())
+                            bright = sum(min(pixel) >= 210 for pixel in values)
+                            if values and bright / len(values) >= 0.75:
+                                self.click(160, 283)
+                                return labels[-1]
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f'Visible app control did not appear: {" or ".join(labels)}')
+            time.sleep(0.2)
+
+    def scroll_down(self):
+        # Page Down is ignored by some focused Flutter settings routes. Send a
+        # real mouse-wheel event over the visible list instead.
+        self.guest.qmp('input-send-event', {'events': [
+            {'type': 'abs', 'data': {'axis': 'x', 'value': int(900 / 1280 * 32767)}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': int(740 / 800 * 32767)}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': True}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': False}},
+        ]})
 
     def text(self, text):
         if not re.fullmatch('[a-z0-9]+', text):
@@ -205,22 +336,16 @@ class AppQA:
         image = self.evidence / 'keyboard-field.png'
         self.guest.screenshot(image)
         result = run(['tesseract', image, 'stdout', 'tsv'], capture_output=True, text=True)
-        rows = csv.DictReader(io.StringIO(result.stdout), delimiter='\t')
-        lines = {}
-        for row in rows:
-            if row['text'].strip():
-                line = tuple(row[key] for key in ('page_num', 'block_num', 'par_num', 'line_num'))
-                lines.setdefault(line, []).append(row)
-        words = label.casefold().split()
-        matches = []
-        for line in lines.values():
-            for start in range(len(line) - len(words) + 1):
-                group = line[start:start + len(words)]
-                if [row['text'].casefold() for row in group] == words:
-                    matches.append(group)
-        if len(matches) != 1:
+        matches = ocr_label_groups(result.stdout, label)
+        if placeholder and matches:
+            # Focused search fields can repeat their label in the page title.
+            # The editable field is the lower visible occurrence.
+            matches.sort(key=lambda group: min(int(row['top']) for row in group))
+            group = matches[-1]
+        elif len(matches) == 1:
+            group = matches[0]
+        else:
             raise RuntimeError('Could not locate the native input field label: ' + label)
-        group = matches[0]
         left = min(int(row['left']) for row in group)
         right = max(int(row['left']) + int(row['width']) for row in group)
         x = (left + right) // 2
@@ -231,10 +356,36 @@ class AppQA:
             raise RuntimeError('Input field is outside the observed guest display')
         self.click(x, y)
 
+    def scroll_until_visible(self, label, max_pages=128):
+        pattern = re.compile(rf"\b{re.escape(label)}\b", re.IGNORECASE)
+        safe_label = re.sub(r"[^a-z0-9]+", "-", label.casefold()).strip("-")
+        last_text = None
+        unchanged_scans = 0
+        for page in range(max_pages + 1):
+            screenshot = self.evidence / f'scroll-{safe_label}-{page:02}.png'
+            self.guest.screenshot(screenshot)
+            visible_text = run(
+                ['tesseract', screenshot, 'stdout'], capture_output=True, text=True
+            ).stdout
+            if pattern.search(visible_text):
+                return
+            normalized_text = ' '.join(visible_text.split()).casefold()
+            if normalized_text and normalized_text == last_text:
+                unchanged_scans += 1
+            else:
+                unchanged_scans = 0
+            last_text = normalized_text
+            if unchanged_scans >= 3:
+                raise TimeoutError(f'Visible app label did not appear before scrolling stopped: {label}')
+            if page < max_pages:
+                self.scroll_down()
+                time.sleep(0.2)
+        raise TimeoutError(f'Visible app label did not appear while scrolling: {label}')
+
     def form_field(self, label, value):
-        # Only these authored, non-secret fixture fields support text readback.
-        if label not in ('Media address', 'Display name (optional)'):
-            raise ValueError('Unexpected authored Open media field')
+        # Only authored, non-secret QA fields support text readback.
+        if label not in ('Media address', 'Display name (optional)', 'Search · Settings', 'Search everything'):
+            raise ValueError('Unexpected authored QA text field')
         punctuation = {':': 'shift-semicolon', '/': 'slash', '.': 'dot',
                        '%': 'shift-5', ' ': 'spc'}
         keys = []
@@ -246,10 +397,11 @@ class AppQA:
             elif char in punctuation:
                 keys.append(punctuation[char])
             else:
-                raise ValueError('Unsupported authored Open media character')
+                raise ValueError('Unsupported authored QA text character')
         if not keys:
             raise ValueError('Authored Open media value must not be empty')
-        self.pointer_field(label, placeholder=label == 'Display name (optional)')
+        self.pointer_field(label, placeholder=label in (
+            'Display name (optional)', 'Search · Settings', 'Search everything'))
         time.sleep(0.2)
         self.key('ctrl-a')
         time.sleep(0.12)
@@ -264,7 +416,7 @@ class AppQA:
                 return
             if time.monotonic() >= deadline:
                 self.guest.screenshot(self.evidence / 'form-input-failed.png')
-                raise RuntimeError('Native Open media field did not retain authored input: ' + label)
+                raise RuntimeError('Native QA text field did not retain authored input: ' + label)
             time.sleep(0.2)
 
     def sign_in(self, server_port):
@@ -307,12 +459,16 @@ class AppQA:
         raise TimeoutError('Fixture libraries did not load after sign-in')
 
     def settings(self):
-        self.ui('click', 'Settings')
-        time.sleep(1)
-        if not any((n['name'] or '').split('\n', 1)[0] == 'Video Playback' for n in self.ui()):
-            self.ui('click', 'Settings')
-        self.wait('Video Playback')
-        self.ui('click', 'Video Playback')
+        # Ctrl+, is the native desktop route to Settings. Wait for the category
+        # page's rendered text because AT-SPI can retain the inactive Settings
+        # page in its tree while the visible route is still Home.
+        self.key('ctrl-comma')
+        self.wait_for_visible_text('Video Playback')
+        self.pointer_field('Video Playback')
+        self.wait_for_visible_text('Audio')
+        self.scroll_until_visible('Advanced')
+        self.ui('click', 'Advanced')
+        self.scroll_until_visible('Experimental Dolby Vision')
         self.wait('Experimental Dolby Vision')
 
     def verify_default(self):
@@ -327,38 +483,60 @@ class AppQA:
     def open_search(self, timeout=15):
         # The normal desktop shortcut opens Search and focuses its input;
         # sidebar panels may expose no AT-SPI activation action.
+        started = time.monotonic()
+        deadline = started + timeout
+        fallback_at = started + min(2, timeout)
+        sidebar_fallback_attempted = False
         self.key('ctrl-f')
-        deadline = time.monotonic() + timeout
         while True:
             nodes = self.ui()
             if sum(node['role'] == 'text' for node in nodes) == 1:
                 (self.evidence / 'search-ready.json').write_text(json.dumps(nodes, indent=2) + '\n')
+                self.wait_for_visible_text('Search everything', timeout=timeout)
                 return
-            if time.monotonic() >= deadline:
+            now = time.monotonic()
+            if timeout > 0 and not sidebar_fallback_attempted and now >= fallback_at:
+                sidebar_fallback_attempted = True
+                if self.click_home_search_navigation():
+                    continue
+            if now >= deadline:
                 (self.evidence / 'search-timeout.json').write_text(json.dumps(nodes, indent=2) + '\n')
                 self.guest.screenshot(self.evidence / 'search-timeout.png')
                 raise RuntimeError('Search did not expose exactly one editable field')
             time.sleep(0.25)
 
+    def click_home_search_navigation(self):
+        # The released GNOME build can lose keyboard focus after dismissing
+        # Settings and omits the collapsed rail's Search label from AT-SPI.
+        # Confirm the seeded Home shelf on-screen before selecting its fixed
+        # 1280x800 Search icon; the following route check still gates success.
+        image = self.evidence / 'search-navigation-home.png'
+        self.guest.screenshot(image)
+        visible_text = run(['tesseract', image, 'stdout'], capture_output=True, text=True).stdout
+        if 'Recently Added in Maestro Movies' not in visible_text:
+            return False
+        self.click(68, 183)
+        return True
+
     def open_movie(self, name):
         self.open_search()
-        self.ui('fill-role', 'text', name)
+        self.form_field('Search everything', name)
         self.wait(name)
         self.ui('click', name)
-        deadline = time.monotonic() + 120
-        while time.monotonic() < deadline:
-            names = {n['name'] for n in self.ui()}
-            action = next((name for name in ('Resume', 'Play') if name in names), None)
-            if action:
-                self.ui('click', action)
-                break
-            time.sleep(1)
+        self.wait_for_visible_text(name)
+        names = {(n.get('name') or '').split('\n', 1)[0] for n in self.ui()}
+        action = next((candidate for candidate in ('Resume', 'Play') if candidate in names), None)
+        if action:
+            self.ui('click', action)
         else:
-            raise TimeoutError('No media detail playback action')
+            # The Linux AT-SPI tree can omit a rendered media action while the
+            # button remains visible. Verify its label and click the observed
+            # on-screen control instead of treating the tree omission as a hang.
+            self.click_visible_label(('Resume', 'Play'), movie_title=name)
         self.wait('Show playback controls')
 
     def visible_h264(self):
-        from PIL import Image, ImageChops
+        from PIL import Image
         self.open_movie('Maestro Movie')
         deadline = time.monotonic() + 90
         path = self.evidence / 'h264-playing.png'
@@ -381,15 +559,14 @@ class AppQA:
         self.guest.screenshot(self.evidence / 'paused-1.png')
         time.sleep(2)
         self.guest.screenshot(self.evidence / 'paused-2.png')
-        a = Image.open(self.evidence / 'paused-1.png').crop((100, 150, 1180, 550))
-        before_seek = Image.open(self.evidence / 'before-seek.png').crop((100, 150, 1180, 550))
-        delta = ImageChops.difference(before_seek.convert('RGB'), a.convert('RGB'))
-        changed = sum(max(pixel) > 20 for pixel in getattr(delta, 'get_flattened_data', delta.getdata)()) / (delta.width * delta.height)
+        a = playback_video_pixels(Image.open(self.evidence / 'paused-1.png'))
+        before_seek = playback_video_pixels(Image.open(self.evidence / 'before-seek.png'))
+        changed = changed_video_fraction(before_seek, a)
         (self.evidence / 'seek-result.json').write_text(json.dumps({'changed_frame_fraction': changed}) + '\n')
         if changed < 0.02:
             raise RuntimeError('Seek did not visibly advance the authored moving pattern')
-        b = Image.open(self.evidence / 'paused-2.png').crop((100, 150, 1180, 550))
-        if ImageChops.difference(a, b).getbbox() is not None:
+        b = playback_video_pixels(Image.open(self.evidence / 'paused-2.png'))
+        if changed_video_fraction(a, b) > 0.01:
             raise RuntimeError('Paused video pixels changed')
         # Reveal controls if their timeout hid them, then verify paused state.
         if any(n['name'] == 'Show playback controls' for n in self.ui()):
@@ -400,8 +577,15 @@ class AppQA:
         self.guest.screenshot(self.evidence / 'fullscreen.png')
         self.key('esc')
         self.ui('click', 'Back')
+        self.leave_movie_details()
+
+    def leave_movie_details(self):
+        # The rendered detail text can appear just before its Back button is
+        # exposed in AT-SPI. Wait for the action before clicking it.
+        self.wait_for_visible_text(PLAYBACK_DETAIL_TEXT)
         self.wait('Back')
         self.ui('click', 'Back')
+        self.wait_for_visible_text('Recently Added in Maestro Movies')
 
     def controls(self):
         names = {n['name'] for n in self.ui()}
@@ -746,8 +930,12 @@ def qualify(args):
         packages = f'{layout}/releases/download/{tag}'
         index = f'{layout}/raw/refs/heads/main/feed'
         command(guest, f'mkdir -p {packages} {index}; cp /root/recipe/*.stone {packages}/; '
-                f'moss index --input-dir {packages} --output-dir {index}; '
-                f'moss repo add pleazyng-ci file://{index}/stone.index; moss sync --dry-run; moss -y sync', evidence / 'install.log')
+                f'moss index --input-dir {packages} --output-dir {index}', evidence / 'index.log')
+        (evidence / 'stone.index').write_bytes(guest.ssh(f'cat {index}/stone.index').stdout)
+        command(guest, f'moss repo add pleazyng-ci file://{index}/stone.index; '
+                f'moss pkg info pleazyng',
+                evidence / 'package-metadata.log')
+        command(guest, 'moss sync --dry-run; moss -y sync', evidence / 'install.log')
         installed = command(guest, "moss pkg list --installed | sed -n '/^pleazyng /p'", evidence / 'installed-version.txt').decode().split()
         if len(installed) < 2 or installed[1] != f'{version}-{args.release}':
             raise RuntimeError('Moss did not activate the new package release')

@@ -1,0 +1,4 @@
+appId: org.snapetech.pleazyng
+name: Create the E2E guest profile
+---
+- tapOn: "Create profile"

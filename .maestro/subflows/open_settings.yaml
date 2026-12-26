@@ -10,13 +10,13 @@ appId: org.snapetech.pleazyng
     while:
       notVisible: "(?s).*Settings$"
     commands:
-      - tapOn: "(?s)^M(?:.*Profiles.*)?$"
+      - tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
     text: "(?s).*Settings$"
     below:
-      text: "Manage profiles"
+      text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^Appearance.*"
     timeout: 15000

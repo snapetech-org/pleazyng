@@ -125,10 +125,12 @@ Future<_LocalTLS> _prepareRelay(_Relay relay) async {
   return _LocalTLS(trusted);
 }
 
-Future<void> until(bool Function() condition) async {
+Future<void> until(String stage, bool Function() condition, String Function() diagnostics) async {
   final deadline = DateTime.now().add(const Duration(seconds: 12));
   while (!condition()) {
-    if (DateTime.now().isAfter(deadline)) fail('route did not settle');
+    if (DateTime.now().isAfter(deadline)) {
+      fail('$stage did not settle: ${diagnostics()}');
+    }
     await Future<void>.delayed(const Duration(milliseconds: 40));
   }
 }
@@ -294,13 +296,21 @@ void main() {
       await echo(1);
       expect(receiver.path.value, SteamInternetPath.relay);
       relay.dropUdp = false;
-      await until(() => host.path.value == SteamInternetPath.direct && receiver.path.value == SteamInternetPath.direct);
+      await until(
+        'direct route after UDP recovery',
+        () => host.path.value == SteamInternetPath.direct && receiver.path.value == SteamInternetPath.direct,
+        () => 'host=${host.path.value}, receiver=${receiver.path.value}, relayForwarded=${relay.forwarded}',
+      );
       expect(session.internetPath.value, SteamInternetPath.direct);
       final before = relay.forwarded;
       await echo(2);
       expect(relay.forwarded, before);
       relay.dropUdp = true;
-      await until(() => host.path.value == SteamInternetPath.relay && receiver.path.value == SteamInternetPath.relay);
+      await until(
+        'relay fallback after UDP loss',
+        () => host.path.value == SteamInternetPath.relay && receiver.path.value == SteamInternetPath.relay,
+        () => 'host=${host.path.value}, receiver=${receiver.path.value}, relayForwarded=${relay.forwarded}',
+      );
       expect(session.internetPath.value, SteamInternetPath.relay);
       await echo(3);
       expect(relay.forwarded, greaterThan(before));

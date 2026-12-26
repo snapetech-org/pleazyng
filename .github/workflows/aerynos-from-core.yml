@@ -24,7 +24,14 @@ permissions:
   attestations: read
 jobs:
   stage:
-    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'snapetech-org/pleazyng'
+      && (
+        github.ref == 'refs/heads/main'
+        || (github.event_name == 'workflow_dispatch'
+          && github.actor == 'snapetech'
+          && startsWith(github.ref, 'refs/heads/qa/'))
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -49,11 +56,15 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
         run: |
+          qa_args=()
+          if [[ "$GITHUB_REF" == refs/heads/qa/* ]]; then
+            qa_args+=(--qa-ref "$GITHUB_REF" --qa-head-sha "$GITHUB_SHA")
+          fi
           python3 tooling/scripts/aerynos/from_core.py \
             --tooling tooling --source-sha "$SOURCE_SHA" \
             --producer-run-id "$PRODUCER_RUN_ID" \
             --bundle "$RUNNER_TEMP/core-linux/pleazyng-linux-x64.tar.gz" \
-            --output "$RUNNER_TEMP/candidate"
+            --output "$RUNNER_TEMP/candidate" "${qa_args[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aerynos-candidate-${{ inputs.source_sha }}

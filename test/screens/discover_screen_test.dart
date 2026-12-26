@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 import 'package:drift/native.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -43,7 +44,6 @@ import 'package:plezy/theme/mono_theme.dart';
 import 'package:plezy/utils/layout_constants.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/watch_together/watch_together.dart';
-import 'package:plezy/widgets/app_menu.dart';
 import 'package:plezy/widgets/rasterized_gradient.dart';
 import 'package:plezy/widgets/side_navigation_rail.dart';
 import 'package:plezy/widgets/tv_browse_rail.dart';
@@ -880,12 +880,17 @@ void main() {
   });
 
   testWidgets('the profile menu is reachable with the D-pad from an empty TV Home (#3117)', (tester) async {
+    final semantics = tester.ensureSemantics();
     await _pumpGatedDiscover(tester);
+    final profileButton = find.bySemanticsLabel(t.profiles.sectionTitle);
+    expect(profileButton, findsOneWidget);
+    final profileSemantics = tester.getSemantics(profileButton);
+    expect(profileSemantics.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(profileSemantics.rect.width, lessThan(1280));
+    expect(profileSemantics.rect.height, lessThan(720));
+
     final actions = tester.widget<FocusableActionBar>(find.byType(FocusableActionBar)).actions;
-    final profileAction = actions.indexWhere((action) {
-      final button = action.child;
-      return button is AppMenuButton<String> && button.tooltip == t.profiles.sectionTitle;
-    });
+    final profileAction = actions.indexWhere((action) => action.child is Semantics);
     expect(profileAction, greaterThanOrEqualTo(0));
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'ActionBar[0]');
 
@@ -907,6 +912,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text(t.profiles.sectionTitle), findsWidgets);
+    semantics.dispose();
   });
 
   testWidgets('hubs landing later leave focus on the toolbar control the user moved to', (tester) async {

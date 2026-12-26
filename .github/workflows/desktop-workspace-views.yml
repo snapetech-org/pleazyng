@@ -17,6 +17,20 @@ on:
       - scripts/checks/test_primary_view_plugin_registry.py
       - .github/workflows/desktop-workspace-views.yml
   workflow_dispatch:
+    inputs:
+      lane:
+        description: Select one native workspace lane or run the full matrix.
+        type: choice
+        options:
+          - all
+          - linux-x64
+          - linux-arm64
+          - windows-x64
+          - windows-arm64
+          - macos-x64
+          - macos-arm64
+        required: false
+        default: all
 permissions:
   contents: read
 concurrency:
@@ -28,27 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: linux
-            arch: x64
-            runner: ubuntu-24.04
-          - platform: linux
-            arch: arm64
-            runner: ubuntu-24.04-arm
-          - platform: windows
-            arch: x64
-            runner: windows-2025
-            flutter_setup: action
-          - platform: windows
-            arch: arm64
-            runner: windows-11-vs2026-arm
-            flutter_setup: git
-          - platform: macos
-            arch: x64
-            runner: macos-26-intel
-          - platform: macos
-            arch: arm64
-            runner: macos-26
+        include: ${{ fromJSON(inputs.lane == 'linux-x64' && '[{"platform":"linux","arch":"x64","runner":"ubuntu-24.04"}]' || inputs.lane == 'linux-arm64' && '[{"platform":"linux","arch":"arm64","runner":"ubuntu-24.04-arm"}]' || inputs.lane == 'windows-x64' && '[{"platform":"windows","arch":"x64","runner":"windows-2025","flutter_setup":"action"}]' || inputs.lane == 'windows-arm64' && '[{"platform":"windows","arch":"arm64","runner":"windows-11-vs2026-arm","flutter_setup":"git"}]' || inputs.lane == 'macos-x64' && '[{"platform":"macos","arch":"x64","runner":"macos-26-intel"}]' || inputs.lane == 'macos-arm64' && '[{"platform":"macos","arch":"arm64","runner":"macos-26"}]' || '[{"platform":"linux","arch":"x64","runner":"ubuntu-24.04"},{"platform":"linux","arch":"arm64","runner":"ubuntu-24.04-arm"},{"platform":"windows","arch":"x64","runner":"windows-2025","flutter_setup":"action"},{"platform":"windows","arch":"arm64","runner":"windows-11-vs2026-arm","flutter_setup":"git"},{"platform":"macos","arch":"x64","runner":"macos-26-intel"},{"platform":"macos","arch":"arm64","runner":"macos-26"}]') }}
     runs-on: ${{ matrix.runner }}
     name: Native workspace views (${{ matrix.platform }} / ${{ matrix.arch }})
     timeout-minutes: 35

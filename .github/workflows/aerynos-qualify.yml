@@ -34,14 +34,14 @@ permissions:
 jobs:
   qualify:
     name: Native aerynOS install and release-app QA
-    if: (github.repository == 'snapetech-org/pleazyng' || github.repository == 'snapetech-org/pleazyng-aerynos') && github.ref == 'refs/heads/main'
+    if: (github.repository == 'snapetech-org/pleazyng' || github.repository == 'snapetech-org/pleazyng-aerynos') && (github.ref == 'refs/heads/main' || (github.repository == 'snapetech-org/pleazyng' && github.event_name == 'workflow_dispatch' && github.actor == 'snapetech' && startsWith(github.ref, 'refs/heads/qa/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: snapetech-org/pleazyng
-          ref: main
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
           path: tooling
           fetch-depth: 0
           persist-credentials: false
@@ -72,10 +72,18 @@ jobs:
               raise SystemExit('Producer artifact lacks canonical core attestation metadata')
           tooling = pathlib.Path('tooling')
           head = subprocess.check_output(['git', '-C', str(tooling), 'rev-parse', 'HEAD'], text=True).strip()
-          for revision in (source_sha, data.get('tooling_sha', '')):
-              if not re.fullmatch(r'[0-9a-f]{40}', revision):
-                  raise SystemExit('Producer artifact has an invalid source or tooling revision')
-              subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', revision, head], check=True)
+          if not re.fullmatch(r'[0-9a-f]{40}', source_sha):
+              raise SystemExit('Producer artifact has an invalid source revision')
+          subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', source_sha, head], check=True)
+          tooling_sha = data.get('tooling_sha', '')
+          if not re.fullmatch(r'[0-9a-f]{40}', tooling_sha):
+              raise SystemExit('Producer artifact has an invalid tooling revision')
+          if os.environ['GITHUB_REF'] == 'refs/heads/main':
+              subprocess.run(['git', '-C', str(tooling), 'merge-base', '--is-ancestor', tooling_sha, 'origin/main'], check=True)
+          elif (not os.environ['GITHUB_REF'].startswith('refs/heads/qa/')
+                or os.environ.get('GITHUB_ACTOR') != 'snapetech'
+                or tooling_sha != os.environ['GITHUB_SHA']):
+              raise SystemExit('QA qualification tooling must be the owner-dispatched QA branch head')
           PY
       - name: Install native VM and fixture tools
         timeout-minutes: 10

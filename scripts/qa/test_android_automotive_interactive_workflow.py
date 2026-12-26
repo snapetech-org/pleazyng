@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
+    def test_universal_lane_falls_back_to_the_automotive_variant_artifact(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-automotive-interactive-qa.yml").read_text()
+
+        self.assertIn('"universal": (("Android release (developer)", "android-apk"),', workflow)
+        self.assertIn('("Android release (automotive)", "android-variant-automotive")', workflow)
+        self.assertIn('print(f"artifact_name={artifact_name}")', workflow)
+        self.assertIn("id: verify-artifact", workflow)
+        self.assertIn("name: ${{ steps.verify-artifact.outputs.artifact_name }}", workflow)
+
     def test_media_source_selection_uses_clickable_app_tile_ancestor(self) -> None:
         hierarchy = ET.fromstring('''
             <hierarchy>
@@ -93,7 +102,7 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("- automotive-amazon", dispatcher)
         self.assertIn("inputs.target == 'automotive-amazon' && 'amazon'", dispatcher)
         self.assertIn("uses: ./.github/workflows/android-automotive-interactive-qa.yml", dispatcher)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", dispatcher)
         self.assertIn("fail-fast: false", workflow)
         self.assertIn("source_sha:", workflow)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)
@@ -111,6 +120,13 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
             2,
         )
         self.assertIn("Build the same-source Automotive interaction APK", workflow)
+        self.assertIn("Set up the private-network Go toolchain for native assets", workflow)
+        self.assertIn("uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5", workflow)
+        self.assertIn("go-version-file: native/private_network/go.mod", workflow)
+        self.assertLess(
+            workflow.index("Set up the private-network Go toolchain for native assets"),
+            workflow.index("Build the same-source Automotive interaction APK"),
+        )
         self.assertIn("target_platform=android-x64", workflow)
         self.assertIn('scripts/build_automotive_music.sh --debug --target-platform="$target_platform"', workflow)
         self.assertIn("target_platform=android-arm64", workflow)
@@ -127,18 +143,18 @@ class AndroidAutomotiveInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn('"variant":"amazon"', workflow)
         self.assertIn('"artifact":"android-variant-automotive"', workflow)
         self.assertIn("inputs.variant == 'amazon'", workflow)
-        self.assertIn("'ubuntu-24.04' || 'macos-26'", workflow)
+        self.assertIn('"runner":"ubuntu-24.04"', workflow)
+        self.assertIn('"runner":"macos-26"', workflow)
         self.assertIn('test "$(uname -m)" = arm64', workflow)
         self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
-        self.assertIn('cmdline_tools="$stable_sdk/cmdline-tools/22.0/bin"', workflow)
-        self.assertIn("QEMU emulator version 11", workflow)
-        self.assertIn("'emulators;latest' platform-tools \"$system_image\"", workflow)
-        self.assertIn("--list_installed", workflow)
+        self.assertIn('cmdline_tools="$ANDROID_HOME/cmdline-tools/22.0/bin"', workflow)
+        self.assertIn('sdkmanager --install emulator platform-tools "$system_image"', workflow)
         self.assertIn('"$cmdline_tools/avdmanager" create avd', workflow)
-        self.assertIn("emulators/latest/bin/qemu-system-aarch64", workflow)
-        self.assertIn('emulator="$ANDROID_HOME/emulators/latest/emulator"', workflow)
-        self.assertIn("-accel off -gpu lavapipe", workflow)
-        self.assertNotIn("-feature -HVF", workflow)
+        self.assertIn("python3 scripts/ci/create_automotive_avd.py", workflow)
+        self.assertIn('emulator="$ANDROID_HOME/emulator/emulator"', workflow)
+        self.assertIn('emulator_args+=(-accel off -feature -HVF)', workflow)
+        self.assertIn("-gpu swiftshader_indirect", workflow)
+        self.assertIn("-feature -HVF", workflow)
         self.assertIn("boot_timeout=900", workflow)
         self.assertNotIn("boot_timeout=2700", workflow)
         self.assertIn("boot_deadline=$((SECONDS + boot_timeout))", workflow)

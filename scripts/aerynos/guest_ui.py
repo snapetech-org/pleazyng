@@ -70,6 +70,10 @@ def main():
     label = sys.argv[2]
     found = ([n for n in nodes if n.get_role_name() == label] if command == 'fill-role'
              else [n for n in nodes if (n.get_name() or '').split('\n', 1)[0] == label])
+    if command == 'form-text' and label in ('Search · Settings', 'Search everything') and not found:
+        # Flutter can replace a search field's placeholder name with its typed
+        # value. Keep readback scoped to the one editable text node on Search.
+        found = [n for n in nodes if n.get_role_name() == 'text']
     if command == 'fill-role' and len(found) != 1:
         raise RuntimeError('Expected one editable field with role ' + label)
     if not found:
@@ -108,8 +112,8 @@ def main():
     elif command in ('fill', 'fill-role'):
         result = node.get_editable_text_iface().set_text_contents(sys.argv[3])
     elif command == 'form-text':
-        if label not in ('Media address', 'Display name (optional)') or len(found) != 1:
-            raise RuntimeError('Expected one authored non-secret Open media field')
+        if label not in ('Media address', 'Display name (optional)', 'Search · Settings', 'Search everything') or len(found) != 1:
+            raise RuntimeError('Expected one authored non-secret QA text field')
         if node.get_role_name() == 'password text':
             raise RuntimeError('Protected text readback is forbidden')
         text = node.get_text_iface()

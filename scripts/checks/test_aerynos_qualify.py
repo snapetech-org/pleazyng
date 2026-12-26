@@ -18,7 +18,7 @@ import urllib.parse
 from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'aerynos'))
-from qualify import AppQA, capture_audio, check_playback_routes
+from qualify import AppQA, PLAYBACK_DETAIL_TEXT, capture_audio, check_playback_routes, ocr_label_groups
 
 
 class GuestFormReadbackTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class GuestFormReadbackTests(unittest.TestCase):
             node = Node(name, role)
             node.value = value
             nodes.append(node)
-        desktop = Node('desktop', children=[Node('pleazyng', children=nodes)])
+        desktop = Node('desktop', children=[Node('pleazyng', role='application', children=nodes)])
         read_text = Mock(side_effect=lambda node, start, end: node.value[start:end])
         gi = ModuleType('gi')
         gi.require_version = Mock()
@@ -104,6 +104,17 @@ class GuestFormReadbackTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertEqual(self.read(label, [(label, 'text', value)]), value)
 
+    def test_search_readback_tracks_the_text_node_after_its_name_changes(self):
+        self.assertEqual(
+            self.read('Search everything', [('Maestro Movie', 'text', 'Maestro Movie')]),
+            'Maestro Movie',
+        )
+
+    def test_search_readback_rejects_ambiguous_editable_text_nodes(self):
+        with self.assertRaisesRegex(RuntimeError, 'Expected one authored non-secret QA text field'):
+            self.read('Search everything', [('Maestro Movie', 'text', 'Maestro Movie'),
+                                            ('Other query', 'text', 'Other query')])
+
     def test_form_readback_rejects_secret_labels_protected_fields_and_duplicates(self):
         cases = [('Password', [('Password', 'password text', 'do not read')]),
                  ('Media address', [('Media address', 'password text', 'do not read')]),
@@ -114,7 +125,41 @@ class GuestFormReadbackTests(unittest.TestCase):
                 self.read(label, fields)
 
 
+class AccessibilityWaitDiagnosticTests(unittest.TestCase):
+    def test_missing_control_timeout_preserves_the_last_accessibility_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            app.guest = SimpleNamespace(screenshot=Mock())
+            app.ui = Mock(return_value=[{'name': 'Visible title', 'role': 'text'}])
+
+            with self.assertRaisesRegex(TimeoutError, 'App control did not appear: Back'):
+                app.wait('Back', timeout=0)
+
+            app.ui.assert_called_once_with()
+            app.guest.screenshot.assert_called_once_with(Path(directory) / 'ui-timeout.png')
+            self.assertEqual(
+                json.loads((Path(directory) / 'ui-timeout.json').read_text()),
+                [{'name': 'Visible title', 'role': 'text'}],
+            )
+
 class PlaybackMeasurementsTests(unittest.TestCase):
+    def test_movie_detail_back_waits_for_accessible_action_after_visible_detail(self):
+        app = AppQA.__new__(AppQA)
+        events = []
+        app.wait_for_visible_text = Mock(side_effect=lambda label: events.append(('visible', label)))
+        app.wait = Mock(side_effect=lambda label: events.append(('wait', label)))
+        app.ui = Mock(side_effect=lambda *args: events.append(('ui', *args)))
+
+        app.leave_movie_details()
+
+        self.assertEqual(events, [
+            ('visible', PLAYBACK_DETAIL_TEXT),
+            ('wait', 'Back'),
+            ('ui', 'click', 'Back'),
+            ('visible', 'Recently Added in Maestro Movies'),
+        ])
+
     def test_direct_fixture_serves_scratch_input_and_retains_evidence_in_distinct_output(self):
         import urllib.request
         with tempfile.TemporaryDirectory() as directory:
@@ -219,6 +264,54 @@ class PlaybackMeasurementsTests(unittest.TestCase):
         self.assertIn(call('shift-5'), app.key.call_args_list)
         app.ui.assert_called_once_with('form-text', 'Media address')
 
+    def test_search_field_uses_verified_native_text_entry(self):
+        app = AppQA.__new__(AppQA)
+        app.pointer_field, app.key = Mock(), Mock()
+        app.ui = Mock(return_value='Maestro Movie')
+
+        with patch('qualify.time.sleep'):
+            app.form_field('Search everything', 'Maestro Movie')
+
+        app.pointer_field.assert_called_once_with('Search everything', placeholder=True)
+        self.assertEqual(app.key.call_args_list[:3], [call('ctrl-a'), call('shift-m'), call('a')])
+        self.assertIn(call('spc'), app.key.call_args_list)
+        app.ui.assert_called_once_with('form-text', 'Search everything')
+
+    def test_movie_search_uses_verified_native_text_entry(self):
+        app = AppQA.__new__(AppQA)
+        app.open_search = Mock()
+        app.form_field = Mock()
+        app.wait = Mock()
+        app.wait_for_visible_text = Mock()
+        app.click_visible_label = Mock()
+        app.ui = Mock(side_effect=[[], [{'name': 'Play\nSD · AAC 1.0'}], []])
+
+        app.open_movie('Maestro Movie')
+
+        app.open_search.assert_called_once_with()
+        app.form_field.assert_called_once_with('Search everything', 'Maestro Movie')
+        self.assertNotIn(call('fill-role', 'text', 'Maestro Movie'), app.ui.call_args_list)
+        app.ui.assert_any_call('click', 'Maestro Movie')
+        app.ui.assert_any_call('click', 'Play')
+        app.wait.assert_has_calls([call('Maestro Movie'), call('Show playback controls')])
+        app.wait_for_visible_text.assert_called_once_with('Maestro Movie')
+        app.click_visible_label.assert_not_called()
+
+    def test_movie_search_uses_visible_button_when_atspi_omits_play_action(self):
+        app = AppQA.__new__(AppQA)
+        app.open_search = Mock()
+        app.form_field = Mock()
+        app.wait = Mock()
+        app.wait_for_visible_text = Mock()
+        app.click_visible_label = Mock(return_value='Play')
+        app.ui = Mock(side_effect=[[], []])
+
+        app.open_movie('Maestro Movie')
+
+        app.ui.assert_any_call('click', 'Maestro Movie')
+        app.click_visible_label.assert_called_once_with(('Resume', 'Play'), movie_title='Maestro Movie')
+        app.wait.assert_has_calls([call('Maestro Movie'), call('Show playback controls')])
+
     def test_native_form_entry_rejects_unchanged_https_before_consent_or_play(self):
         with tempfile.TemporaryDirectory() as directory:
             app, events = self.direct_app(directory)
@@ -266,6 +359,81 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             with patch('qualify.run', return_value=SimpleNamespace(stdout=header + data)):
                 with self.assertRaisesRegex(RuntimeError, 'Could not locate'):
                     app.pointer_field('Media address')
+
+    def test_ocr_label_groups_match_complete_visible_control_names(self):
+        header = 'page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\ttext\n'
+        rows = ('1\t1\t1\t1\t100\t200\t24\t14\tPlay\n'
+                '1\t1\t1\t1\t128\t200\t36\t14\tnow\n'
+                '1\t1\t1\t2\t100\t230\t32\t14\tResume\n')
+        self.assertEqual(ocr_label_groups(header + rows, 'Play'), [[
+            {'page_num': '1', 'block_num': '1', 'par_num': '1', 'line_num': '1',
+             'left': '100', 'top': '200', 'width': '24', 'height': '14', 'text': 'Play'}
+        ]])
+        self.assertEqual(len(ocr_label_groups(header + rows, 'Resume')), 1)
+        self.assertEqual(ocr_label_groups(header + rows, 'now Play'), [])
+
+    def test_visible_label_click_uses_only_one_observed_ocr_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            app.guest = SimpleNamespace(screenshot=Mock())
+            app.click = Mock()
+            header = 'page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\ttext\n'
+            rows = '1\t1\t1\t1\t100\t200\t24\t14\tPlay\n'
+            with patch('qualify.run', return_value=SimpleNamespace(stdout=header + rows)):
+                self.assertEqual(app.click_visible_label(('Resume', 'Play')), 'Play')
+            app.guest.screenshot.assert_called_once_with(
+                Path(directory) / 'visible-control-resume-or-play.png'
+            )
+            app.click.assert_called_once_with(112, 207)
+
+    def test_visible_movie_action_uses_detail_page_and_button_pixels_when_ocr_misses_label(self):
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            def screenshot(path):
+                image = Image.new('RGB', (1280, 800), (7, 8, 11))
+                ImageDraw.Draw(image).rounded_rectangle(
+                    (96, 264, 223, 302), radius=8, fill=(245, 247, 250)
+                )
+                image.save(path)
+            app.guest = SimpleNamespace(screenshot=Mock(side_effect=screenshot))
+            app.click = Mock()
+            tsv = ('page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n')
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout=tsv),
+                SimpleNamespace(stdout=(
+                    'Maestro Movie\nA deterministic movie\n'
+                    'Mark watched\nAudio & subtitles\n'
+                )),
+            ]):
+                label = app.click_visible_label(('Resume', 'Play'), movie_title='Maestro Movie')
+            self.assertEqual(label, 'Play')
+            app.click.assert_called_once_with(160, 283)
+
+    def test_visible_movie_action_does_not_click_without_matching_detail_title(self):
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            def screenshot(path):
+                image = Image.new('RGB', (1280, 800), (7, 8, 11))
+                ImageDraw.Draw(image).rounded_rectangle(
+                    (96, 264, 223, 302), radius=8, fill=(245, 247, 250)
+                )
+                image.save(path)
+            app.guest = SimpleNamespace(screenshot=Mock(side_effect=screenshot))
+            app.click = Mock()
+            tsv = ('page_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n')
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout=tsv),
+                SimpleNamespace(stdout='Another Movie\nMark watched\nAudio & subtitles\n'),
+            ]), patch('qualify.time.monotonic', side_effect=[0, 16]), \
+                    patch('qualify.time.sleep'):
+                with self.assertRaisesRegex(TimeoutError, 'Resume or Play'):
+                    app.click_visible_label(('Resume', 'Play'), movie_title='Maestro Movie')
+            app.click.assert_not_called()
 
     def test_link_launch_keeps_one_owned_unit_and_does_not_dismiss_the_open_media_form(self):
         app = AppQA.__new__(AppQA)
@@ -400,16 +568,110 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             app = AppQA.__new__(AppQA)
             app.evidence = Path(directory)
             app.guest = SimpleNamespace(qmp=Mock())
+            app.wait_for_visible_text = Mock()
             calls = []
             def ui(*args):
                 calls.append(args)
                 return [{'name': 'Search', 'role': 'push button'},
-                        {'name': 'Maestro Movie', 'role': 'text'}]
+                        {'name': 'Search everything', 'role': 'text'}]
             app.ui = ui
             app.open_search()
             app.guest.qmp.assert_called_once_with('human-monitor-command', {'command-line': 'sendkey ctrl-f'})
             self.assertEqual(calls, [()])
             self.assertTrue((app.evidence / 'search-ready.json').exists())
+            app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
+
+    def test_settings_navigation_uses_the_visible_category_from_the_shortcut(self):
+        app = AppQA.__new__(AppQA)
+        app.guest = SimpleNamespace(qmp=Mock())
+        app.wait = Mock()
+        app.wait_for_visible_text = Mock()
+        app.pointer_field = Mock()
+        app.click = Mock()
+        app.scroll_until_visible = Mock()
+        app.ui = Mock()
+
+        app.settings()
+
+        app.guest.qmp.assert_called_once_with(
+            'human-monitor-command', {'command-line': 'sendkey ctrl-comma'}
+        )
+        app.click.assert_not_called()
+        app.wait.assert_called_once_with('Experimental Dolby Vision')
+        app.wait_for_visible_text.assert_has_calls([call('Video Playback'), call('Audio')])
+        self.assertEqual(app.wait_for_visible_text.call_count, 2)
+        app.pointer_field.assert_called_once_with('Video Playback')
+        app.scroll_until_visible.assert_has_calls([
+            call('Advanced'),
+            call('Experimental Dolby Vision'),
+        ])
+        self.assertEqual(app.scroll_until_visible.call_count, 2)
+        app.ui.assert_called_once_with('click', 'Advanced')
+
+    def test_wait_for_visible_text_retries_stale_route_until_screenshot_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            screenshots = []
+            app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout='Home Search'),
+                SimpleNamespace(stdout='Settings\nVideo Playback\n'),
+            ]) as ocr, patch('qualify.time.monotonic', side_effect=[0, 0.2]), \
+                    patch('qualify.time.sleep') as sleep:
+                app.wait_for_visible_text('Video Playback')
+
+        self.assertEqual(len(screenshots), 2)
+        self.assertEqual(ocr.call_count, 2)
+        sleep.assert_called_once_with(0.2)
+
+    def test_settings_scroll_reaches_the_label_after_multiple_wheel_events(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            screenshots = []
+            app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
+            app.scroll_down = Mock()
+            with patch('qualify.run', side_effect=[
+                SimpleNamespace(stdout='Audio\nQuality\n'),
+                SimpleNamespace(stdout='Quality\nSubtitles\n'),
+                SimpleNamespace(stdout='Advanced\nExperimental Dolby Vision\n'),
+            ]) as ocr, patch('qualify.time.sleep') as sleep:
+                app.scroll_until_visible('Advanced')
+
+        self.assertEqual(len(screenshots), 3)
+        self.assertEqual(ocr.call_count, 3)
+        self.assertEqual(app.scroll_down.call_count, 2)
+        self.assertEqual(sleep.call_args_list, [call(0.2), call(0.2)])
+
+    def test_settings_scroll_stops_after_repeated_unchanged_screens(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            screenshots = []
+            app.guest = SimpleNamespace(screenshot=lambda path: screenshots.append(path))
+            app.scroll_down = Mock()
+            with patch('qualify.run', return_value=SimpleNamespace(stdout='Seek & Timing\n')) as ocr, \
+                    patch('qualify.time.sleep'):
+                with self.assertRaisesRegex(TimeoutError, 'before scrolling stopped: Advanced'):
+                    app.scroll_until_visible('Advanced')
+
+        self.assertEqual(len(screenshots), 4)
+        self.assertEqual(ocr.call_count, 4)
+        self.assertEqual(app.scroll_down.call_count, 3)
+
+    def test_settings_scroll_sends_wheel_down_over_the_visible_list(self):
+        app = AppQA.__new__(AppQA)
+        app.guest = SimpleNamespace(qmp=Mock())
+
+        app.scroll_down()
+
+        app.guest.qmp.assert_called_once_with('input-send-event', {'events': [
+            {'type': 'abs', 'data': {'axis': 'x', 'value': int(900 / 1280 * 32767)}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': int(740 / 800 * 32767)}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': True}},
+            {'type': 'btn', 'data': {'button': 'wheel-down', 'down': False}},
+        ]})
 
     def test_search_requires_one_editable_field_and_retains_failure_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -428,15 +690,36 @@ class PlaybackMeasurementsTests(unittest.TestCase):
             app = AppQA.__new__(AppQA)
             app.evidence = Path(directory)
             app.guest = SimpleNamespace(qmp=Mock())
+            app.wait_for_visible_text = Mock()
             app.ui = Mock(side_effect=[[{'name': 'Search', 'role': 'panel'}],
-                                       [{'name': 'Search query', 'role': 'text'}]])
+                                       [{'name': 'Search everything', 'role': 'text'}]])
             with patch('qualify.time.sleep') as sleep:
                 app.open_search()
             sleep.assert_called_once_with(0.25)
             self.assertEqual(app.ui.call_count, 2)
             app.guest.qmp.assert_called_once()
             self.assertEqual(json.loads((app.evidence / 'search-ready.json').read_text()),
-                             [{'name': 'Search query', 'role': 'text'}])
+                             [{'name': 'Search everything', 'role': 'text'}])
+            app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
+
+    def test_search_uses_visible_home_rail_when_keyboard_shortcut_is_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = AppQA.__new__(AppQA)
+            app.evidence = Path(directory)
+            app.guest = SimpleNamespace(qmp=Mock(), screenshot=Mock())
+            app.click = Mock()
+            app.wait_for_visible_text = Mock()
+            app.ui = Mock(side_effect=[[], [], [{'name': 'Search everything', 'role': 'text'}]])
+            with patch('qualify.time.monotonic', side_effect=[0, 1, 2]), \
+                    patch('qualify.time.sleep') as sleep, \
+                    patch('qualify.run', return_value=SimpleNamespace(stdout='Recently Added in Maestro Movies')):
+                app.open_search()
+
+        app.guest.qmp.assert_called_once_with('human-monitor-command', {'command-line': 'sendkey ctrl-f'})
+        app.guest.screenshot.assert_called_once_with(Path(directory) / 'search-navigation-home.png')
+        app.click.assert_called_once_with(68, 183)
+        sleep.assert_has_calls([call(0.25)])
+        app.wait_for_visible_text.assert_called_once_with('Search everything', timeout=15)
 
     def test_search_shortcut_delivery_failure_cannot_qualify_a_stale_editable_field(self):
         app = AppQA.__new__(AppQA)

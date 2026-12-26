@@ -126,9 +126,13 @@ env:
           commands:
             - runFlow:
                 when:
-                  visible: "Show playback controls"
+                  notVisible: "Pause"
                 commands:
-                  - tapOn: "Show playback controls"
+                  # Android can expose this full-screen hit target in its hierarchy
+                  # without Maestro matching the semantic label. Tap the player to
+                  # reveal chrome only while the Pause control is hidden.
+                  - tapOn:
+                      point: "50%, 50%"
       - extendedWaitUntil:
           visible: "Pause"
           timeout: 60000
@@ -167,9 +171,9 @@ env:
           when:
             true: ${!output.useTvRemoteNavigation}
           commands:
-            - tapOn: "Back"
-            # Tablets keep the staged player Back policy; phones exit on the
-            # first press. If the player is still up, send the second Back.
+            # The player can auto-hide its Back button during playback. Use the
+            # device Back key, then retry only if the detail route is not back.
+            - pressKey: "back"
             - runFlow:
                 when:
                   notVisible: "Overview"

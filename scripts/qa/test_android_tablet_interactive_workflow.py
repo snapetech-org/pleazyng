@@ -6,6 +6,48 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
+    def test_interactive_lanes_fall_back_to_the_successful_developer_apk(self) -> None:
+        workflow_paths = (
+            ".github/workflows/foldable-android.yml",
+            ".github/workflows/android-universal-tablet-interactive-qa.yml",
+            ".github/workflows/android-legacy-interactive-qa.yml",
+        )
+
+        for relative_path in workflow_paths:
+            workflow = (ROOT / relative_path).read_text()
+            with self.subTest(workflow=relative_path):
+                self.assertIn('("android-apk", "android-variant-developer")', workflow)
+                self.assertIn("print(f\"artifact_name={artifact_name}\")", workflow)
+                self.assertIn("id: verify-artifact", workflow)
+                self.assertIn(
+                    "name: ${{ steps.verify-artifact.outputs.artifact_name }}",
+                    workflow,
+                )
+
+    def test_android_release_lanes_validate_target_builds_and_artifacts(self) -> None:
+        workflow_paths = (
+            ".github/workflows/foldable-android.yml",
+            ".github/workflows/android-universal-tablet-interactive-qa.yml",
+            ".github/workflows/android-tablet-interactive-qa.yml",
+            ".github/workflows/android-legacy-interactive-qa.yml",
+            ".github/workflows/android-automotive-interactive-qa.yml",
+            ".github/workflows/android-firetv-interactive-qa.yml",
+        )
+
+        for relative_path in workflow_paths:
+            workflow = (ROOT / relative_path).read_text()
+            with self.subTest(workflow=relative_path):
+                self.assertIn('run.get("status") != "completed"', workflow)
+                self.assertIn(
+                    'job.get("status") == "completed" and job.get("conclusion") == "success"',
+                    workflow,
+                )
+                self.assertIn('size_in_bytes", 0) > 0', workflow)
+                self.assertNotIn(
+                    "Release-only qualification requires a successful canonical Pleazyng build run.",
+                    workflow,
+                )
+
     def test_dispatcher_selects_the_release_tablet_lane(self) -> None:
         dispatcher = (ROOT / ".github/workflows/foldable-android.yml").read_text()
         workflow = (ROOT / ".github/workflows/android-tablet-interactive-qa.yml").read_text()
@@ -19,7 +61,12 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("emulators;latest", workflow)
         self.assertIn("QEMU emulator version 11", workflow)
         self.assertIn("emulators/latest/bin/qemu-system-aarch64", workflow)
-        self.assertIn('cmdline_tools="$stable_sdk/cmdline-tools/22.0/bin"', workflow)
+        self.assertIn('cmdline_tools="$preview_sdk/cmdline-tools/22.0/bin"', workflow)
+        self.assertIn(
+            'cp -R "$stable_sdk/cmdline-tools/22.0" "$preview_sdk/cmdline-tools/22.0"',
+            workflow,
+        )
+        self.assertIn('ln -s 22.0 "$preview_sdk/cmdline-tools/latest"', workflow)
         self.assertIn('"$cmdline_tools/sdkmanager"', workflow)
         self.assertIn('"$cmdline_tools/avdmanager" create avd', workflow)
         self.assertIn('--list_installed', workflow)
@@ -32,8 +79,15 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn('tablet-crash-log.txt', workflow)
         self.assertIn('tablet-failure.xml', workflow)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", dispatcher)
         self.assertIn("Build the same-source tablet interaction APK", workflow)
+        self.assertIn("Set up the private-network Go toolchain for native assets", workflow)
+        self.assertIn("uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5", workflow)
+        self.assertIn("go-version-file: native/private_network/go.mod", workflow)
+        self.assertLess(
+            workflow.index("Set up the private-network Go toolchain for native assets"),
+            workflow.index("Build the same-source tablet interaction APK"),
+        )
         self.assertIn("PLEZY_MAESTRO_E2E=true", workflow)
         self.assertIn("--target-platform=android-arm64", workflow)
         self.assertIn("pleazyng-maestro-tablet.apk", workflow)
@@ -63,7 +117,7 @@ class AndroidTabletInteractiveWorkflowTests(unittest.TestCase):
         self.assertIn("- tablet-universal", dispatcher)
         self.assertIn("inputs.target == 'all' || inputs.target == 'tablet-universal'", dispatcher)
         self.assertIn("uses: ./.github/workflows/android-universal-tablet-interactive-qa.yml", dispatcher)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
+        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", dispatcher)
         self.assertIn("runs-on: ubuntu-latest", workflow)
         self.assertIn("sudo setfacl -m", workflow)
         self.assertIn("system-images;android-36;google_apis;x86_64", workflow)

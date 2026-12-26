@@ -44,9 +44,21 @@ class PS5Release(unittest.TestCase):
         self.assertIn("append_only != 'true'", verify["if"])
         self.assertIn("artifacts/ps5/*", steps["Collect release files"]["run"])
 
+    def test_owner_qa_dispatch_builds_ps5_without_publishing(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/build-ps5.yml").read_text())
+        condition = workflow["jobs"]["package"]["if"]
+        self.assertIn("github.event_name == 'workflow_dispatch'", condition)
+        self.assertIn("github.actor == 'snapetech'", condition)
+        self.assertIn("startsWith(github.ref, 'refs/heads/qa/')", condition)
+        self.assertIn("Build native PS5 and PS5 Pro app, image and corresponding source",
+                      [step.get("name") for step in workflow["jobs"]["package"]["steps"]])
+        self.assertFalse(any(step.get("uses", "").startswith("softprops/action-gh-release")
+                             for step in workflow["jobs"]["package"]["steps"]))
+
     def test_linux_variant_retained_in_portable_job_and_release(self):
         jobs = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())["jobs"]
-        run = "\n".join(s.get("run", "") for s in jobs["linux-format"]["steps"])
+        format_steps = jobs["linux-format"]["steps"]
+        run = "\n".join(s.get("run", "") for s in format_steps)
         self.assertIn('package-ps5-linux.py "$BUNDLE_DIR"', run)
         name = "pleazyng-ps5-linux-x64.tar.xz"
         for job in ("linux-format", "build-linux"):
@@ -63,6 +75,26 @@ class PS5Release(unittest.TestCase):
         self.assertEqual(ps5_attestation["if"], "matrix.arch == 'x64'")
         self.assertIn("actions/attest-build-provenance@", ps5_attestation["uses"])
         self.assertEqual(ps5_attestation["with"]["subject-path"], name)
+        portable = next(s for s in format_steps
+                        if s.get("with", {}).get("name") == "linux-format-${{ matrix.arch }}-portable")
+        self.assertIn(name, portable["with"]["path"])
+
+        linux_steps = jobs["build-linux"]["steps"]
+        collect = next(s for s in linux_steps if s.get("name") == "Collect verified Linux formats")
+        self.assertEqual(collect["with"]["pattern"], "linux-format-${{ matrix.arch }}-*")
+        verify = next(s for s in linux_steps if s.get("name") == "Verify required package outputs")
+        self.assertIn(name, verify["run"])
+        attest = next(s for s in linux_steps if s.get("name") == "Attest x64 PS5 Linux archive")
+        self.assertEqual(attest["with"]["subject-path"], name)
+        upload = next(s for s in linux_steps if s.get("name") == "Upload Linux ${{ matrix.arch }} artifacts")
+        self.assertIn(name, upload["with"]["path"])
+
+        release_steps = jobs["create-release"]["steps"]
+        download = next(s for s in release_steps if s.get("name") == "Download Linux x64 artifacts")
+        self.assertEqual(download["with"]["name"], "linux-x64")
+        self.assertEqual(download["with"]["path"], "artifacts/linux-x64")
+        collect_release = next(s for s in release_steps if s.get("name") == "Collect release files")
+        self.assertIn("artifacts/linux-x64/*", collect_release["run"])
 
     def test_linux_launch_is_session_only_and_preserves_arguments(self):
         with tempfile.TemporaryDirectory(prefix="ps5 tv ") as tmp:

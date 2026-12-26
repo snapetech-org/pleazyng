@@ -25,12 +25,12 @@ permissions:
 jobs:
   automotive:
     name: Android Automotive / ${{ matrix.variant }}
-    runs-on: ${{ matrix.variant == 'universal' && 'ubuntu-24.04' || 'macos-26' }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || inputs.variant == 'amazon' && '[{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]' || '[{"variant":"universal","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
+        include: ${{ fromJSON(inputs.variant == 'universal' && '[{"variant":"universal","runner":"ubuntu-24.04","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"}]' || inputs.variant == 'amazon' && '[{"variant":"amazon","runner":"macos-26","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]' || '[{"variant":"universal","runner":"ubuntu-24.04","artifact":"android-apk","apk":"pleazyng-automotive-music.apk"},{"variant":"amazon","runner":"macos-26","artifact":"android-variant-automotive","apk":"pleazyng-amazon-automotive.apk"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -62,6 +62,13 @@ jobs:
           cache-key: "trusted-build-v1-flutter-:os:-:channel:-:version:-:arch:-:hash:"
           pub-cache: false
 
+      - name: Set up the private-network Go toolchain for native assets
+        if: ${{ inputs.source_sha != '' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
+
       - name: Build the same-source Automotive interaction APK
         if: ${{ inputs.source_sha != '' }}
         env:
@@ -89,24 +96,67 @@ jobs:
             > "$RUNNER_TEMP/automotive-source-apk-sha256.txt"
 
       - name: Verify the selected successful release run
+        id: verify-artifact
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_RUN_ID: ${{ inputs.release_run }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID" \
             > "$RUNNER_TEMP/automotive-source-run.json"
-          python3 - "$RUNNER_TEMP/automotive-source-run.json" "$RELEASE_RUN_ID" <<'PY'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/jobs?per_page=100" \
+            > "$RUNNER_TEMP/automotive-source-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/artifacts?per_page=100" \
+            > "$RUNNER_TEMP/automotive-source-artifacts.json"
+          python3 - \
+            "$RUNNER_TEMP/automotive-source-run.json" \
+            "$RUNNER_TEMP/automotive-source-jobs.json" \
+            "$RUNNER_TEMP/automotive-source-artifacts.json" \
+            "$RELEASE_RUN_ID" "$SOURCE_SHA" "$VARIANT" >> "$GITHUB_OUTPUT" <<'PY'
           import json
           import sys
 
           with open(sys.argv[1], encoding="utf-8") as source:
               run = json.load(source)
-          if (type(run.get("id")) is not int or run["id"] != int(sys.argv[2])
-                  or run.get("status") != "completed" or run.get("conclusion") != "success"
+          with open(sys.argv[2], encoding="utf-8") as source:
+              jobs = json.load(source).get("jobs", [])
+          with open(sys.argv[3], encoding="utf-8") as source:
+              artifacts = json.load(source).get("artifacts", [])
+          run_id = int(sys.argv[4])
+          source_sha = sys.argv[5]
+          variant = sys.argv[6]
+
+          if (type(run.get("id")) is not int or run["id"] != run_id
                   or run.get("path", "").split("@", 1)[0] != ".github/workflows/build.yml"):
-              raise SystemExit("The selected run is not a successful canonical Pleazyng release build.")
+              raise SystemExit("The selected source is not a canonical Pleazyng build run.")
+
+          if source_sha and run.get("head_sha") != source_sha:
+              raise SystemExit("The Automotive APK run does not match the requested source commit.")
+          candidates = {
+              "universal": (("Android release (developer)", "android-apk"),
+                            ("Android release (automotive)", "android-variant-automotive")),
+              "amazon": (("Android release (automotive)", "android-variant-automotive"),),
+          }.get(variant)
+          if candidates is None:
+              raise SystemExit(f"Unsupported Automotive variant: {variant}")
+          if run.get("status") != "completed":
+              raise SystemExit("The selected canonical Android build run has not completed.")
+          artifact_name = None
+          for producer_name, candidate_name in candidates:
+              producer = [job for job in jobs if job.get("name") == producer_name]
+              produced = any(job.get("status") == "completed" and job.get("conclusion") == "success"
+                             for job in producer)
+              artifact = any(item.get("name") == candidate_name and not item.get("expired")
+                             and item.get("size_in_bytes", 0) > 0 for item in artifacts)
+              if produced and artifact:
+                  artifact_name = candidate_name
+                  break
+          if artifact_name is None:
+              raise SystemExit(f"The {variant} Automotive APK artifact is missing or expired.")
+          print(f"artifact_name={artifact_name}")
           PY
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
@@ -160,7 +210,7 @@ jobs:
       - name: Download the exact Automotive artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ steps.verify-artifact.outputs.artifact_name }}
           path: ${{ runner.temp }}/automotive-release
           github-token: ${{ github.token }}
           run-id: ${{ inputs.release_run }}
@@ -195,44 +245,18 @@ jobs:
           fi
           shasum -a 256 "$apk" > "$RUNNER_TEMP/automotive-apk-sha256.txt"
 
-      - name: Install QEMU 11 preview for ARM64 Automotive emulation
+      - name: Install ARM64 Automotive system image for software emulation
         if: ${{ matrix.variant == 'amazon' }}
         run: |
           set -euo pipefail
-          stable_sdk="$ANDROID_HOME"
-          preview_sdk="$RUNNER_TEMP/automotive-sdk-arm64-preview"
-          cmdline_tools="$stable_sdk/cmdline-tools/22.0/bin"
           system_image='system-images;android-36.1;android-automotive;arm64-v8a'
-          test -x "$cmdline_tools/sdkmanager"
-          test -x "$cmdline_tools/avdmanager"
-          mkdir -p "$preview_sdk/cmdline-tools"
-          if [[ -d "$stable_sdk/licenses" ]]; then
-            cp -R "$stable_sdk/licenses" "$preview_sdk/licenses"
-          fi
-          ln -s "$stable_sdk/cmdline-tools/22.0" "$preview_sdk/cmdline-tools/22.0"
-          ln -s "$stable_sdk/cmdline-tools/latest" "$preview_sdk/cmdline-tools/latest"
-          "$cmdline_tools/sdkmanager" --sdk_root="$preview_sdk" --channel=3 --install \
-            'emulators;latest' platform-tools "$system_image"
-          qemu="$preview_sdk/emulators/latest/bin/qemu-system-aarch64"
-          test -x "$preview_sdk/emulators/latest/emulator"
-          test -x "$qemu"
-          export ANDROID_EMULATOR_LIBRARY_DIR="$preview_sdk/emulators/latest/lib/qemu"
-          test -d "$ANDROID_EMULATOR_LIBRARY_DIR"
-          "$qemu" --version | tee "$RUNNER_TEMP/automotive-qemu-version.txt"
-          grep -Eq 'QEMU emulator version 11([.]| )' "$RUNNER_TEMP/automotive-qemu-version.txt"
-          export ANDROID_HOME="$preview_sdk"
-          export ANDROID_SDK_ROOT="$preview_sdk"
-          "$cmdline_tools/sdkmanager" --sdk_root="$preview_sdk" --list_installed \
-            | tee "$RUNNER_TEMP/automotive-sdk-packages.txt"
-          grep -F "$system_image" "$RUNNER_TEMP/automotive-sdk-packages.txt"
+          sdkmanager --install emulator platform-tools "$system_image"
           export ANDROID_USER_HOME="$RUNNER_TEMP/automotive-android-state"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\nANDROID_EMULATOR_LIBRARY_DIR=%s\n' \
-            "$ANDROID_HOME" "$ANDROID_SDK_ROOT" "$ANDROID_USER_HOME" \
-            "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" "$ANDROID_EMULATOR_LIBRARY_DIR" \
-            >> "$GITHUB_ENV"
-          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulators/latest" >> "$GITHUB_PATH"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+            "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
 
       - name: Create the target-ABI Android Automotive emulator
         env:
@@ -261,7 +285,7 @@ jobs:
               --sdk-root "$ANDROID_HOME" \
               --avd-home "$ANDROID_AVD_HOME" \
               --name pleazyng-automotive-api361
-            emulator="$ANDROID_HOME/emulators/latest/emulator"
+            emulator="$ANDROID_HOME/emulator/emulator"
           fi
           "$emulator" -list-avds | grep -Fx pleazyng-automotive-api361
 
@@ -285,15 +309,10 @@ jobs:
             boot_timeout=900
           else
             export ANDROID_I_WANT_MY_TCG=yes
-            emulator_args=(-no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-              -accel off -gpu lavapipe -memory 4096 -cores 4 -port 5554)
-            boot_timeout=900
+            emulator_args+=(-accel off -feature -HVF)
+            boot_timeout=5400
           fi
-          if [[ "$VARIANT" == universal ]]; then
-            emulator="$ANDROID_HOME/emulator/emulator"
-          else
-            emulator="$ANDROID_HOME/emulators/latest/emulator"
-          fi
+          emulator="$ANDROID_HOME/emulator/emulator"
           "$emulator" -avd pleazyng-automotive-api361 \
             "${emulator_args[@]}" > "$RUNNER_TEMP/automotive-emulator.log" 2>&1 &
           emulator_pid=$!

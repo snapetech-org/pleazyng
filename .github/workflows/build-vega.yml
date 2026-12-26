@@ -3,6 +3,10 @@ name: Build Amazon Vega OS packages
 on:
   workflow_call:
     inputs:
+      appstore_candidate:
+        required: false
+        type: boolean
+        default: false
       source:
         required: true
         type: string
@@ -24,7 +28,17 @@ permissions:
 
 jobs:
   package:
-    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'snapetech-org/pleazyng'
+      && (
+        github.ref == 'refs/heads/main'
+        || (
+          (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call')
+          && github.actor == 'snapetech'
+          && inputs.appstore_candidate == false
+          && startsWith(github.ref, 'refs/heads/qa/')
+        )
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

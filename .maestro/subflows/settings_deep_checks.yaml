@@ -40,6 +40,11 @@ appId: org.snapetech.pleazyng
     speed: 80
 - assertVisible: "(?s)^Seek & Timing.*"
 - back
+- scrollUntilVisible:
+    element: "(?s)^Manage Libraries.*"
+    direction: DOWN
+    timeout: 30000
+    speed: 80
 - extendedWaitUntil:
     visible: "(?s)^Manage Libraries.*"
     timeout: 10000
@@ -66,15 +71,44 @@ appId: org.snapetech.pleazyng
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), WebDAV / Nextcloud$"
 - tapOn: "Reading & audio"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Audiobookshelf$"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Podcasts$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Podcasts$"
+- scrollUntilVisible:
+    element: "(?s)^Tracking & requests.*"
+    direction: UP
 - tapOn: "Tracking & requests"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Trakt$"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), MyAnimeList$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), MyAnimeList$"
+- scrollUntilVisible:
+    element: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Seerr$"
+    direction: DOWN
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Seerr$"
+- scrollUntilVisible:
+    element: "(?s)^Games$"
+    direction: UP
 - tapOn: "Games"
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Games$"
 - tapOn: "Cloud streaming"
+- repeat:
+    times: 16
+    while:
+      notVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 40%
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 1500
 - assertVisible: "(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), Stremio-compatible add-ons$"
+- scrollUntilVisible:
+    element: "(?s)^Servers & live TV.*"
+    direction: UP
 - tapOn: "Servers & live TV"
 - assertVisible: "(?s)^Connected.*Jellyfin.*"
 - tapOn: "Service settings"

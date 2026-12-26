@@ -4,9 +4,43 @@ tags:
   - e2e
   - real-jellyfin
   - media
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
-- runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^Search.*"
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    file: ../subflows/onboard_jellyfin_tv_device.yaml
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    file: ../subflows/ensure_onboarded.yaml
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      # The TV rail is icon-only while Home is focused. Move focus up to the
+      # Search icon and activate it with the remote center key.
+      - repeat:
+          times: 3
+          while:
+            notVisible:
+              text: "(?s)^Search.*"
+              focused: true
+          commands:
+            - pressKey: "Remote Dpad Up"
+            - waitForAnimationToEnd:
+                timeout: 1000
+      - assertVisible:
+          text: "(?s)^Search.*"
+          focused: true
+      - pressKey: "Remote Dpad Center"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - tapOn: "(?s)^Search.*"
 - extendedWaitUntil:
     visible: "Search movies, shows, music..."
     timeout: 10000

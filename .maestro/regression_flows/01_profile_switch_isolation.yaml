@@ -29,9 +29,9 @@ tags:
 - extendedWaitUntil:
     visible: "(?s).*Guest Galaxy.*"
     timeout: 15000
-- tapOn: "E"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
@@ -49,9 +49,9 @@ tags:
 - extendedWaitUntil:
     visible: "(?s).*Zulu Zone.*"
     timeout: 15000
-- tapOn: "M"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000

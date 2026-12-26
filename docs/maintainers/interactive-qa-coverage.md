@@ -17,6 +17,612 @@ This is a tracked multi-platform goal. The Android release gate below is its
 first execution milestone, not a claim that every screen or platform has been
 covered.
 
+## Latest execution checkpoint — 2026-12-26 04:17 UTC
+
+The QA branch is pushed through `edc86ccf7`. Product fix `a3190a0a9` keeps
+media-detail Back controls as one labeled accessibility action; exact-source
+Linux requalification is pending.
+
+Android phone run `51891652846` used the developer artifact from build run
+`51871703147` with the updated flow suite at `e9170ffe3`. Fresh install,
+onboarding, library browse, search, playback, and downloads passed. The profile
+and Settings flow reached Subtitle Styling, then the Android emulator vanished
+while Maestro was tapping that control. The following Back flow failed because
+ADB no longer saw the emulator. Evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51891652846-phone-failure/`.
+This is an unresolved emulator/app hang; no app crash or final screenshot was
+captured.
+
+Android API 28 run `51885792816` failed after tapping the E2E Guest profile;
+the screenshot still showed Switch Profile. The release artifact came from
+product source `cb2857f93`; the emulator remained available and no app crash was
+detected. Evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51885792816-api28-evidence/`.
+This profile-switch result still needs an exact-source rerun.
+
+Fire TV run `51885602217` passed install, launch, remote navigation and eight
+of nine interaction flows. The last flow could see Log out in the account
+panel, but its `below: Settings` selector did not match the hierarchy label
+`Account\nSettings`. Commit `edc86ccf7` uses the unique visible Log out action
+directly; requalification is pending. Evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51885602217-firetv-evidence/`.
+
+AerynOS qualification `51887088318` reached movie details but the Linux
+accessibility tree omitted Back even though its arrow was visible. The app fix
+is in `a3190a0a9`; it still needs a Linux artifact built from that source and
+native requalification.
+
+Public QA build run `51892289033` is building source from `e9170ffe3` with
+`action=build`, `runner_pool=public`, and WebOS excluded because the required
+60 GiB capacity is not verified. Its exact-source Linux, Windows, Android,
+macOS and tvOS artifacts are not complete yet. Earlier dispatch `51891665816`
+failed request validation because the WebOS input defaulted on; all platform
+jobs were skipped, and it produced no artifact. iOS simulator run `51892395805`
+is separately building the simulator app from QA source with the app fix
+present; it has not reached interaction results. Fire Tablet run `51885772128`
+completed with an Android ANR during the fresh-install authentication flow.
+The retained screenshot shows “Pleazyng isn't responding”; the log records an
+input-dispatch timeout after 5.0 seconds, 65–74% guest CPU pressure, and 213
+skipped frames. The hosted ARM64 tablet emulator uses QEMU TCG, and its boot
+took about 5 minutes 41 seconds. This is a real failed UI run with emulator
+starvation as a candidate cause; an exact-source rerun is still needed before
+assigning the defect to app code. Full evidence is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51885772128-firetablet-evidence/`.
+Automotive run `51888102391` remains active on earlier QA source and is being
+preserved.
+
+The matrix remains open. No platform is considered interactively qualified
+from package or build success alone.
+
+## Latest execution checkpoint — 2026-12-26 00:17 UTC
+
+The QA branch is pushed through `9ac595626`. Product source remains
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; the latest app changes are still
+QA tooling and interaction flows.
+
+Build run `51838896390` completed with conclusion `cancelled`, after its Play,
+developer, Fire TV, Fire Tablet, Linux x64/arm64, Tizen ARM, Vega and PS5 jobs
+completed successfully. Windows x64/arm64, macOS, iOS, tvOS and Android
+Automotive did not produce qualified packages; WebOS was skipped because its
+60 GiB workspace capacity was not verified. The completed developer, Fire TV
+and Fire Tablet artifacts are being exercised on headless hosted emulators:
+Fold `51868648374`, phone `51868648296`, Fire TV `51868648211`, Fire Tablet
+`51868648264`, and universal Pixel Tablet `51868705999`. The first four are
+running or queued; Pixel Tablet is running. API 28 run `51863276318` failed
+after onboarding, browse, search, playback and downloads passed. Its captured
+profile flow tapped `E2E Guest` but remained on Switch Profile with Maestro
+still active. The screenshot and logs are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51863276318-terminal-evidence/`.
+This is an open Android 9 profile-switch failure; its root cause is not yet
+established.
+
+AerynOS run `51866486486` reached H.264 playback and failed because the pause
+comparison included a transient player overlay. Comparing the recorded
+screenshots only within the stable video region measured a 15.98% seek change
+and 0.00% paused-frame change. Commit `9ac595626` narrows that comparison and
+adds overlay and moving-frame regressions; the focused AerynOS suite passed
+5/5. Candidate stage `51869136384` succeeded at the exact tooling head, and
+native qualification `51869871423` is active. The earlier qualification
+`51868549772` stopped at the producer/tooling-head guard because its candidate
+had been staged before the fix; it did not run the app.
+
+The first iOS retry `51868793565` correctly rejected the stale simulator app
+from `51853079536`: that artifact's embedded product-source SHA differs from
+the selected build. A fresh iOS simulator app is now building from QA head
+`9ac595626` in run `51869957120`; this is the first run to exercise the QEMU
+Colima fix. No iOS interaction result is claimed yet. Cross-platform native CI
+`51854876186` remains pending at its tvOS native lane.
+
+All current lanes remain incomplete until the relevant UI flows pass. Full
+desktop UI on Linux, Windows and macOS, tvOS UI, Tizen device UI, WebOS, Vega,
+PS5 and Automotive interaction coverage remain open, along with the missing
+build outputs above.
+
+## Previous execution checkpoint — 2026-12-25 23:38 UTC
+
+The QA branch is pushed through `345359c65`. Product source remains
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; the recent changes are QA tooling
+and interaction flows.
+
+Native AerynOS qualification `51863504278` failed after reaching the movie
+details page. The retained screenshot shows a rendered Play button, but
+full-screen OCR missed its small label; there is no confirmed app defect.
+Commit `0267196f3` adds a screenshot-gated click that verifies the movie title,
+details-page labels, and the button-shaped region before clicking. Focused
+AerynOS tests pass 44/44. Candidate stage `51865848288` is active at tooling
+`0267196f3`; because a later QA-only commit advanced the branch, stage again at
+the current head before its qualification run. Linux remains unqualified.
+
+Android phone run `51863276125` failed when the connector flow asserted that
+the Stremio-compatible add-ons card was visible immediately after selecting
+Cloud streaming. The retained capture shows the Connectors page and an
+offscreen card list, not an app crash or missing route. Commit `345359c65`
+scrolls to that card and back to the category row, with a contract test for the
+sequence; Maestro/workflow tests pass 46/46. Re-run the phone lane after the
+producer build closes. Fold run `51863276224` was canceled after its first
+onboarding, browsing, and search flows passed; it is not a qualification.
+Fire Tablet `51863276191` and API 28 `51863276318` remain active.
+
+Fire TV `51863276202` and universal Pixel Tablet `51863276250` failed before
+emulator work because the producer run was active during their artifact gate.
+Their evidence is retained and both need fresh runs after the producer closes.
+Android Play package recovery remains active as attempt 7 of build run
+`51838896390`. Successful developer, Fire TV, Linux x64/arm64, Tizen ARM, Vega
+and PS5 artifacts remain available. Windows, Android Automotive, macOS, iOS and
+tvOS package jobs are canceled or absent. WebOS remains blocked by its
+unverified 60 GiB workspace requirement.
+
+iOS/iPadOS interaction run `51853079536` is installing its verified simulator
+app; no interaction result is claimed yet. Cross-platform run `51854876186` is
+still qualifying tvOS native components. Desktop, tvOS UI, Tizen, WebOS, Vega
+and PS5 UI lanes remain open. The goal remains open.
+
+## Latest execution checkpoint — 2026-12-25 22:41 UTC
+
+The QA branch is pushed through `1b8debec2`. The product source under test is
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; all later changes in this checkpoint
+are test harness, workflow or evidence changes.
+
+The API 28 lane now runs the full core flow suite, catalog and media flows,
+offline and playback recovery cases, language and track-selection regressions,
+and profile regressions. Its hosted job checks out the exact product source for
+the app while loading flow files and runner code from the current QA commit.
+Focused Maestro and workflow-contract tests passed 47/47.
+
+The aerynOS run `51855743987` reached the movie detail screen, where the saved
+screen showed the Play control with its audio-format subtitle. The harness had
+required an exact accessible name and missed the multiline label. Commit
+`af58d4887` matches the first line; the focused aerynOS tests passed 38/38 and
+the aerynOS runner tests passed 3/3. Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51855743987-failed-evidence/`.
+Two exact-tooling reruns are active: `51857815761` rechecks the same immutable
+older Linux app from `c57e80ecefd14507e1de4a1290f96530ff67379d`, and
+`51858766817` qualifies the current `cb2857f93` Linux x64 artifact.
+
+The `cb2857f93` build run `51838896390` has successful developer, Fire TV,
+Linux ARM64, Linux x64, Tizen ARM, Vega and PS5 artifacts. The current attempt
+is rebuilding the missing Fire Tablet variant. Android Play and Automotive,
+Windows x64/arm64, macOS, iOS and tvOS package jobs still need targeted builds.
+The build run's runner receipt marked webOS unavailable because it could not
+verify the required 60 GiB workspace. This task avoids the `kspld0` JIT broker
+while the owner is gaming; a hosted WebOS lane needs its own measured-capacity
+route.
+
+iOS/iPadOS workflow `51853079536` is still building its simulator app from
+`28fb1fcb3`; no interaction result is claimed yet. Hosted cross-platform CI
+`51854876186` is still running its Flutter, Android JVM/native, Windows native
+and Apple native checks; no failed job has been reported. The successfully
+staged current-source Linux package is run `51858365125`.
+
+The goal remains open. Current-source Fold, phone, Fire TV, Fire Tablet,
+universal Pixel Tablet, Automotive and API 28 interactive runs are still
+needed, as are full desktop UI flows on Linux, Windows and macOS, tvOS UI,
+Tizen device UI, WebOS, Vega and PS5 interactive qualification. Builds and
+native tests do not close those app interaction lanes.
+
+## Previous execution checkpoint — 2026-12-25 20:41 UTC
+
+The QA branch is pushed through `0c2d5dde1`. The current app source is
+`cb2857f93ef23a5290f788c1440711e4f09935ed`; since that commit, the product
+paths under `lib`, `android`, `ios`, `macos`, `windows`, `tvos`, and `linux`
+have no changes. QA flows and tooling have changed, so evidence still records
+the exact tested app and harness source separately.
+
+The corrected aerynOS harness waits for the rendered Video Playback route and
+sends actual QMP wheel events. Run `51843602906` confirmed those events move
+through Audio, Quality, Subtitles, and Seek & Timing, then failed because the
+fixed 16-tick limit did not reach Advanced lower on the page. Its screenshots
+and diagnostics are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51843602906-failed-evidence/`.
+Commit `0c2d5dde1` now scrolls until the target appears or repeated screenshots
+show the page stopped moving. The focused Python suite passed all 34 tests.
+The earlier failure `51841248412` and its diagnostics remain under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51841248412-failed-evidence/`.
+Candidate stage `51845138762` is active for tooling `0c2d5dde1`; the next
+qualification will use verified release app source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`.
+
+Build run `51838896390` is from product source `cb2857f93`. Its iOS release
+job failed before build steps because no hosted runner was acquired on two
+attempts; the second annotation is retained at
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51838896390-runner-acquisition/build-ios-attempt2-annotations.json`.
+The Android developer/package job is being rerun alone in attempt 3. Successful
+Linux, Linux ARM64, PS5, Vega, and Tizen validation artifacts remain available;
+the WebOS route was observed unavailable because the runner lacked the required
+60 GiB. This is not a complete release matrix.
+
+Current-source interactive work is still active: iOS run `51841370607` is
+building a simulator app from `a95c5073c` for iPhone and iPad. The product
+paths match `cb2857f93`, but no simulator interaction result is claimed yet.
+Tizen x64 tester-package run `51844518585` is packaging and has no emulator UI
+result. Older Amazon Automotive run `51834964847` is active with
+service-first and parked-setup coverage only. CI run `51839630904` also has
+Android JVM/native and Apple jobs in progress. Current-source Android device
+interactions, full desktop UI, tvOS, Tizen emulator UI, WebOS, Vega, PS5, and
+remaining device/build forms are still open. The goal remains open.
+
+## Previous execution checkpoint — 2026-12-25 19:13 UTC
+
+The QA branch is pushed through `4f8c76cbc`. The tested v3.0.64 app remains
+build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`; this work has changed Maestro
+flows and tests, not the application source. Playback run `51831552221`
+showed media already playing while Maestro skipped its hidden-control semantic
+tap. Commit `f1f138210` taps the player center only when Pause is hidden. Fire
+TV run `51831552307` showed its TV-specific Settings categories, including
+Playback rather than Video Playback. Commit `4f8c76cbc` checks the TV category
+set and limits mobile deep Settings checks to touch devices. The Maestro flow
+contract suite passed 42 tests after the playback fix and 43 after the TV
+settings fix.
+
+Corrected universal Pixel Tablet run `51834759495` and Fire TV run
+`51834762695` are queued from `4f8c76cbc`. Fold run `51833538814` remains active
+from `8a6d24d6e`, and phone run `51834101724` remains active from `540e840c9`;
+both predate the playback fix and are being preserved to completion. The iOS
+run `51831047511` is active from older harness `2bc352453`, still building its
+simulator app. aerynOS native qualification `51834342701` is active against the
+same verified release bytes and the successful matching candidate stage
+`51834029014` at `540e840c9`; the tooling gate required dispatch before later
+QA-only commits.
+
+Earlier corrected-selector failures remain evidence, not passing results:
+`51831552102` Fold, `51831552221` Pixel Tablet, `51831552307` Fire TV, and
+`51832001493` phone. Their logs, screenshots, and hierarchies remain under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/`. No app defect
+has yet been confirmed from the Settings or playback findings; both fixes are
+in the interactive harness and must pass the new emulator runs.
+
+The goal remains open.
+
+## Previous execution checkpoint — 2026-12-25 19:53 UTC
+
+The QA branch is pushed through `39a366d15`. The existing v3.0.64 app is
+release run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. Fold run `51835766400`, universal
+Pixel Tablet run `51834759495`, and phone run `51834101724` all reached the
+profile flow and then failed after profile activation: Android exposed the
+profile switcher as an unlabeled child and merged “Discover” plus “Profiles”
+into a full-screen clickable semantic node. This is a confirmed app
+accessibility defect. Commit `cb2857f93` adds a container boundary around the
+profile button and widget coverage for its accessible label, tap action, and
+button-sized bounds. The focused Flutter test and Dart formatting check passed.
+The nonpublishing public build `51838896390` is now building from that exact
+QA commit across the release target matrix so later emulators can install the
+fixed app.
+
+The current Android 15 Fold failure `51835766400` also confirms the playback
+and Android Back flows pass; the profile/settings flow is the only failing
+flow. Its logs and full Maestro diagnostics are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51835766400-failed-evidence/`.
+Phone `51834101724` and tablet `51834759495` profile evidence is retained in
+their corresponding `*-failed-evidence` directories.
+
+Fire TV run `51834762695` reached the logout menu but its selector did not
+match the merged accessible row “Account\nSettings”. Commit `39a366d15` makes
+the menu anchor accept that visible label; all 45 focused Maestro runner tests
+passed. A new Fire TV run using the fixed app and flow is still needed.
+Amazon Fire Tablet run `51834961150` failed during fresh-install choices with
+an Android ANR after a 5-second focus-event timeout and an 11-second frame;
+system logs also show Bluetooth service churn and sustained skipped frames.
+The root cause is unresolved; keep this lane open and retry it on the same
+emulator class. Failure logs, screenshots, and hierarchies are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51834961150-failed-evidence/`.
+
+aerynOS qualification `51837020120` failed because the Settings shortcut
+opened the right page and the harness then clicked the same Settings gear,
+returning Home before screenshot OCR. Commit `7131b4ce3` removes the second
+click; its 31 focused qualification tests passed. Exact tooling stage
+`51839113098` passed from `39a366d15`, and qualification `51839301811` is
+active against the same release bytes. The failed run evidence is under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51837020120-failed-evidence/`.
+
+Desktop workspace views passed Linux x64/arm64, Windows x64/arm64, and macOS
+x64 in `51835071225`; its macOS ARM64 job was cancelled before steps ran. The
+single-lane macOS ARM64 rerun `51839158855` is queued. iOS/iPadOS run
+`51831047511` is still building its simulator app from older QA tooling, and
+Amazon Automotive run `51834964847` is still active with parked media-host
+coverage only. The Android API 28 pass `51819035838` and universal Automotive
+pass `51826611576` remain scoped to their recorded smoke/setup flows; neither
+counts as full app interaction coverage. Tizen device UI, tvOS, webOS, Vega,
+PS5, full desktop UI, and every remaining device form are still open. The goal
+remains open.
+
+## Previous execution checkpoint — 2026-12-25 18:53 UTC
+
+The QA branch is pushed through `4eb45d5cd`; the verified v3.0.64 app remains
+build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. The pushed product-independent
+fix `aa0a9ab04` matches the observed `Profiles` control and verifies the
+server-backed Home content on TV. Its Maestro contract suite passed 42 tests.
+The pushed aerynOS harness fix `4eb45d5cd` explicitly activates Settings
+before verifying the visible Video Playback category; its focused suite passed
+31 tests.
+
+The first Android 15 reruns failed at those mismatches, with screenshots and
+hierarchies retained in the task CI scratch. Fold `51829070143`, universal
+Pixel Tablet `51829082356`, and Fire TV `51829085475` used old harness
+`e7ddc15ee`: the first two expose the profile control as `Profiles`, and Fire
+TV shows its Home content without a Home text node. Phone `51829908876` also
+failed at the old profile selector after its emulator started with a missing
+system-image `devices.xml` warning. The corrected Fold, tablet, and Fire TV
+runs `51831552102`, `51831552221`, and `51831552307` are active from
+`aa0a9ab04`; corrected phone run `51832001493` is active from `4eb45d5cd`.
+
+aerynOS run `51830399220` showed the installed app still on Home while AT-SPI
+found an inactive Settings page, so the native harness mistook hidden content
+for the active route. Candidate stage `51832001425` succeeded from
+`4eb45d5cd`; qualification `51832244119` is active against the same verified
+Linux x64 release bytes. iOS run `51831047511` remains queued on hosted macOS
+26 and was dispatched from earlier tooling `2bc352453`; its interaction result
+is not claimed.
+
+Earlier release APK API 28 run `51819035838` passed its smoke and playback
+journey. Universal Android Automotive `51826611576` passed its service-first
+media-host and parked-setup checks; this does not qualify the full vehicle UI.
+The native workspace-view probe passed on Linux x64 `51823143440`, Linux ARM64
+`51823143201`, Windows x64 `51823143406`, Windows ARM64 `51823143731`, and
+macOS x64 `51823431173`. These isolated probes cover rendering, semantics, and
+multi-view lifetimes only, not full Pleazyng desktop interaction. Fire Tablet
+ARM64, Amazon Automotive ARM64, iOS/iPadOS, macOS ARM64, tvOS, Tizen device UI,
+webOS, Vega, and PS5 remain open. The goal remains open.
+
+The goal remains open.
+
+## Latest execution checkpoint — 2026-12-25 17:27 UTC
+
+The first corrected Android 15 runs exposed two more Maestro harness issues.
+Fold `51819729103`, phone `51819729015` and universal Pixel Tablet
+`51819728876` all passed fresh install, onboarding, library browse, search,
+playback and downloads, then failed after Settings → Video Playback returned
+to the Settings root. `Manage Libraries` was below the visible viewport and
+the flow asserted it without scrolling. The retained Fold screenshot and
+hierarchy show that state in
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51819729103-fold-failure/`.
+The shared deep-settings flow now scrolls to that row before asserting it.
+
+Fire TV `51819729007` passed fresh install, onboarding, browse, search,
+playback and downloads, then reached the new-profile form with `E2E Guest`
+entered. Its accessibility hierarchy exposes the button text twice on
+separate lines (`Create profile\\nCreate profile`), although the screenshot
+renders one label. The TV selector now accepts that actual semantics string.
+Evidence is retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51819729007-firetv-failure/`.
+
+The same released Android app artifact remains the one from `51795405340`;
+these failures came from interaction-test navigation/selectors, not a
+confirmed app defect. Rerun Fold, phone, Pixel Tablet and Fire TV against the
+next pushed QA harness revision before claiming those lanes.
+
+The first aerynOS rerun `51820879466` stopped at its producer provenance gate
+before guest launch because the staged candidate named the prior tooling
+commit. Restaging the same Linux x64 bytes from `51795405340` on the then-current
+QA head succeeded in `51821416418`; another stage is required after this
+checkpoint so its tooling SHA matches the newly pushed tests.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Fold, phone and universal Pixel Tablet | `51819729103`, `51819729015` and `51819728876` failed at the same offscreen Manage Libraries assertion. | Primary flows passed through downloads; retry the shared scroll fix. |
+| Fire TV | `51819729007` failed to match the duplicated Create profile semantics. | New-profile form screenshot confirms visible app action; retry newline-tolerant selector. |
+| Android API 28 | `51819035838` remains active. | Legacy playback only. |
+| iOS/iPadOS | `51816267500` remains in its older-source simulator app build. | Full iPhone/iPad flow result is pending. |
+| aerynOS | Candidate stage `51821416418` passed; corrected native flow is not yet rerun. | Source artifact remains `51795405340`; no app rebuild is needed. |
+| Android Automotive universal | Passed in `51815660566`. | Amazon Automotive remains open. |
+| Other targets | Fire Tablet, Amazon Automotive, Linux ARM64, Windows, macOS, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package evidence is separate from interaction qualification. |
+
+The goal remains open.
+
+## Latest execution checkpoint — 2026-12-25 17:18 UTC
+
+The aerynOS native interactive run
+[`51818928213`](https://github.com/snapetech-org/pleazyng/actions/runs/51818928213)
+failed in the QA harness before the Dolby Vision playback checks. Its retained
+`keyboard-field.png` shows the app still on the top-level Settings page: the
+test had mistaken the visible Search card for the search input and never opened
+the search route. On that card, OCR split “Search” and “Settings” across
+separate lines, so the native field locator correctly refused to guess.
+Evidence is saved under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51818928213-aerynos-failure-artifacts/`.
+
+The aerynOS harness now activates the visible Search card, types the Dolby
+Vision query in its actual search field, and activates the visible Video
+Playback result. When a focused search field repeats its label in the page
+title, its locator selects the lower field label. This is a harness navigation
+fix; the run did not establish an app defect or pass the playback qualification.
+The candidate stage passed in
+[`51818713199`](https://github.com/snapetech-org/pleazyng/actions/runs/51818713199);
+native qualification must be rerun after this correction.
+
+The verified release artifact remains build run `51795405340`, product source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`. Current Fold, phone, universal
+Pixel Tablet and Fire TV runs `51819729103`, `51819729015`, `51819728876` and
+`51819729007` remain active with corrected Maestro selectors. Android API 28
+run `51819035838` and iOS source build/simulator run `51816267500` also remain
+active. No result is claimed for any active lane.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Automotive universal | Passed in `51815660566` using the verified release APK. | Service-first media host and parked setup; Amazon Automotive remains open. |
+| Android Fold, phone, universal Pixel Tablet and Fire TV | Runs `51819729103`, `51819729015`, `51819728876` and `51819729007` are active. | Exact release APK from `51795405340`; full interaction results are pending. |
+| Android API 28 | Run `51819035838` is active. | Legacy playback journey only; Android 15 flows are separate. |
+| iOS/iPadOS | Run `51816267500` is building and testing its simulator app from older QA source. | No iPhone or iPad result is claimed; corrected-source qualification may be needed. |
+| aerynOS | Stage passed; native run `51818928213` failed in harness navigation. | Retain its failure evidence and rerun after the current selector fix is pushed. |
+| Other targets | Fire Tablet, Amazon Automotive, Linux ARM64, Windows, macOS, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package evidence does not count as interactive qualification. |
+
+The goal remains open.
+
+## Latest execution checkpoint — 2026-12-25 17:12 UTC
+
+The QA branch includes focused Maestro and aerynOS harness fixes through
+`8a0f481f59952a429e0b4401dee9fe74ca7a9890`. The verified release app artifact
+is still from build run `51795405340`, source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`; no application files changed
+between that source and this checkpoint.
+
+The initial Fold, phone and universal Pixel Tablet flows in
+[`51815588538`](https://github.com/snapetech-org/pleazyng/actions/runs/51815588538),
+[`51815632325`](https://github.com/snapetech-org/pleazyng/actions/runs/51815632325)
+and
+[`51815641758`](https://github.com/snapetech-org/pleazyng/actions/runs/51815641758)
+passed authentication, onboarding, library browse, search, playback and
+downloads, then failed because the profile flow still tapped the old `M`
+avatar. Captured hierarchy showed the current `Profiles` control. The Maestro
+selectors were corrected across profile, settings, logout and localized
+settings flows.
+
+Fire TV run
+[`51815651086`](https://github.com/snapetech-org/pleazyng/actions/runs/51815651086)
+reached the new-profile form. Its two D-pad presses activated Cancel and opened
+the form's expected discard confirmation. The profile submission flow now taps
+the visible `Create profile` action; other TV flows continue to exercise remote
+navigation. The failed screenshot, hierarchy and Maestro command history are
+retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51815651086-firetv/artifact-download/`.
+
+aerynOS run
+[`51815147880`](https://github.com/snapetech-org/pleazyng/actions/runs/51815147880)
+timed out waiting for the experimental Dolby Vision row while its settings
+search field remained empty. The app preference defaults on and the Linux
+default video backend is mpv, so the row is expected. Existing QA code already
+documents that AT-SPI `set_text_contents` can report success without updating
+Flutter's controller. The harness now clicks the observed field, types through
+the emulated keyboard and verifies the entered query. A corrected candidate
+stage passed in
+[`51818713199`](https://github.com/snapetech-org/pleazyng/actions/runs/51818713199);
+native qualification is running in
+[`51818928213`](https://github.com/snapetech-org/pleazyng/actions/runs/51818928213).
+
+Four intermediate Android reruns on older immutable QA source
+`0c59d7cef61f8de3fd44de40b0edcaaaa97b968d` were canceled before their
+interaction suites because the TV submission and Turkish profile selectors
+were not yet corrected. No app defect has been confirmed in these runs.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Automotive universal | Passed in `51815660566` using the verified release APK. | Covers the service-first media host and parked-account setup; Amazon Automotive remains open. |
+| Android Fold, phone, universal Pixel Tablet and Fire TV | Fresh hosted runs `51819729103`, `51819729015`, `51819728876` and `51819729007` are active on the corrected QA revision. | Each uses the exact release APK from `51795405340`; full interaction results are pending. |
+| Android API 28 | Run `51819035838` is active. | Covers the legacy playback journey; the broader Android 15 flows do not run on API 28. |
+| iOS/iPadOS | Run `51816267500` is still building its simulator app from earlier QA source `cc2558efd31f49eaca1d5760c68a09847d587d95`. | No iPhone or iPad result is claimed; a corrected-source run may be needed after this one completes. |
+| aerynOS | Candidate stage passed; native install and interactive qualification is active in `51818928213`. | Uses the Linux x64 release artifact from `51795405340`; updated settings search is not yet verified. |
+| Other targets | Fire Tablet, Amazon Automotive, Linux ARM64, Windows, macOS, tvOS, Tizen, webOS, Vega and PS5 remain open. | Build/package evidence does not count as interactive qualification. |
+
+The goal remains open.
+
+## Latest execution checkpoint — 2026-12-25 16:42 UTC
+
+The QA branch is pushed through `cc2558efd31f49eaca1d5760c68a09847d587d95`.
+The successful artifact-only build `51795405340` supplies the app from source
+`c57e80ecefd14507e1de4a1290f96530ff67379d`; the application files match the
+current QA branch. The broad emulator workflow was canceled before any
+interaction because hosted macOS ARM64 jobs were not acquired. Independent
+runner-class lanes are now running against that verified build artifact.
+
+The universal Android Automotive lane passed in
+[`51815660566`](https://github.com/snapetech-org/pleazyng/actions/runs/51815660566).
+It installed the verified Automotive APK on the hosted x86_64 Automotive
+emulator and passed the service-first media-host and parked-account setup
+interactions. Screenshots, UI hierarchy dumps, a qualification receipt and the
+emulator log are retained under
+`/home/keith/Documents/qa/pleazyng-interactive-qa-20261218/ci/51815660566-automotive-universal/evidence/`.
+
+Fold, Android phone, Pixel Tablet and Fire TV release-artifact runs are active
+in `51815588538`, `51815632325`, `51815641758` and `51815651086`. The iOS
+source-build and simulator run `51816267500` is queued. Native aerynOS install
+and playback run `51815147880` is still running. Fire Tablet, Amazon Automotive,
+Android API 28 and the other desktop and TV lanes remain open.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android Automotive universal | Passed emulator interaction in `51815660566` using the verified Automotive artifact from build run `51795405340`. | Covers service-first media host and parked-account setup; the Amazon Automotive variant still needs a separate run. |
+| Android Fold, phone, Pixel Tablet and Fire TV | Running in `51815588538`, `51815632325`, `51815641758` and `51815651086`. | No interaction result is claimed until the full flow suites finish. |
+| iOS/iPadOS | iOS app package build passed in `51795405340`; current-source simulator run `51816267500` is queued. | iPhone and iPad interactions remain unqualified. |
+| aerynOS | Native install and playback qualification is running in `51815147880`. | No result is claimed until the hosted VM run finishes. |
+| Other targets | Android Fire Tablet, Amazon Automotive, API 28, Windows, macOS, Linux, tvOS, Tizen, webOS, Vega and PS5 remain open. | Package evidence does not qualify their user interactions. |
+
+The goal remains open.
+
+## Latest execution checkpoint — 2026-12-25 16:20 UTC
+
+The QA branch is pushed through `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f`.
+The artifact-only v3.0.64 build run
+[`51795405340`](https://github.com/snapetech-org/pleazyng/actions/runs/51795405340)
+completed successfully, including the universal macOS DMG. The build used
+product source `c57e80ecefd14507e1de4a1290f96530ff67379d`; application files
+have not changed between that source and the QA branch head.
+
+An exact-source device interaction run
+[`51813236450`](https://github.com/snapetech-org/pleazyng/actions/runs/51813236450)
+was canceled at QA source `f4ab5efdc1a764e5e755ecbdf2df63a18a99b64f` after
+three queued macOS ARM64 jobs failed runner acquisition: the iOS source build,
+Fire Tablet and Amazon Automotive. Their annotations record hosted capacity
+constraints. The remaining jobs were canceled before their APK build steps
+finished, so no interaction flow ran and no platform pass is claimed. The
+legacy Android API 28 and iOS Podfile-lock lanes were not part of that run.
+
+The full CI run
+[`51810586810`](https://github.com/snapetech-org/pleazyng/actions/runs/51810586810)
+was canceled on the same QA source after its iOS native reliability job was
+canceled before acquiring a hosted runner after multiple attempts. The check
+annotation records a hosted capacity failure, and the macOS native reliability
+job was still queued. The aggregate `Unit Tests` gate failed because the
+Flutter shards were canceled with the run; its log records the browser and
+extra unit suites as successful and the shard result as `cancelled`. No
+individual Flutter test failure was reported before cancellation. This does not
+qualify the iOS or macOS native reliability lanes.
+
+The aerynOS stage workflow
+[`51814434386`](https://github.com/snapetech-org/pleazyng/actions/runs/51814434386)
+passed on the current QA tooling revision, staging the verified Linux x64
+artifact from build run `51795405340`. Native install and playback
+qualification is in progress in
+[`51815147880`](https://github.com/snapetech-org/pleazyng/actions/runs/51815147880).
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android release forms | Play, developer, Automotive, Fire TV and tablet builds and packages passed in `51795405340`. | Run `51813236450` ended before any interactive flow because of hosted runner capacity. Device lanes will be split and use the verified product artifact from `51795405340`; API 28 remains separate. |
+| Linux x64/arm64 | Compile, portable, distro, Flatpak and Snap package jobs passed in `51795405340`. | Package evidence; Linux desktop interaction coverage is incomplete. |
+| Windows x64/arm64 | Compile, installer, portable and Chocolatey package jobs passed in `51795405340`. | Package evidence; native full-app interaction coverage is incomplete. |
+| macOS universal | Universal build and DMG packaging passed in `51795405340`. | Package evidence only; native app interactions are not qualified. |
+| iOS/iPadOS | iOS app build passed in `51795405340`. | Simulator interaction did not start: hosted macOS runner acquisition failed in `51813236450`; native iOS reliability was canceled before runner acquisition in `51810586810`. |
+| tvOS | ARM64 developer package passed in `51795405340`. | Does not qualify tvOS launch or remote interaction. |
+| Samsung Tizen ARM/x64 | ARM validation and x64 emulator-candidate package checks passed in their recorded runs. | Package checks only; no Tizen emulator UI or physical TV interaction is qualified. |
+| Amazon Vega and PS5 | Package jobs passed in `51795405340`. | Package evidence only; platform UI interaction is not covered. |
+| webOS | Skipped in `51795405340` because current runner selection did not expose a lane meeting the 60 GiB temporary-storage requirement. | No webOS package was produced. Recheck only when compatible capacity is available. |
+| aerynOS | The exact-current-revision stage passed in `51814434386`. | Native install and playback qualification is in progress in `51815147880`. |
+
+The goal remains open. Package success is recorded separately from actual app
+interaction, and physical device or vendor service gaps remain explicit.
+
+## Latest execution checkpoint — 2026-12-25 15:18 UTC
+
+The QA branch is pushed through `25995cdb62b4426a87f2bd58a97b7662e30b51f6`.
+All changes since the platform build source `c57e80ecefd14507e1de4a1290f96530ff67379d`
+are CI, workflow-test or Maestro-harness changes; the product files used by
+that build match the current QA source. The v3.0.64 build is an artifact-only
+QA build on this branch; release publication remains on `main`.
+
+| Lane | Current result | Evidence and limits |
+| --- | --- | --- |
+| Android release forms | Play, developer, Automotive, Fire TV and tablet package jobs passed in build run [`51795405340`](https://github.com/snapetech-org/pleazyng/actions/runs/51795405340). | Build/package evidence only; current-source emulator walkthroughs have not run yet. |
+| Linux x64/arm64 | Compile, portable, distro, Flatpak and Snap package jobs passed in run `51795405340`. | Package evidence; does not qualify full desktop UI or media output on either architecture. |
+| Windows x64/arm64 | Compile, Windows package and Chocolatey jobs passed in run `51795405340`. | Package evidence; native full-app interaction remains open. |
+| macOS universal and iOS simulator app | Still building in run `51795405340`, with no failed jobs at this checkpoint. | No final Apple build result or simulator interaction result yet. |
+| tvOS | ARM64 developer package passed in run `51795405340`. | Does not qualify tvOS app launch or remote interaction. |
+| Samsung Tizen ARM | ARM tester TPK run [`51799738390`](https://github.com/snapetech-org/pleazyng/actions/runs/51799738390) passed. The separate ARM build/validation lane in `51795405340` also passed. | Package and structural validation only; no Tizen emulator launch or physical TV is qualified. |
+| Samsung Tizen x64 | Package run [`51804990491`](https://github.com/snapetech-org/pleazyng/actions/runs/51804990491) passed host validation and was building native dependencies. | Intended as an emulator package; package and emulator UI remain pending. |
+| Amazon Vega and PS5 | Package jobs passed in build run `51795405340`. | Package evidence only; platform UI interaction is not covered by those jobs. |
+| webOS | Skipped by build run `51795405340`; the fresh runner selection did not expose a webOS-capable lane meeting its 60 GiB temporary-storage preflight. | No package was produced; a compatible fresh lane is required. |
+| Fire TV and profile flow syntax | Old-source Maestro parser failures exposed `pressKey: DOWN`. Commit `c8bc06851` corrected the key syntax. | The current-source full device matrix is still pending. |
+| Full Flutter CI | Run [`51801008076`](https://github.com/snapetech-org/pleazyng/actions/runs/51801008076), source `dc22bb65e`, failed one Steam tunnel test after 4,633 passes and 22 skips. The required failure cancelled the rest of the run. | `steam_internet_tunnel_test.dart` timed out with an unhelpful route-settle message; this is not classified as transient yet. Diagnostics were added in `fdf534fb2`. |
+| Steam tunnel regression retest | Focused run [`51804071425`](https://github.com/snapetech-org/pleazyng/actions/runs/51804071425), source `fdf534fb`, passed `steam-transport`; `android-engine` was still compiling its pinned native engines. | Flutter test result and route-stage diagnostics are pending. A clean retest is required before dispatching fresh full CI. |
+| iOS Podfile lock qualification | Workflow fix `25995cdb6` stopped requiring an unchanged lockfile to appear in the changed-path list. Focused workflow/security tests passed. | Corrected hosted validation run [`51804547270`](https://github.com/snapetech-org/pleazyng/actions/runs/51804547270) is queued. |
+
+The source-revision corrections above are QA harness/workflow fixes; no
+application defect has been confirmed in this checkpoint. The Android
+interaction workflow must use its current source for Maestro while consuming
+the verified `android-apk` from the completed build run. Physical Apple, TV,
+vehicle and vendor hardware remain distinct from hosted simulator/emulator
+evidence. The goal remains open.
+
 ## Latest execution checkpoint — 2026-12-24 04:52 UTC
 
 The QA branch `qa/headless-build-qualification-20261218` is pushed through

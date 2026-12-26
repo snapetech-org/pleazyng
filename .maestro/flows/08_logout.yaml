@@ -17,16 +17,16 @@ tags:
 - extendedWaitUntil:
     visible: "(?s)^(?:Discover|Home.*|Recently Added.*)$"
     timeout: 15000
-- tapOn: "(?s)^M(?:.*Profiles.*)?$"
-- tapOn:
-    text: "Log out"
-    below:
-      text: "Settings"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
+# The account panel exposes one unique Log out action across phone and TV.
+- tapOn: "Log out"
 - extendedWaitUntil:
     visible: "Log out of all profiles on this device?"
     timeout: 10000
 - tapOn:
-    text: "Log out"
+    # Android TV exposes the confirmation button as its label plus the dialog
+    # title, while phones expose only the button label.
+    text: "(?s)^Log out(?:\\nLog out)?$"
     below:
       text: "Log out of all profiles on this device?"
 - extendedWaitUntil:

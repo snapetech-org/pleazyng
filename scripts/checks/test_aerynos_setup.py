@@ -82,6 +82,32 @@ class AerynosSetupTests(unittest.TestCase):
         self.assertIsNotNone(match)
         self.assertEqual(int(match.group(1)), 10)
 
+    def test_qa_branch_dispatch_uses_the_dispatched_tooling_revision(self):
+        workflow = (ROOT / '.github/workflows/aerynos-qualify.yml').read_text()
+        self.assertIn("github.repository == 'snapetech-org/pleazyng' && github.event_name == 'workflow_dispatch' && github.actor == 'snapetech' && startsWith(github.ref, 'refs/heads/qa/')", workflow)
+        self.assertIn("ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}", workflow)
+        self.assertIn("tooling_sha, 'origin/main'", workflow)
+        self.assertIn("tooling_sha != os.environ['GITHUB_SHA']", workflow)
+
+    def test_generated_stone_index_is_retained_before_moss_resolution(self):
+        source = (ROOT / 'scripts/aerynos/qualify.py').read_text()
+        index_at = source.index("evidence / 'index.log'")
+        metadata_at = source.index("evidence / 'stone.index'")
+        package_info_at = source.index("evidence / 'package-metadata.log'")
+        install_at = source.index("evidence / 'install.log'")
+        self.assertLess(index_at, metadata_at)
+        self.assertLess(metadata_at, package_info_at)
+        self.assertLess(package_info_at, install_at)
+        self.assertIn("moss repo add pleazyng-ci file://{index}/stone.index", source)
+        self.assertIn("moss pkg info pleazyng", source)
+
+    def test_aerynos_recipe_excludes_only_the_empty_arch_soname(self):
+        template = (ROOT / 'linux/packaging/aerynos/stone.yaml.template').read_text()
+        rule = r"soname\(\(x86_64\)\)"
+        self.assertIn("rundeps-exclude:\n    - '" + rule + "'", template)
+        self.assertRegex('soname((x86_64))', rule)
+        self.assertNotRegex('soname(libc.so.6(x86_64))', rule)
+
 
 if __name__ == '__main__':
     unittest.main()

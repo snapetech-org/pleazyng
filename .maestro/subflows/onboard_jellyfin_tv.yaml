@@ -40,11 +40,11 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "(?s)^(?:Discover|Home|Recently Added.*)$"
     timeout: 30000
-- tapOn: "M"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
 - tapOn:
     text: "(?s).*Settings$"
     below:
-      text: "Manage profiles"
+      text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^General.*"
     timeout: 10000

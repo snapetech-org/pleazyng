@@ -80,7 +80,21 @@ class CreateAutomotiveAvdTests(unittest.TestCase):
         self.assertIn("if [[ \"$VARIANT\" == universal ]]; then", create_step)
         self.assertIn("avdmanager\" create avd", create_step)
         self.assertIn("python3 scripts/ci/create_automotive_avd.py", create_step)
-        self.assertIn('emulator="$ANDROID_HOME/emulators/latest/emulator"', create_step)
+        self.assertIn('emulator="$ANDROID_HOME/emulator/emulator"', create_step)
+
+    def test_arm64_automotive_guest_uses_hosted_arm64_software_emulation(self) -> None:
+        workflow = (ROOT / ".github/workflows/android-automotive-interactive-qa.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('"variant":"amazon","runner":"macos-26"', workflow)
+        self.assertIn("runs-on: ${{ matrix.runner }}", workflow)
+        self.assertIn("system-images;android-36.1;android-automotive;arm64-v8a", workflow)
+        self.assertIn('test "$(uname -m)" = arm64', workflow)
+        self.assertIn("ANDROID_I_WANT_MY_TCG=yes", workflow)
+        self.assertIn("emulator_args+=(-accel off -feature -HVF)", workflow)
+        self.assertIn("boot_timeout=5400", workflow)
+        self.assertNotIn("emulators/latest", workflow)
+        self.assertNotIn("QEMU 11 preview", workflow)
 
 
 if __name__ == "__main__":

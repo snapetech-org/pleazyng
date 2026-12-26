@@ -99,16 +99,24 @@ gh workflow run foldable-android.yml --ref main -f release_run=BUILD_RUN_ID -f t
 The selected run must contain the `android-apk` artifact. The workflow uses a
 public GitHub-hosted Ubuntu runner with its own KVM emulator.
 
-For exact-source interactions, select one target and set `build_source=true`.
-The dispatcher uses its own commit. Fold, phone and universal Pixel Tablet lanes build a
-debug interaction APK from
-that commit, while retaining the selected release APK for its own package
-smoke. Fire TV retains signed-package verification and Leanback/D-pad smoke,
-then installs a same-source x86_64 debug APK for the TV settings Maestro flow.
-The iOS lane builds and checkpoints a same-source simulator app with the Apple
-native reliability action, verifies its producer receipt, and installs it on
-hosted iPhone and iPad simulators. These debug and simulator builds are distinct
-from signed store packages and physical-device qualification.
+For Android Fold, phone, Fire TV, Fire Tablet, universal Pixel Tablet and
+Automotive lanes, `build_source=true` builds the interaction-test app from the
+selected build run's `head_sha`; the dispatch ref does not choose that app
+source. The release APK from that run still goes through its package smoke.
+With `build_source=false`, these lanes install the selected release APK and
+use the dispatch ref for QA flows and helpers. Confirm that app-affecting files
+in the dispatch ref match the producer SHA before using this mode. Android API
+28 always uses the selected release APK with the dispatch ref's harness.
+
+The iOS lane has different source selection. With `build_source=true`, it builds
+and checkpoints a simulator app from the dispatch ref using the Apple native
+reliability action, verifies that producer receipt, and installs it on hosted
+iPhone and iPad simulators. With `build_source=false`, it reuses the iOS
+compatibility app checkpoint from the selected completed release run and uses
+the dispatch ref's interaction harness.
+
+These debug and simulator builds remain distinct from signed store packages
+and physical-device qualification.
 
 Test shrinking as well as debug behavior. The `minified` build type is
 debug-signed and uses release Dart artifacts, its matching engine, and R8 with

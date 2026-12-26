@@ -1,14 +1,17 @@
 appId: org.snapetech.pleazyng
 name: Manage profiles and open settings
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 tags:
   - e2e
   - profiles
   - settings
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
-- tapOn: "(?s)^M(?:.*Profiles.*)?$"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
     above:
       text: "(?s).*Settings$"
 - extendedWaitUntil:
@@ -19,8 +22,28 @@ tags:
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
-- tapOn: "e.g. Guests, Kids, Family Room"
-- inputText: "E2E Guest"
+- tapOn: "(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"
+- runFlow:
+    file: ../subflows/enter_e2e_guest_profile_name.yaml
+    env:
+      TV_REMOTE_NAV: ${TV_REMOTE_NAV}
+- runFlow:
+    when:
+      platform: Android
+      true: ${output.useTvRemoteNavigation}
+    file: ../subflows/submit_e2e_guest_profile_tv.yaml
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
+      visible: "Create profile"
+    file: ../subflows/submit_e2e_guest_profile_create.yaml
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
+      visible: "Continue"
+    file: ../subflows/submit_e2e_guest_profile_continue.yaml
 - runFlow:
     when:
       platform: iOS
@@ -28,34 +51,74 @@ tags:
       - pressKey: ENTER
 - runFlow:
     when:
-      platform: Android
+      platform: iOS
     commands:
-      - hideKeyboard
-- tapOn: "Continue"
+      - tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Add to E2E Guest"
+    visible: "(?s)^(?:Add a connection|Add to E2E Guest).*"
     timeout: 10000
-- assertVisible: "(?s)^Sign in with Plex.*"
+- assertVisible: "(?s)^(?:Sign in with Plex|Plex account).*"
 - assertVisible: "(?s)^Connect to Jellyfin.*"
+- assertVisible: "(?s)^Borrow from another profile.*"
+- tapOn: "(?s)^Borrow from another profile.*"
+- runFlow:
+    when:
+      platform: Android
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "(?s)^Borrow a connection$"
+          timeout: 15000
+      - assertVisible: "(?is).*from maestro.*"
+      - tapOn: "(?is).*from maestro.*"
+      - assertVisible: "(?s)^Save(?:\\nSave)?$"
+      - tapOn: "(?s)^Save(?:\\nSave)?$"
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - extendedWaitUntil:
+          visible: "(?s)^Add to E2E Guest.*"
+          timeout: 15000
+      - assertVisible: "(?is).*from maestro.*"
+      - tapOn: "(?is).*from maestro.*"
 - runFlow:
     when:
       platform: iOS
     commands:
+      - extendedWaitUntil:
+          visible: "(?s)^Add to E2E Guest.*"
+          timeout: 15000
+      - assertVisible: "(?is).*from maestro.*"
+      - tapOn: "(?is).*from maestro.*"
+- extendedWaitUntil:
+    visible: "Connection borrowed."
+    timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Back"
       - tapOn: "Back"
 - runFlow:
     when:
       platform: Android
     commands:
       - back
-# The creation wizard returns to its Home caller; reopen the picker to verify
-# that the new profile persisted rather than depending on a retained sheet.
+      - back
+# The connection picker closes after Back. Verify that the new profile
+# persisted before selecting it for profile-scoped Settings checks.
+- extendedWaitUntil:
+    visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
+    timeout: 15000
 - runFlow:
     when:
       notVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     commands:
-      - tapOn: "(?s)^M(?:.*Profiles.*)?$"
+      - tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
       - tapOn:
-          text: "Manage profiles"
+          text: "(?s)^(?:Manage profiles|Profiles)$"
           above:
             text: "(?s).*Settings$"
 - assertVisible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
@@ -65,13 +128,16 @@ tags:
       platform: iOS
     commands:
       - tapOn: "Back"
+# Settings checks include profile-scoped connectors. Activate the profile we
+# just created so the flow tests its real settings surface instead of the
+# profile-less landing screen.
 - runFlow:
     when:
       platform: Android
     commands:
-      - back
+      - tapOn: "(?is).*E2E Guest.*"
 - extendedWaitUntil:
-    visible: "(?s)^Home.*"
+    visible: "(?s)^(?:Recently Added.*|Continue Watching)$"
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 5000
@@ -80,27 +146,41 @@ tags:
     while:
       notVisible: "Settings"
     commands:
-      - tapOn: "(?s)^M(?:.*Profiles.*)?$"
+      - tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
       - waitForAnimationToEnd:
           timeout: 3000
 - tapOn:
     text: "(?s).*Settings$"
     below:
-      text: "Manage profiles"
+      text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^Appearance.*"
     timeout: 10000
-- assertVisible: "(?s)^Video Playback.*"
-- scrollUntilVisible:
-    element: "(?s)^Connections.*"
-    direction: DOWN
-- assertVisible: "(?s)^Connections.*"
-- scrollUntilVisible:
-    element: "(?s)^Appearance.*"
-    direction: UP
 - runFlow:
     when:
       platform: Android
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      - assertVisible: "(?s)^Profiles and household.*"
+      - assertVisible: "(?s)^Playback.*"
+      - assertVisible: "(?s)^Servers and connections.*"
+      - assertVisible: "(?s)^Services and accounts.*"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - assertVisible: "(?s)^Video Playback.*"
+      - scrollUntilVisible:
+          element: "(?s)^Connections.*"
+          direction: DOWN
+      - assertVisible: "(?s)^Connections.*"
+      - scrollUntilVisible:
+          element: "(?s)^Appearance.*"
+          direction: UP
+- runFlow:
+    when:
+      platform: Android
+      true: ${!output.useTvRemoteNavigation}
     file: ../subflows/settings_deep_checks.yaml
 # Leave the next flow on Home. Settings is a pushed route, and one Back returns
 # to its caller; repeated Back presses can exit the app on a phone-sized device.

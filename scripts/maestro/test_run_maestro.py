@@ -177,8 +177,11 @@ class ParseConfigTests(unittest.TestCase):
     def test_fold_source_qa_uses_same_commit_with_maestro_timing(self) -> None:
         workflow = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
         self.assertIn('source_sha:', workflow)
-        self.assertIn('ref: ${{ github.sha }}', workflow)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", workflow)
+        self.assertIn(
+            'ref: ${{ inputs.build_source && needs.source.outputs.source_sha || github.sha }}',
+            workflow,
+        )
+        self.assertIn("source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}", workflow)
         self.assertIn('[[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]', workflow)
         self.assertIn('--dart-define=PLEZY_MAESTRO_E2E=true', workflow)
         self.assertIn('pleazyng-maestro.apk', workflow)
@@ -187,7 +190,7 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIn('contents: read', workflow)
         self.assertIn('adb -s emulator-5554 uninstall org.snapetech.pleazyng', workflow)
 
-    def test_automotive_universal_uses_accelerated_x86_emulator(self) -> None:
+    def test_automotive_variants_use_native_host_architecture_emulators(self) -> None:
         orchestrator = (ROOT_DIR / '.github/workflows/foldable-android.yml').read_text()
         workflow = (
             ROOT_DIR / '.github/workflows/android-automotive-interactive-qa.yml'
@@ -198,12 +201,18 @@ class ParseConfigTests(unittest.TestCase):
         )
         self.assertIn("include: ${{ fromJSON(inputs.variant == 'universal'", workflow)
         self.assertNotIn("inputs.variant == matrix.variant", workflow)
-        self.assertIn("'ubuntu-24.04' || 'macos-26'", workflow)
+        self.assertIn("runs-on: ${{ matrix.runner }}", workflow)
+        self.assertIn('"variant":"universal","runner":"ubuntu-24.04"', workflow)
+        self.assertIn('"variant":"amazon","runner":"macos-26"', workflow)
         self.assertIn('system-images;android-36.1;android-automotive;x86_64', workflow)
         self.assertIn(
             'system-images;android-36.1;android-automotive;arm64-v8a', workflow
         )
         self.assertIn('test -c /dev/kvm', workflow)
+        self.assertIn('test "$(uname -m)" = arm64', workflow)
+        self.assertIn('emulator_args+=(-accel on)', workflow)
+        self.assertIn('ANDROID_I_WANT_MY_TCG=yes', workflow)
+        self.assertIn('emulator_args+=(-accel off -feature -HVF)', workflow)
 
     def test_connector_flow_covers_categories_and_service_settings(self) -> None:
         flow = (ROOT_DIR / '.maestro/subflows/settings_deep_checks.yaml').read_text()
@@ -226,8 +235,40 @@ class ParseConfigTests(unittest.TestCase):
             )
             assert_entry = flow.index(f'- assertVisible: "{expected}"', select)
             self.assertLess(select, assert_entry)
+        cloud_select = flow.index('- tapOn: "Cloud streaming"')
+        stremio = (
+            '(?s)^.*?, (?:Add|Connect|Open|Manage|Set up|View requirements), '
+            'Stremio-compatible add-ons$'
+        )
+        cloud_scroll = flow.index(
+            f'- repeat:\n    times: 16\n    while:\n      notVisible: "{stremio}"',
+            cloud_select,
+        )
+        cloud_assert = flow.index(f'- assertVisible: "{stremio}"', cloud_scroll)
+        servers_scroll = flow.index(
+            '- scrollUntilVisible:\n    element: "(?s)^Servers & live TV.*"\n    direction: UP',
+            cloud_assert,
+        )
+        servers_select = flow.index('- tapOn: "Servers & live TV"', servers_scroll)
+        self.assertLess(cloud_select, cloud_scroll)
+        self.assertLess(cloud_scroll, cloud_assert)
+        self.assertIn('''      - swipe:
+          start: 50%, 80%
+          end: 50%, 40%
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 1500''', flow[cloud_scroll:cloud_assert])
+        self.assertLess(cloud_assert, servers_scroll)
+        self.assertLess(servers_scroll, servers_select)
         self.assertIn('visible: "Connectors"', flow)
         self.assertIn('tapOn: "Service settings"', flow)
+        for card in ('Podcasts', 'MyAnimeList', 'Seerr'):
+            self.assertIn(
+                f'- scrollUntilVisible:\n    element: "(?s)^.*?, '
+                f'(?:Add|Connect|Open|Manage|Set up|View requirements), {card}$"\n'
+                '    direction: DOWN',
+                flow,
+            )
         self.assertIn('(?s)^User-hosted relay.*', flow)
         self.assertIn('(?s)^Linked catalog titles.*', flow)
 
@@ -373,6 +414,8 @@ class ParseConfigTests(unittest.TestCase):
         self.assertEqual(flow.count(confirmation), 2)
         self.assertNotIn("Are you sure you want to log out?", flow)
         self.assertIn('visible: "(?s)^(?:Sign in with Plex|Plex).*"', flow)
+        self.assertIn('- tapOn: "Log out"', flow)
+        self.assertNotIn('text: "Log out"\n    below:', flow)
         ready = flow.index(
             'visible: "(?s)^(?:Sign in with Plex|Plex|Discover|Home.*|Recently Added.*)$"'
         )
@@ -505,6 +548,14 @@ class CommandTests(unittest.TestCase):
         self.assertIn("JELLYFIN_URL=http://127.0.0.1:8097", command)
         self.assertIn("JELLYFIN_CONTROL_URL=http://127.0.0.1:8097", command)
         self.assertNotIn("--exclude-tags", command)
+
+    def test_tv_navigation_environment_is_forwarded_to_maestro_flows(self) -> None:
+        config = run_maestro.parse_config(["basic"], {})
+        with patch.dict(run_maestro.os.environ, {"MAESTRO_TV_REMOTE_NAV": "true"}):
+            command = run_maestro.MaestroRunner(config).maestro_command()
+
+        flag = command.index("MAESTRO_TV_REMOTE_NAV=true")
+        self.assertEqual(command[flag - 1], "-e")
 
     def test_flutter_build_enables_stable_physical_device_controls(self) -> None:
         self.assertEqual(
@@ -651,6 +702,32 @@ class LifecycleTests(unittest.TestCase):
 
 
 class CiGroupTests(unittest.TestCase):
+    def test_android_9_group_covers_core_catalog_media_and_recovery_flows(self) -> None:
+        recipes = run_maestro_ci.GROUPS["android-9"]
+
+        self.assertEqual(recipes[0], ("basic", "--adb-reverse"))
+        self.assertEqual(recipes[1], ("catalog", "--adb-reverse"))
+        self.assertEqual(recipes[2], ("media",))
+        self.assertTrue(
+            all("--adb-reverse" in recipe for recipe in recipes if recipe[0] == "basic")
+        )
+        registered_flows = _registered_regression_flows({"android-9": recipes})
+        self.assertSetEqual(
+            registered_flows,
+            {
+                ".maestro/regression_flows/06_playback_recovery.yaml",
+                ".maestro/regression_flows/07_sheet_back_dismiss.yaml",
+                ".maestro/regression_flows/08_track_choice_survives_pending_pass.yaml",
+                ".maestro/regression_flows/09_language_picker_locales.yaml",
+            },
+        )
+        self.assertTrue(
+            any(".maestro/real_flows/02_music_browse.yaml" in recipe for recipe in recipes)
+        )
+        self.assertTrue(
+            any(".maestro/flows/09_download_offline_playback.yaml" in recipe for recipe in recipes)
+        )
+
     def test_android_15_group_can_stop_after_first_failed_suite(self) -> None:
         expected_runs = len(run_maestro_ci.GROUPS["android-15"])
         statuses = [0, 1, *([0] * (expected_runs - 2))]
@@ -779,14 +856,18 @@ class CiGroupTests(unittest.TestCase):
             [invocation.args[0] for invocation in run.call_args_list], list(recipes)
         )
 
-    def test_ios_auth_flow_allows_slow_simulator_startup(self) -> None:
+    def test_ios_and_ipad_run_complete_flow_suites_with_slow_simulator_startup(self) -> None:
         workflow = (ROOT_DIR / ".github/workflows/ios-interactive-qa.yml").read_text()
-        start = workflow.index("- name: Run the iOS authentication and server-choice flow")
-        end = workflow.index("- name: Create and install the iPad simulator app", start)
-        flow_step = workflow[start:end]
-
-        self.assertIn("timeout-minutes: 20", flow_step)
-        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', flow_step)
+        for label in (
+            "Run the complete iPhone Maestro flow suite",
+            "Run the complete iPad Maestro flow suite",
+        ):
+            start = workflow.index(f"- name: {label}")
+            end = workflow.index(".maestro/flows", start)
+            flow_step = workflow[start:end]
+            self.assertIn("timeout-minutes: 75", flow_step)
+            self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', flow_step)
+            self.assertIn("JELLYFIN_URL=http://127.0.0.1:8096", flow_step)
 
     def test_group_stops_after_interruption(self) -> None:
         with (

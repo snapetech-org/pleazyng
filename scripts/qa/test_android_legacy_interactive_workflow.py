@@ -12,15 +12,27 @@ class AndroidLegacyInteractiveWorkflowTests(unittest.TestCase):
 
         self.assertIn("- android-legacy", dispatcher)
         self.assertIn("uses: ./.github/workflows/android-legacy-interactive-qa.yml", dispatcher)
-        self.assertIn("source_sha: ${{ inputs.build_source && github.sha || '' }}", dispatcher)
+        self.assertIn("source_sha: ${{ needs.source.outputs.source_sha }}", dispatcher)
+        legacy_job = dispatcher.split("  android-legacy:", 1)[1].split("\n  ios:", 1)[0]
+        self.assertNotIn(
+            "source_sha: ${{ inputs.build_source && needs.source.outputs.source_sha || '' }}",
+            legacy_job,
+        )
         self.assertIn("inputs.target == 'android-legacy'", dispatcher)
         self.assertNotIn("inputs.target == 'all' && inputs.source_sha != ''", dispatcher)
         self.assertIn("ref: ${{ inputs.source_sha || github.sha }}", workflow)
+        self.assertIn("path: .qa-workflow-tools", workflow)
+        self.assertIn("ref: ${{ github.sha }}", workflow)
+        self.assertIn("working-directory: .qa-workflow-tools", workflow)
         self.assertIn("The legacy Android interaction lane requires a full 40-character source SHA.", workflow)
         self.assertIn("system-images;android-28;google_apis;x86_64", workflow)
         self.assertIn("test -c /dev/kvm", workflow)
         self.assertIn("python3 scripts/maestro/run_maestro_ci.py android-9", workflow)
         self.assertIn("android-9 --fail-fast", workflow)
+        self.assertIn(
+            "profile-regressions --disposable-emulator --fail-fast",
+            workflow,
+        )
         self.assertNotIn("capture_android_emulator_diagnostics.py", workflow)
         self.assertIn('android-9-crash-log.txt', workflow)
         self.assertIn('android-9-failure.xml', workflow)

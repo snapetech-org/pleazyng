@@ -1,8 +1,8 @@
 appId: org.snapetech.pleazyng
 ---
-- tapOn: "M"
+- tapOn: "(?s)^(?:[A-Z]|Profiles|Discover\\nProfiles)$"
 - tapOn:
-    text: "Manage profiles"
+    text: "(?s)^(?:Manage profiles|Profiles)$"
 - extendedWaitUntil:
     visible: "(?s)^(?:Switch Profile|Who’s watching[?])$"
     timeout: 10000
@@ -10,12 +10,11 @@ appId: org.snapetech.pleazyng
 - extendedWaitUntil:
     visible: "New profile"
     timeout: 10000
-- tapOn: "e.g. Guests, Kids, Family Room"
-- inputText: "E2E Guest"
-- hideKeyboard
+- tapOn: "(?s).*?(?:e.g. Guests, Kids, Family Room|Who is this profile for[?]).*"
+- runFlow: enter_e2e_guest_profile_name.yaml
 - tapOn: "Continue"
 - extendedWaitUntil:
-    visible: "Add to E2E Guest"
+    visible: "(?s)^(?:Add a connection|Add to E2E Guest).*"
     timeout: 10000
 - tapOn: "(?s)^Connect to Jellyfin.*"
 - extendedWaitUntil:

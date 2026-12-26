@@ -47,7 +47,10 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
             workflow,
         )
         self.assertIn("verify_ios_compatibility_checkpoint.py checkpoint", workflow)
-        self.assertIn(".maestro/flows/01_auth.yaml", workflow)
+        self.assertIn(".maestro/flows\n", workflow)
+        self.assertIn("Start the seeded Jellyfin fixture for iOS flows", workflow)
+        self.assertIn("brew install colima docker qemu", workflow)
+        self.assertIn("colima start --vm-type=qemu", workflow)
         self.assertIn("source_app_run_id:", workflow)
         self.assertIn("source_app_run_attempt:", workflow)
         self.assertIn("inputs.source_app_run_id == ''", workflow)
@@ -65,9 +68,11 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn('--product-source-sha "$PRODUCT_SOURCE_SHA"', producer_step)
         self.assertIn('[[ -n "$SOURCE_APP_RUN_ID" && -n "$SOURCE_APP_RUN_ATTEMPT" ]]', workflow)
         iphone_flow = workflow.split(
-            "name: Run the iOS authentication and server-choice flow", maxsplit=1
+            "name: Run the complete iPhone Maestro flow suite", maxsplit=1
         )[1].split("name: Create and install the iPad simulator app", maxsplit=1)[0]
+        self.assertIn("timeout-minutes: 75", iphone_flow)
         self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', iphone_flow)
+        self.assertIn(".maestro/flows", iphone_flow)
         self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', workflow)
         self.assertIn('maestro --device "$IOS_SIMULATOR_ID" test', workflow)
         self.assertIn('["xcrun", "simctl", "list", "devicetypes"]', workflow)
@@ -76,10 +81,11 @@ class IOSInteractiveQAWorkflowTests(unittest.TestCase):
         self.assertIn('maestro --device "$IPADOS_SIMULATOR_ID" test', workflow)
         self.assertIn("$RUNNER_TEMP/maestro-ipados", workflow)
         ipad_flow = workflow.split(
-            "name: Run the iPad authentication and server-choice flow", maxsplit=1
+            "name: Run the complete iPad Maestro flow suite", maxsplit=1
         )[1].split("name: Capture iOS simulator diagnostics", maxsplit=1)[0]
-        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "900000"', ipad_flow)
-        self.assertIn("timeout-minutes: 35", ipad_flow)
+        self.assertIn('MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"', ipad_flow)
+        self.assertIn("timeout-minutes: 75", ipad_flow)
+        self.assertIn(".maestro/flows", ipad_flow)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   portable:
-    if: github.repository == 'snapetech-org/pleazyng' && github.ref == 'refs/heads/main'
+    if: github.repository == 'snapetech-org/pleazyng' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.actor == 'snapetech' && startsWith(github.ref, 'refs/heads/qa/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:

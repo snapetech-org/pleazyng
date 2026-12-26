@@ -59,6 +59,11 @@
 - Bundle compatible neural model packs in normal Android video releases, with SoC-specific exclusions for Amazon Fire profiles and Play on-demand packs in the same AAB.
 - Refuse Apple Store asset cleanup when the generated `build` parent is symlinked, and keep its removal confined to the source tree.
 - Clarify that empty Ed25519 key configuration disables only schema-v1 visualizer catalogs; the pinned canonical schema-v2 Sigstore route still supports signed remote updates.
+- Expose the profile picker with an accessible name and submit new profiles with D-pad navigation on Android TV.
+- Keep the Discover profile switch button as a separate, correctly bounded accessibility target after changing profiles.
+- Expose the media-detail Back control as a labeled AT-SPI button in Linux release builds.
+- Add owner-scoped, nonpublishing QA routes for public platforms, Linux Snap, Tizen tester packages, and private high-storage webOS; provision Go for same-source Automotive interaction APKs; and align profile flow coverage with current wizard controls.
+- Wait for the source database before the navigation shell reads configured destinations on the first Files and books launch.
 - Credit the upstream genres feature request and implementation: [@D0NF4l3](https://github.com/D0NF4l3) proposed [Plezy issue #2871](https://github.com/edde746/plezy/issues/2871), and [@edde746](https://github.com/edde746) contributed the [Genres tab implementation](https://github.com/edde746/plezy/commit/ffe7d792d865750880e6fc3369c7ec2ff08b37dc) to upstream Plezy. Pleazyng independently adapted and integrated the genre tab and single-genre Browse behavior.
 - Keep subtitle PCM capture attached to the outgoing playback when MPV rejects a replacement before `start-file`, and prevent a failed older open from rolling back state owned by a newer session.
 - Keep Windows Neural inference on the RX 7900 XT when present; do not fall through to a generic GPU after its adapter-specific DirectML route fails.

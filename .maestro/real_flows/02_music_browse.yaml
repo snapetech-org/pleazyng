@@ -6,24 +6,59 @@ tags:
   - real-jellyfin
   - music
   - regression
+env:
+  TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}
 ---
+- evalScript: ${output.useTvRemoteNavigation = TV_REMOTE_NAV === "true"}
 - runFlow: ../subflows/ensure_onboarded.yaml
 - assertVisible: "(?s)^Latest Albums in Maestro Music.*"
-- assertVisible: "(?s)^Regression Album.*"
-- tapOn: "(?s)^Libraries.*"
-- extendedWaitUntil:
-    visible: "Maestro Movies"
-    timeout: 15000
-- tapOn: "Maestro Movies"
-- extendedWaitUntil:
-    visible: "Maestro Music"
-    timeout: 10000
-- tapOn: "Maestro Music"
-- extendedWaitUntil:
-    visible: "(?s)^Regression Album.*"
-    timeout: 15000
-- assertVisible: "(?s)^Latest Albums in Maestro Music.*"
-- tapOn: "Browse"
+- runFlow:
+    when:
+      true: ${output.useTvRemoteNavigation}
+    commands:
+      # The TV shell keeps its library rail icon-only; open the Music page,
+      # then use its More menu to reach the legacy library browser and grouping.
+      - pressKey: "Remote Dpad Left"
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Down"
+      - pressKey: "Remote Dpad Center"
+      - extendedWaitUntil:
+          visible: "(?s)^Regression Album.*"
+          timeout: 15000
+      # Flutter exposes button semantics as a label plus value. Match the
+      # complete accessible string rather than an exact one-line value.
+      - tapOn: "(?s)^More.*"
+      - extendedWaitUntil:
+          visible: "(?s)^Open the music library.*"
+          timeout: 15000
+      - tapOn: "(?s)^Open the music library.*"
+      - extendedWaitUntil:
+          visible: "Maestro Music"
+          timeout: 15000
+      - tapOn: "Maestro Music"
+      - extendedWaitUntil:
+          visible: "Browse"
+          timeout: 15000
+      - tapOn: "Browse"
+- runFlow:
+    when:
+      true: ${!output.useTvRemoteNavigation}
+    commands:
+      - tapOn: "(?s)^Libraries.*"
+      - extendedWaitUntil:
+          visible: "Maestro Movies"
+          timeout: 15000
+      - tapOn: "Maestro Movies"
+      - extendedWaitUntil:
+          visible: "Maestro Music"
+          timeout: 10000
+      - tapOn: "Maestro Music"
+      - extendedWaitUntil:
+          visible: "(?s)^Regression Album.*"
+          timeout: 15000
+      - assertVisible: "(?s)^Latest Albums in Maestro Music.*"
+      - tapOn: "Browse"
 - runFlow:
     when:
       visible: "Retry"
@@ -33,18 +68,33 @@ tags:
     visible: "(?s)^Maestro Artist.*"
     timeout: 15000
 - assertNotVisible: "(?i).*connection timeout.*"
+- runFlow:
+    when:
+      visible: "Options"
+    commands:
+      - tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Artists$"
 - tapOn: "Albums"
 - extendedWaitUntil:
     visible: "(?s)^Regression Album.*"
     timeout: 15000
+- runFlow:
+    when:
+      visible: "Options"
+    commands:
+      - tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Albums$"
 - tapOn: "Tracks"
 - extendedWaitUntil:
     visible: "(?s)^Resilient Track.*"
     timeout: 15000
+- runFlow:
+    when:
+      visible: "Options"
+    commands:
+      - tapOn: "Options"
 - tapOn: "Library options"
 - tapOn: "(?s)^Grouping.*Tracks$"
 - tapOn: "Folders"
