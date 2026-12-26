@@ -27,7 +27,9 @@ tags:
     visible: "Log out of all profiles on this device?"
     timeout: 10000
 - tapOn:
-    text: "Log out"
+    # Android TV exposes the confirmation button as its label plus the dialog
+    # title, while phones expose only the button label.
+    text: "(?s)^Log out(?:\\nLog out)?$"
     below:
       text: "Log out of all profiles on this device?"
 - extendedWaitUntil:
