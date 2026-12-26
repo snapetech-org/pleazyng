@@ -214,12 +214,14 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         store = Mock()
         store.call.side_effect = [(first, None), (second, None)]
 
+        targeting_cache = {}
         retained = delivery.validate_profile_variants(
-            store, "/edit", [older, newer], "firetv"
+            store, "/edit", [older, newer], "firetv", targeting_cache=targeting_cache
         )
 
         self.assertEqual(retained, {"legacy-hisense", "legacy-echo"})
         self.assertEqual(store.call.call_count, 2)
+        self.assertEqual(targeting_cache, {"tv-old": first, "tv-current": second})
 
         replacement = self.amazon_targeting("firetv")
         replacement["amazonDevices"].extend(legacy_catalog)
@@ -365,6 +367,33 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         self.assertEqual(calls[2].kwargs["payload"], {"fileId": "file"})
         self.assertEqual(calls[4].args[1:], ("DELETE", "/edit/apks/previous"))
         self.assertEqual(calls[6].kwargs, {"payload": targets, "etag": "new-target"})
+
+    def test_large_replacement_reuses_preflight_targeting(self):
+        old = {"id": "old", "versionCode": 3219}
+        updated = {"id": "new", "versionCode": 3220}
+        targeting = self.amazon_targeting("firetv")
+        apk = Mock()
+        apk.stat.return_value.st_size = delivery.LARGE_APK_BYTES + 1
+        store = Mock()
+        store.call.side_effect = [
+            ({"fileId": "upload"}, None),
+            (updated, None),
+            (None, "old-apk-etag"),
+            (None, None),
+            (targeting, "new-target-etag"),
+            (targeting, None),
+        ]
+
+        result = delivery.replace_binary(
+            store, "/edit", old, apk, 3220, existing_targeting=targeting
+        )
+
+        self.assertEqual(result, updated)
+        self.assertNotIn(
+            "read existing targeting",
+            [call.args[0] for call in store.call.call_args_list],
+        )
+        self.assertEqual(store.call.call_count, 6)
 
     def test_open_operator_edit_is_never_modified(self):
         store = Mock()

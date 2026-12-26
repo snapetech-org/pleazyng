@@ -240,13 +240,15 @@ def attach_large_binary(store, edit, file_id):
             time.sleep(delay)
 
 
-def replace_binary(store, edit, old, apk, code):
+def replace_binary(store, edit, old, apk, code, *, existing_targeting=None):
     binary = edit + "/apks" + resource_path(old)
     if apk.stat().st_size <= LARGE_APK_BYTES:
         _, etag = store.call("read APK", "GET", binary)
         updated, _ = store.call("replace APK", "PUT", binary + "/replace", apk=apk, etag=require_etag(etag))
     else:
-        targeting, _ = store.call("read existing targeting", "GET", binary + "/targeting")
+        targeting = existing_targeting
+        if targeting is None:
+            targeting, _ = store.call("read existing targeting", "GET", binary + "/targeting")
         uploaded, _ = store.call("upload large APK", "POST", edit + "/apks/large/upload", apk=apk)
         file_id = uploaded["fileId"]
         if not isinstance(file_id, str) or not file_id:
@@ -314,15 +316,17 @@ def existing_profile_targeting(store, edit, apk, profile):
             raise ValueError(f"Amazon returned invalid non-Amazon targeting for the existing {profile} APK")
     if targeting.get("otherAndroidDevices") not in {"TARGETING", "NOT_TARGETING", "DISABLED"}:
         raise ValueError(f"Amazon returned invalid other-device targeting for the existing {profile} APK")
-    return catalog, targeted, legacy_targeted
+    return catalog, targeted, legacy_targeted, targeting
 
 
-def validate_profile_variants(store, edit, variants, profile):
+def validate_profile_variants(store, edit, variants, profile, targeting_cache=None):
     catalogs = []
     covered = set()
     retained_legacy_device_ids = set()
     for apk in variants:
-        catalog, targeted, legacy_targeted = existing_profile_targeting(store, edit, apk, profile)
+        catalog, targeted, legacy_targeted, targeting = existing_profile_targeting(store, edit, apk, profile)
+        if targeting_cache is not None:
+            targeting_cache[apk["id"]] = targeting
         all_targeted = targeted | legacy_targeted
         if covered.intersection(all_targeted):
             raise RuntimeError(
@@ -421,12 +425,18 @@ def submit(store, packages, tag, receipt):
                 if current_code >= item["version_code"]:
                     raise RuntimeError(f"Amazon {profile} APK is already at or ahead of the requested version")
                 variants = variants_by_profile[profile]
-                retained_legacy_device_ids = validate_profile_variants(store, edit, variants, profile)
+                targeting_cache = {}
+                retained_legacy_device_ids = validate_profile_variants(
+                    store, edit, variants, profile, targeting_cache=targeting_cache
+                )
                 if len(variants) > 1:
                     receipt.setdefault("superseded_version_codes", {})[profile] = sorted(
                         apk["versionCode"] for apk in variants if apk["id"] != old["id"]
                     )
-                updated_apk = replace_binary(store, edit, old, item["apk"], item["version_code"])
+                updated_apk = replace_binary(
+                    store, edit, old, item["apk"], item["version_code"],
+                    existing_targeting=targeting_cache[old["id"]],
+                )
                 for superseded in variants_by_profile[profile]:
                     if superseded["id"] != old["id"]:
                         remove_binary_from_draft(store, edit, superseded)
