@@ -7,8 +7,8 @@ void main() {
   const style = TextStyle(fontSize: 12, height: 1.3);
   const long = 'Star Wars: Episode V - The Empire Strikes Back';
 
-  Widget host(String text, {required bool active, bool reduced = false}) => MediaQuery(
-    data: MediaQueryData(disableAnimations: reduced),
+  Widget host(String text, {required bool active, bool reduced = false, double scale = 1}) => MediaQuery(
+    data: MediaQueryData(disableAnimations: reduced, textScaler: TextScaler.linear(scale)),
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: Center(
@@ -87,6 +87,31 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(shift(tester), 0);
+  });
+
+  testWidgets('a shorter title stops the old slide while the card stays focused', (tester) async {
+    await tester.pumpWidget(host(long, active: true));
+    await tester.pump();
+    await tester.pump(NgSlideText.hold + const Duration(milliseconds: 700));
+    expect(shift(tester), lessThan(0));
+
+    await tester.pumpWidget(host('Alien', active: true));
+    await tester.pump();
+    expect(shift(tester), 0);
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(tester.widget<Text>(find.text('Alien')).overflow, TextOverflow.ellipsis);
+  });
+
+  testWidgets('text scaling while focused restarts the measurement from the ellipsis', (tester) async {
+    await tester.pumpWidget(host(long, active: true));
+    await tester.pump();
+    await tester.pump(NgSlideText.hold + const Duration(milliseconds: 700));
+    expect(shift(tester), lessThan(0));
+
+    await tester.pumpWidget(host(long, active: true, scale: 1.5));
+    await tester.pump();
+    expect(shift(tester), 0);
+    expect(tester.hasRunningAnimations, isTrue);
   });
 
   testWidgets('a line that fits, or reduced motion, never slides', (tester) async {

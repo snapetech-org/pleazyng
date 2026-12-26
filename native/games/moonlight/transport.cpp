@@ -123,7 +123,16 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
   };
   video.submitDecodeUnit = [](PDECODE_UNIT unit) {
     auto& s = *active.load();
-    if (!unit || unit->fullLength <= 0 || unit->fullLength > 16 * 1024 * 1024) return DR_NEED_IDR;
+    const auto needIdr = [&s](bool allocatedFrame = false) {
+      std::lock_guard lock(s.lock_);
+      if (allocatedFrame) {
+        ++s.metrics_.completedFrames;
+        ++s.metrics_.droppedFrames;
+      }
+      s.needKey_ = true;
+      return DR_NEED_IDR;
+    };
+    if (!unit || unit->fullLength <= 0 || unit->fullLength > 16 * 1024 * 1024) return needIdr();
     const bool key = unit->frameType == FRAME_TYPE_IDR;
     uint32_t id;
     {
@@ -138,14 +147,14 @@ int Transport::run(const Launch& launch, std::shared_ptr<steam::Sink> sink) {
       std::vector<uint8_t> bytes;
       bytes.reserve(unit->fullLength);
       for (auto* entry = unit->bufferList; entry; entry = entry->next) {
-        if (!entry->data || entry->length <= 0 || bytes.size() + entry->length > unsigned(unit->fullLength))
-          return DR_NEED_IDR;
+        if (!entry->data || entry->length <= 0 || bytes.size() + entry->length > unsigned(unit->fullLength)) {
+          return needIdr(true);
+        }
         bytes.insert(bytes.end(), entry->data, entry->data + entry->length);
       }
       if (bytes.size() == unsigned(unit->fullLength) && s.sink_->frame(bytes.data(), bytes.size(), id, key)) return DR_OK;
     } catch (...) {}
-    s.frameComplete(id, false);
-    return DR_NEED_IDR;
+    return needIdr(true);
   };
   AUDIO_RENDERER_CALLBACKS audio{};
   audio.capabilities = CAPABILITY_SUPPORTS_ARBITRARY_AUDIO_DURATION;

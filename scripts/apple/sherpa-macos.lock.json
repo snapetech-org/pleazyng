@@ -8,7 +8,7 @@
   "deployment_target": "14.0",
   "shared_speech_profile": {
     "path": "scripts/apple/sherpa-ios.lock.json",
-    "sha256": "103f4f7456446917d902b82441131c302fb39901f30cc67fed3463a12742ac6e"
+    "sha256": "3612c9924165cf0a7462cfb3491e20ebff5da8dba2fabf1c67fa3e448515628b"
   },
   "upstream_plugin": {
     "name": "sherpa_onnx_macos",

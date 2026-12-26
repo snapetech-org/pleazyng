@@ -84,7 +84,51 @@ class _Version15Database extends SourceDatabase {
   );
 }
 
+class _Version18Database extends SourceDatabase {
+  _Version18Database(super.executor);
+
+  @override
+  int get schemaVersion => 18;
+}
+
 void main() {
+  test('schema 18 upgrade removes only retired OverDrive credentials for all profiles', () async {
+    final directory = await Directory.systemTemp.createTemp('pleazy-schema18-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/publications.sqlite');
+    final old = _Version18Database(NativeDatabase(file));
+    await old.customSelect('SELECT 1').getSingle();
+    await old.customStatement('INSERT INTO preferences(profile,key,payload) VALUES(?,?,?)', [
+      'alice',
+      'overdrive-account-v1',
+      '{"sealed":"old-patron-token"}',
+    ]);
+    await old.customStatement('INSERT INTO preferences(profile,key,payload) VALUES(?,?,?)', [
+      'bob',
+      'overdrive-account-v1',
+      '{"sealed":"other-patron-token"}',
+    ]);
+    await old.customStatement('INSERT INTO preferences(profile,key,payload) VALUES(?,?,?)', [
+      'alice',
+      'reading-settings-v1',
+      '{"fontSize":18}',
+    ]);
+    await old.close();
+
+    final database = SourceDatabase(NativeDatabase(file));
+    addTearDown(database.close);
+    expect(
+      await database.customSelect("SELECT profile FROM preferences WHERE key='overdrive-account-v1'").get(),
+      isEmpty,
+    );
+    final retained = await database
+        .customSelect("SELECT payload FROM preferences WHERE profile='alice' AND key='reading-settings-v1'")
+        .getSingle();
+    expect(retained.read<String>('payload'), '{"fontSize":18}');
+    final version = await database.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), database.schemaVersion);
+  });
+
   test('schema 14 upgrade creates the bounded subtitle-capture journal', () async {
     final directory = await Directory.systemTemp.createTemp('plezy-schema14-');
     addTearDown(() => directory.delete(recursive: true));

@@ -72,8 +72,8 @@ def inspect_run(run_id: int, *, get=api):
             raise GateError('A hybrid release resume requires its approved webOS capacity-overflow job.')
         private_jobs = [
             job for job in newest
-            if job.get('runner_name')
-            and job.get('runner_group_name') not in {None, 'GitHub Actions'}
+            if job.get('runner_group_name') != 'GitHub Actions'
+            and (job.get('runner_name') or job.get('runner_group_name') is not None)
         ]
         unexpected_private = sorted(job['name'] for job in private_jobs
                                     if job.get('runner_group_name') != PRIVATE_RUNNER_GROUP)
@@ -102,9 +102,15 @@ def inspect_run(run_id: int, *, get=api):
             selection = 'tizen'
         else:
             selection = 'build'
-        prefix = f'runner-selection-{selection}-{run_id}-'
-        if not any(str(artifact.get('name', '')).startswith(prefix)
-                   and artifact.get('expired') is False for artifact in artifacts):
+        job_attempt = job.get('run_attempt')
+        if type(job_attempt) is not int or not 1 <= job_attempt <= attempt:
+            raise GateError(f'Private runner job has an invalid attempt identity: {name}')
+        receipt_name = f'runner-selection-{selection}-{run_id}-{job_attempt}'
+        if not any(
+            artifact.get('name') == receipt_name
+            for artifact in artifacts
+            if artifact.get('expired') is False
+        ):
             raise GateError(f'Private runner job lacks its source-bound selection receipt: {name}')
     # A skipped optional upload is expected when its channel is disabled.
     optional_steps = {

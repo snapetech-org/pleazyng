@@ -256,6 +256,28 @@ class PluginSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(profile.PluginProfileError, "still embedded: Protobuf"):
             profile.verify_bundle(app, enabled=False)
 
+    def test_bundle_gate_rejects_framework_directory_symlink_outside_app(self):
+        app = self.app()
+        frameworks = app / "Frameworks"
+        shutil.rmtree(frameworks)
+        outside = self.root / "outside-frameworks"
+        outside.mkdir()
+        for name in ("flutter_inappwebview_ios", "in_app_purchase_storekit", "Collections"):
+            write_bundle(outside / f"{name}.framework", name)
+        frameworks.symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(profile.PluginProfileError, "symlinked iOS Frameworks directory"):
+            profile.verify_bundle(app, enabled=False)
+
+    def test_bundle_gate_rejects_framework_metadata_symlink_outside_app(self):
+        app = self.app()
+        info = app / "Frameworks/flutter_inappwebview_ios.framework/Info.plist"
+        info.unlink()
+        outside = self.root / "outside-info.plist"
+        outside.write_bytes(plistlib.dumps({"CFBundleExecutable": "flutter_inappwebview_ios"}))
+        info.symlink_to(outside)
+        with self.assertRaisesRegex(profile.PluginProfileError, "metadata escapes its bundle"):
+            profile.verify_bundle(app, enabled=False)
+
     def app(self, enabled=False):
         app = self.root / "Pleazyng.app"
         write_bundle(app, "Pleazyng")

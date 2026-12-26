@@ -1,3 +1,4 @@
+import '../../../private_network/network.dart';
 import '../../../utils/happy_eyeballs.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -15,6 +16,7 @@ import 'system_dash_manifest.dart';
 /// turn the TV into an arbitrary network proxy.
 class WebOSMediaProxy {
   WebOSMediaProxy._(this._server) {
+    _client = _createClient();
     _server.listen(_handle, onError: (_) {});
   }
 
@@ -27,16 +29,27 @@ class WebOSMediaProxy {
   static final RegExp _uriAttribute = RegExp(r'URI="([^"]+)"');
 
   final HttpServer _server;
-  final HttpClient _client = HttpClient()
-    ..connectionFactory = happyEyeballsConnectionFactory
-    ..connectionTimeout = const Duration(seconds: 20)
-    ..idleTimeout = const Duration(seconds: 15)
-    ..autoUncompress = false;
+  late final HttpClient _client;
+  HttpClient? _privateClient;
   final Random _random = Random.secure();
   final Map<String, _ProxyResource> _resources = {};
   final Map<String, String> _resourceKeys = {};
   final Set<String> _roots = {};
   bool _closed = false;
+
+  HttpClient _createClient({bool requirePrivateRoute = false}) => HttpClient()
+    ..connectionFactory = (uri, proxyHost, proxyPort) {
+      if (requirePrivateRoute) {
+        final route = PrivateNetworks.forUri(uri);
+        if (route == null) throw const SocketException('Private connection removed.');
+        if (proxyHost != null) throw const SocketException('Private connection cannot use a system proxy.');
+        return Future.value(route.connect(uri));
+      }
+      return happyEyeballsConnectionFactory(uri, proxyHost, proxyPort);
+    }
+    ..connectionTimeout = const Duration(seconds: 20)
+    ..idleTimeout = const Duration(seconds: 15)
+    ..autoUncompress = false;
 
   static Future<WebOSMediaProxy> bind() async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0, shared: false);
@@ -65,28 +78,47 @@ class WebOSMediaProxy {
     Map<String, String>? headers,
     bool mediaBrowserAuthentication = false,
     String? localExtension,
+    bool? requiresPrivateRoute,
   }) {
     if (_closed) throw StateError('The webOS media proxy is closed');
-    final key = _register(source, headers ?? const {}, 0, mediaBrowserAuthentication);
+    final routeRequired = requiresPrivateRoute ?? (PrivateNetworks.forUri(source) != null);
+    final key = _register(source, headers ?? const {}, 0, mediaBrowserAuthentication, routeRequired);
     _roots.add(key);
     final extension = localExtension != null && _resourceExtension.hasMatch(localExtension) ? '.$localExtension' : '';
     return _local('$key$extension');
   }
 
+  bool requiresPrivateRouteFor(Uri source) =>
+      _resources.values.any((resource) => resource.requiresPrivateRoute && resource.origin == source.origin);
+
   Uri _local(String key) =>
       Uri(scheme: 'http', host: InternetAddress.loopbackIPv4.address, port: port, pathSegments: ['r', key]);
 
-  String _register(Uri source, Map<String, String> headers, int templateSlots, bool mediaBrowserAuthentication) {
+  String _register(
+    Uri source,
+    Map<String, String> headers,
+    int templateSlots,
+    bool mediaBrowserAuthentication,
+    bool requiresPrivateRoute,
+  ) {
     final normalized = _normalizeSource(source, headers, mediaBrowserAuthentication);
     final uri = normalized.uri;
     if (!_isHttp(uri)) throw const FormatException('Media URL must use HTTP or HTTPS');
-    final cacheKey = '$mediaBrowserAuthentication:$templateSlots:${_cacheKey(uri, normalized.headers)}';
+    final cacheKey =
+        '$mediaBrowserAuthentication:$requiresPrivateRoute:$templateSlots:${_cacheKey(uri, normalized.headers)}';
     return _resourceKeys.putIfAbsent(cacheKey, () {
       if (_resources.length >= 3 * _maxResources) {
         throw StateError('The media playlist contains too many live resources');
       }
       final key = _randomToken();
-      _resources[key] = _ProxyResource(uri, normalized.headers, uri.origin, templateSlots, mediaBrowserAuthentication);
+      _resources[key] = _ProxyResource(
+        uri,
+        normalized.headers,
+        uri.origin,
+        templateSlots,
+        mediaBrowserAuthentication,
+        requiresPrivateRoute,
+      );
       return key;
     });
   }
@@ -116,6 +148,7 @@ class WebOSMediaProxy {
     _resourceKeys.clear();
     _roots.clear();
     _client.close(force: true);
+    _privateClient?.close(force: true);
     await _server.close(force: true);
   }
 
@@ -178,7 +211,10 @@ class WebOSMediaProxy {
       if (!_isHttp(current) || current.origin != resource.origin) {
         throw const FormatException('Media redirect left the authenticated source origin');
       }
-      final upstreamRequest = await _client.openUrl(method, current);
+      final client = resource.requiresPrivateRoute
+          ? (_privateClient ??= _createClient(requirePrivateRoute: true))
+          : _client;
+      final upstreamRequest = await client.openUrl(method, current);
       upstreamRequest.followRedirects = false;
       upstreamRequest.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
       for (final entry in resource.headers.entries) {
@@ -219,7 +255,13 @@ class WebOSMediaProxy {
         if (!_isHttp(source) || source.origin != resource.origin || source.userInfo.isNotEmpty) {
           throw const FormatException('Playlist reference left the authenticated source origin');
         }
-        final key = _register(source, resource.headers, slots.length, resource.mediaBrowserAuthentication);
+        final key = _register(
+          source,
+          resource.headers,
+          slots.length,
+          resource.mediaBrowserAuthentication,
+          resource.requiresPrivateRoute,
+        );
         if (playlist) _resources[key]!.hls = true;
         children.add(key);
         if (children.length > _maxResources) throw const FormatException('Playlist is too large');
@@ -390,8 +432,16 @@ class _NormalizedSource {
 }
 
 class _ProxyResource {
-  _ProxyResource(this.uri, this.headers, this.origin, this.templateSlots, this.mediaBrowserAuthentication);
+  _ProxyResource(
+    this.uri,
+    this.headers,
+    this.origin,
+    this.templateSlots,
+    this.mediaBrowserAuthentication,
+    this.requiresPrivateRoute,
+  );
   final bool mediaBrowserAuthentication;
+  final bool requiresPrivateRoute;
   final int templateSlots;
   Set<String> current = const {}, previous = const {};
   static final _number = RegExp(r'^[0-9a-fA-F]{1,32}$');
@@ -430,7 +480,9 @@ class _ProxyResource {
       target = target.replaceAll(dashSlot(i), values[i]);
     }
     final expanded = Uri.parse(target);
-    return expanded.origin == origin ? _ProxyResource(expanded, headers, origin, 0, mediaBrowserAuthentication) : null;
+    return expanded.origin == origin
+        ? _ProxyResource(expanded, headers, origin, 0, mediaBrowserAuthentication, requiresPrivateRoute)
+        : null;
   }
 
   final Uri uri;

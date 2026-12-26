@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plezy/services/subtitle_capture_job_store.dart';
 import 'package:plezy/sources/source_controller.dart';
 import 'package:plezy/sources/source_database.dart';
 import 'package:plezy/sources/podcast_opml.dart';
+import 'package:plezy/sources/podcast_work_lease.dart';
 import 'package:plezy/sources/source_models.dart';
 
 import '../test_helpers/io_fakes.dart';
@@ -87,6 +89,56 @@ void main() {
       await controller.shutdown();
       PathProviderPlatform.instance = previous;
       root.deleteSync(recursive: true);
+    }
+  });
+
+  test('foreground reactivation clears deleted source and subtitle-capture profile fences', () async {
+    final root = await Directory.systemTemp.createTemp('source-profile-reactivation-');
+    final previous = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = FakePathProvider(root);
+    final repository = SourceRepository(
+      SourceDatabase(NativeDatabase.memory()),
+      protect: (value) async => value,
+      reveal: (value) async => value,
+    );
+    final controller = SourceController(repository: repository);
+    const profile = 'stable-profile';
+    final identity = SubtitleCaptureJobIdentity.fromSource(
+      profileId: profile,
+      sourceIdentity: 'server-id\u0000item-id\u0000edition\u0000media-0',
+    );
+    final capture = SubtitleCaptureJobStore.forTesting(
+      repository.database,
+      checkpointRoot: root,
+      workerToken: 'worker',
+    );
+    try {
+      await controller.ready;
+      await capture.beginCapture(identity, playbackPositionMs: 0);
+      await repository.forgetProfile(profile);
+      expect(await PodcastWorkLease.profileRemoved(repository, profile), isTrue);
+      await expectLater(capture.beginCapture(identity, playbackPositionMs: 0), throwsStateError);
+      final loaded = Completer<void>();
+      controller.addListener(() {
+        if (controller.profileId == profile && !controller.loading && !loaded.isCompleted) loaded.complete();
+      });
+      controller.attachProfile(profile, blocked: false);
+      await loaded.future.timeout(const Duration(seconds: 10));
+      expect(await PodcastWorkLease.profileRemoved(repository, profile), isFalse);
+      final source = FileSource(
+        id: 'show',
+        profileId: profile,
+        kind: FileSourceKind.podcastRss,
+        name: 'Show',
+        endpoint: 'https://feed.example',
+      );
+      await repository.saveSource(source, {});
+      expect((await repository.sources(profile)).single.id, 'show');
+      expect(await capture.beginCapture(identity, playbackPositionMs: 0), isNotNull);
+    } finally {
+      await controller.shutdown();
+      PathProviderPlatform.instance = previous;
+      await root.delete(recursive: true);
     }
   });
 

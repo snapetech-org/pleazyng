@@ -1866,60 +1866,57 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
           }
         },
       );
-      _commandSubscription = peer.onCommandReceived.listen(
-        (command) {
-          if (!_ownsPeer(peer, generation)) return;
-          appLogger.d('CompanionRemote: Command received: ${command.type}');
-
-          if (command.type == RemoteCommandType.listeningClock) {
-            if (!peer.isAuthenticatedLan ||
-                !isConnected ||
-                !_listeningClockSupported ||
-                profileId != _cryptoProfileId) {
-              return;
-            }
-            final data = command.data;
-            final probe = data?['probe'];
-            if (host && probe is int) {
-              final sample = _hostPlayerActive ? readListeningClock?.call() : null;
-              peer.sendCommand(
-                RemoteCommand(type: RemoteCommandType.listeningClock, data: {'reply': probe, ...?sample?.toJson()}),
-              );
-            } else if (!host && data?['reply'] == _clockSequence && _clockReply?.isCompleted == false) {
-              _clockReply!.complete(ListeningClock.parse(data));
-            }
-          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameSession) {
-            _gameSessions?.receive(command.data);
-          } else if (command.type == RemoteCommandType.musicConnect) {
-            // MusicDevicePeer owns this extension.
-          } else if (command.type == RemoteCommandType.musicTransfer) {
-            _musicTransfer?.receive(command.data);
-          } else if (command.type == RemoteCommandType.musicGroup) {
-            _musicGroup?.receive(command.data);
-          } else if (command.type == RemoteCommandType.musicHistory) {
-            _musicHistory?.receive(command.data);
-          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameCloudSetting) {
-            _cloudSettings?.receive(command.data);
-          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameAction) {
-            _gameActions?.receive(command.data);
-          } else if (!appleStoreRestricted && command.type == RemoteCommandType.gameInventory) {
-            _gameInventory?.receive(command.data);
-          } else if (command.type == RemoteCommandType.deviceInfo) {
-            _handleDeviceInfo(command);
-          } else if (command.type == RemoteCommandType.syncState) {
-            _handleSyncState(command);
-          } else if (command.type != RemoteCommandType.ping &&
-              command.type != RemoteCommandType.pong &&
-              command.type != RemoteCommandType.ack) {
-            onCommandReceived?.call(command);
-          }
-        },
-        onError: (Object error) {
-          if (!_ownsPeer(peer, generation)) return;
-          appLogger.e('CompanionRemote: Stream error', error: error);
-        },
-      );
     }
+    _commandSubscription = peer.onCommandReceived.listen(
+      (command) {
+        if (!_ownsPeer(peer, generation)) return;
+        appLogger.d('CompanionRemote: Command received: ${command.type}');
+
+        if (command.type == RemoteCommandType.listeningClock) {
+          if (!peer.isAuthenticatedLan || !isConnected || !_listeningClockSupported || profileId != _cryptoProfileId) {
+            return;
+          }
+          final data = command.data;
+          final probe = data?['probe'];
+          if (host && probe is int) {
+            final sample = _hostPlayerActive ? readListeningClock?.call() : null;
+            peer.sendCommand(
+              RemoteCommand(type: RemoteCommandType.listeningClock, data: {'reply': probe, ...?sample?.toJson()}),
+            );
+          } else if (!host && data?['reply'] == _clockSequence && _clockReply?.isCompleted == false) {
+            _clockReply!.complete(ListeningClock.parse(data));
+          }
+        } else if (command.type == RemoteCommandType.gameSession) {
+          if (!appleStoreRestricted) _gameSessions?.receive(command.data);
+        } else if (command.type == RemoteCommandType.musicConnect) {
+          // MusicDevicePeer owns this extension.
+        } else if (command.type == RemoteCommandType.musicTransfer) {
+          _musicTransfer?.receive(command.data);
+        } else if (command.type == RemoteCommandType.musicGroup) {
+          _musicGroup?.receive(command.data);
+        } else if (command.type == RemoteCommandType.musicHistory) {
+          _musicHistory?.receive(command.data);
+        } else if (command.type == RemoteCommandType.gameCloudSetting) {
+          if (!appleStoreRestricted) _cloudSettings?.receive(command.data);
+        } else if (command.type == RemoteCommandType.gameAction) {
+          if (!appleStoreRestricted) _gameActions?.receive(command.data);
+        } else if (command.type == RemoteCommandType.gameInventory) {
+          if (!appleStoreRestricted) _gameInventory?.receive(command.data);
+        } else if (command.type == RemoteCommandType.deviceInfo) {
+          _handleDeviceInfo(command);
+        } else if (command.type == RemoteCommandType.syncState) {
+          _handleSyncState(command);
+        } else if (command.type != RemoteCommandType.ping &&
+            command.type != RemoteCommandType.pong &&
+            command.type != RemoteCommandType.ack) {
+          onCommandReceived?.call(command);
+        }
+      },
+      onError: (Object error) {
+        if (!_ownsPeer(peer, generation)) return;
+        appLogger.e('CompanionRemote: Stream error', error: error);
+      },
+    );
 
     _deviceConnectedSubscription = peer.onDeviceConnected.listen((device) {
       if (!_ownsPeer(peer, generation)) return;

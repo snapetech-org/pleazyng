@@ -80,7 +80,7 @@ jobs:
       windows_arm64: ${{ steps.select.outputs.windows_arm64 }}
       # GitHub freezes repository variables at dispatch. The receipt may have
       # expired by the time this reusable workflow gets a hosted runner.
-      macos_arm64: ${{ inputs.action == 'release' && inputs.apple_runner_pool == 'private' && inputs.release_apple_route == 'private' && github.repository == 'snapetech-org/pleazyng' && github.actor == 'snapetech' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && 'private' || steps.select.outputs.macos_arm64 }}
+      macos_arm64: ${{ inputs.action == 'release' && inputs.apple_runner_pool != 'hosted' && inputs.release_apple_route == 'private' && github.repository == 'snapetech-org/pleazyng' && github.actor == 'snapetech' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && 'private' || steps.select.outputs.macos_arm64 }}
       webos: ${{ steps.select.outputs.webos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

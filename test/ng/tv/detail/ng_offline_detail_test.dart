@@ -65,12 +65,20 @@ Future<void> _open(WidgetTester tester, _Downloads downloads, MediaItem item) as
 class _Recorder extends ChangeNotifier implements OfflineWatchProvider {
   final calls = <String>[];
   @override
-  Future<void> markAsWatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsWatched({
+    required ServerId serverId,
+    required String itemId,
+    Object? copyWatchSyncOperation,
+  }) async {
     calls.add('mark $serverId/$itemId');
   }
 
   @override
-  Future<void> markAsUnwatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsUnwatched({
+    required ServerId serverId,
+    required String itemId,
+    Object? copyWatchSyncOperation,
+  }) async {
     calls.add('clear $serverId/$itemId');
   }
 

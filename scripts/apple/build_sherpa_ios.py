@@ -154,12 +154,34 @@ def apply_app_profile(source: Path, lock: dict, *, root: Path = ROOT) -> dict:
     return profile
 
 
-def validate_upstream(plugin: Path, lock: dict) -> None:
+def validate_upstream(plugin: Path, lock: dict) -> dict:
     text = (plugin / "pubspec.yaml").read_text()
     version = re.search(r"(?m)^version:\s*['\"]?([^'\"\s]+)", text)
     if not version or version[1] != lock["version"]:
         raise ValueError("Sherpa iOS package version changed; review the pinned size build")
     pins = lock["upstream_plugin"]
+    archive_sha = pins.get("pub_archive_sha256")
+    if not isinstance(archive_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", archive_sha):
+        raise ValueError("Sherpa iOS package has no valid pinned pub archive SHA256")
+    expected_tree = pins.get("package_tree_sha256")
+    if not isinstance(expected_tree, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_tree):
+        raise ValueError("Sherpa iOS package tree has no valid reviewed SHA256 pin")
+    manifest = tree_hashes(plugin)
+    if package_tree_fingerprint_manifest(manifest, archive_sha) != expected_tree:
+        # The old Podfile helper patched this one exact line into the mutable
+        # pub cache. Accept that known compatibility state only after removing
+        # the line in memory and matching the clean archive's full file tree.
+        podspec_relative = "ios/sherpa_onnx_ios.podspec"
+        source_line = ("  s.source_files = 'sherpa_onnx_ios/Sources/sherpa_onnx_ios/"
+                       "SherpaOnnxIosPlugin.swift'\n").encode()
+        podspec = plugin / podspec_relative
+        contents = podspec.read_bytes()
+        if contents.count(source_line) != 1:
+            raise ValueError("Sherpa iOS package tree differs from the reviewed upstream package")
+        normalized = dict(manifest)
+        normalized[podspec_relative] = hashlib.sha256(contents.replace(source_line, b"", 1)).hexdigest()
+        if package_tree_fingerprint_manifest(normalized, archive_sha) != expected_tree:
+            raise ValueError("Sherpa iOS package tree differs from the reviewed upstream package")
     for relative, expected in ((DEVICE / "SherpaOnnxC", pins["device_binary_sha256"]),
                                (DEVICE / HEADER, pins["c_api_header_sha256"])):
         if sha256(plugin / relative) != expected:
@@ -167,6 +189,7 @@ def validate_upstream(plugin: Path, lock: dict) -> None:
     anchor = plugin / "ios/sherpa_onnx_ios/Sources/sherpa_onnx_ios/SherpaOnnxIosPlugin.swift"
     if anchor.read_text().strip() != "import Foundation":
         raise ValueError("Sherpa's CocoaPods source anchor changed")
+    return manifest
 
 
 def download(spec: dict, cache: Path, *, max_download: int | None = None) -> Path:
@@ -356,11 +379,40 @@ def payload_fingerprint(path: Path) -> str:
 def tree_hashes(root: Path) -> dict:
     result = {}
     for path in sorted(root.rglob("*")):
-        if path.is_symlink():
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
             raise ValueError(f"Unexpected linked native build output: {path}")
-        if path.is_file():
-            result[path.relative_to(root).as_posix()] = sha256(path)
+        if stat.S_ISDIR(mode):
+            continue
+        if not stat.S_ISREG(mode):
+            raise ValueError(f"Unexpected non-regular native tree entry: {path}")
+        result[path.relative_to(root).as_posix()] = sha256(path)
     return result
+
+
+def package_tree_fingerprint(root: Path, archive_sha256: str) -> str:
+    return package_tree_fingerprint_manifest(tree_hashes(root), archive_sha256)
+
+
+def package_tree_fingerprint_manifest(manifest: dict, archive_sha256: str) -> str:
+    """Bind the extracted file manifest to the package archive named by pubspec.lock."""
+    value = {"pub_archive_sha256": archive_sha256, "files": manifest}
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def validate_pubspec_archive_pin(root: Path, lock: dict) -> None:
+    lock_text = (root / "pubspec.lock").read_text()
+    entry = re.search(r"(?ms)^  sherpa_onnx_ios:\n(.*?)(?=^  \S|\Z)", lock_text)
+    pins = lock["upstream_plugin"]
+    if entry is None:
+        raise ValueError("pubspec.lock is missing the pinned sherpa_onnx_ios package")
+    version = re.search(r'(?m)^    version: "([^\"]+)"$', entry[1])
+    source = re.search(r"(?m)^    source: (\S+)$", entry[1])
+    archive = re.search(r'(?m)^      sha256: "([0-9a-f]{64})"$', entry[1])
+    if (version is None or version[1] != lock["version"] or source is None or source[1] != "hosted"
+            or archive is None or archive[1] != pins.get("pub_archive_sha256")):
+        raise ValueError("pubspec.lock Sherpa version/archive does not match its reviewed source pins")
 
 
 def optimize_apple_bridge(source: Path) -> None:
@@ -492,8 +544,9 @@ def prepare(root: Path) -> Path | None:
     if platform.system() != "Darwin":
         raise ValueError("The iOS Sherpa device framework requires macOS and Xcode")
     lock = json.loads(LOCK.read_text())
+    validate_pubspec_archive_pin(root, lock)
     profile = profile_identity(root, lock)
-    validate_upstream(original, lock)
+    upstream_files = validate_upstream(original, lock)
     dart_package = package_root(root, "sherpa_onnx")
     if dart_package is None:
         raise ValueError("The Sherpa Dart binding package must be resolved")
@@ -505,7 +558,7 @@ def prepare(root: Path) -> Path | None:
                 "xcode": run(["xcodebuild", "-version"], capture=True),
                 "sdk": run(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], capture=True),
                 "cmake": run(["cmake", "--version"], capture=True),
-                "upstream_files": tree_hashes(original),
+                "upstream_files": upstream_files,
                 "dart_bindings": sha256(dart_package / "lib/src/sherpa_onnx_bindings.dart")}
     if "build_lock" in lock["onnxruntime"]:
         identity["onnxruntime"] = ort_builder().profile_identity(root, lock)

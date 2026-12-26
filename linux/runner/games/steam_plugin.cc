@@ -503,11 +503,9 @@ void Session::start() {
         target = resolve(host, cancellable);
       }
       int channels = options.audioChannels;
-      bool allowHevc = hevc;
-      bool allowAv1 = options.av1;
+      StreamCodecRetryState codecs{hevc, options.hevcHdr10, options.av1};
       bool allowPyrowave = usePyrowave;
       bool allowHdr = options.hdr10;
-      bool allowHevcHdr = options.hevcHdr10;
       for (int attempt = 0; attempt < 7 && !closing; ++attempt) {
         active = false;
         auto current = moonlight ? std::make_shared<Runtime>(std::make_shared<plezy::moonlight::Transport>())
@@ -531,10 +529,10 @@ void Session::start() {
               if (auto r = source.lock()) r->cancel();
             },
             false, [&gpu](P010Frame&& frame) { return gpu && gpu->presentHdr(std::move(frame)); });
-        if ((allowPyrowave || allowHevcHdr) && plane) {
+        if ((allowPyrowave || codecs.hevcHdr10) && plane) {
           gpu = std::make_shared<VulkanSink>(
               decoder, GpuWindow{GpuWindow::Kind::wayland, plane->native_display(), plane->native_surface()},
-              allowHdr || allowHevcHdr,
+              allowHdr || codecs.hevcHdr10,
               [weak, source = std::weak_ptr<Runtime>(current)](const PyrowaveFrameInfo& info) {
                 auto self = weak.lock();
                 return self ? self->prepareGpu(source, info) : VulkanSink::Target{};
@@ -575,18 +573,18 @@ void Session::start() {
         auto request = options;
         request.audioChannels = channels;
         request.hdr10 = allowHdr && allowPyrowave && gpu && gpu->supportsHdr10();
-        request.hevcHdr10 = allowHevcHdr && allowHevc && gpu && gpu->supportsHdr10();
+        request.hevcHdr10 = codecs.hevcHdr10 && codecs.hevc && gpu && gpu->supportsHdr10();
         decoder->enableHevcHdr10(request.hevcHdr10);
-        request.av1 = allowAv1;
+        request.av1 = codecs.av1;
         std::shared_ptr<Sink> receiver = gpu ? std::static_pointer_cast<Sink>(gpu) : decoder;
         int result;
         if (moonlight) {
           auto launch = *moonlight;
           launch.options = request;
-          launch.hevc = allowHevc;
+          launch.hevc = codecs.hevc;
           result = current->runMoonlight(launch, receiver);
         } else {
-          result = current->run(target, credentials, game, allowHevc, allowPyrowave, receiver, request);
+          result = current->run(target, credentials, game, codecs.hevc, allowPyrowave, receiver, request);
         }
         active = false;
         if (gpu) gpu->close();
@@ -602,23 +600,20 @@ void Session::start() {
         }
         if (closing) break;
         const bool dropSurround = (audioFailed || result == kStreamAudioSetupFailed) && channels > 2;
-        const bool failedHevc = (videoFailed || result == -4) && allowHevc && current->metrics().codec == 5;
+        const bool failedHevc = (videoFailed || result == -4) && codecs.hevc && current->metrics().codec == 5;
         const bool dropHevcHdr = failedHevc && request.hevcHdr10;
         const bool dropHevc = failedHevc && !dropHevcHdr;
         const bool dropPyrowave = allowPyrowave && (videoFailed || result == -4) && current->metrics().codec == 9;
-        const bool dropAv1 = allowAv1 && (videoFailed || result == -4) && current->metrics().codec == 8;
+        const bool dropAv1 = codecs.av1 && (videoFailed || result == -4) && current->metrics().codec == 8;
         if (dropSurround || dropHevc || dropHevcHdr || dropPyrowave || dropAv1) {
           if (dropPyrowave && request.hdr10)
             allowHdr = false;
           else if (dropPyrowave)
             allowPyrowave = false;
           if (dropSurround) channels = 2;
-          if (dropHevcHdr) {
-            allowHevcHdr = false;
-            allowAv1 = false;
-          }
-          if (dropHevc) allowHevc = false;
-          if (dropAv1) allowAv1 = false;
+          if (dropHevcHdr) codecs.hevcHdrFailure();
+          if (dropHevc) codecs.hevcFailure();
+          if (dropAv1) codecs.av1Failure();
           notifyState("reconnecting");
           continue;
         }

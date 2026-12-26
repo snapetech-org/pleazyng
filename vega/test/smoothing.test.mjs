@@ -313,3 +313,27 @@ test("HD detail preserves source dimensions and never blends successive frames",
     assert.equal(f.output.firstChild, null);
   }
 });
+
+test("switching into and out of HD detail rebuilds its decoder and mixer", async (t) => {
+  const hd = { width: 1920, height: 1080, color: { primaries: "bt709" } };
+  const h = harness(t, [{}, hd, {}]);
+  await h.controller.start();
+  assert.equal(h.options[0].width, 960);
+  assert.equal(h.options[0].height, 540);
+
+  h.strength.value = "detail";
+  emit(h.strength, "change");
+  await flush();
+  assert.equal(h.inputs[0].disposed, 1);
+  assert.equal(h.options[1].width, 1920);
+  assert.equal(h.options[1].height, 1080);
+  assert.equal(h.mixers[1].draws[0][2], 0);
+
+  h.strength.value = "quality";
+  emit(h.strength, "change");
+  await flush();
+  assert.equal(h.inputs[1].disposed, 1);
+  assert.equal(h.options[2].width, 960);
+  assert.equal(h.options[2].height, 540);
+  assert.ok(h.mixers[2].draws[0][2] > 0);
+});

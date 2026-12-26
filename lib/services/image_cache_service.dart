@@ -34,6 +34,11 @@ const _mediaArtworkHeader = 'x-pleazyng-media-artwork';
 /// Cancel obsolete work before it can repopulate a hidden UI's image cache.
 void setArtworkRequestsVisible(bool visible) => _artworkRequestLimiter.setVisible(visible);
 
+/// Keep the shared artwork fan-out in step with a runtime visual-effects tier change.
+void updateArtworkRequestConcurrencyForTier({required bool reduced}) {
+  _artworkRequestLimiter.setMaxConcurrent(artworkRequestConcurrencyForTier(reduced: reduced));
+}
+
 class ArtworkRequestCancelled extends http.ClientException {
   ArtworkRequestCancelled() : super('UI artwork request cancelled while the application is hidden');
 }
@@ -169,12 +174,18 @@ http.Client createArtworkHttpClientForTest(
   Duration unclaimedResponseTimeout = const Duration(seconds: 2),
   Duration stallTimeout = const Duration(seconds: 30),
   ValueListenable<bool>? visibility,
+  ValueListenable<bool>? reducedTier,
 }) {
   final limiter = _RequestLimiter(maxConcurrent);
   void visibilityChanged() => limiter.setVisible(visibility!.value);
+  void tierChanged() => limiter.setMaxConcurrent(artworkRequestConcurrencyForTier(reduced: reducedTier!.value));
   if (visibility != null) {
     visibilityChanged();
     visibility.addListener(visibilityChanged);
+  }
+  if (reducedTier != null) {
+    tierChanged();
+    reducedTier.addListener(tierChanged);
   }
   return _SharedHttpClient(
     inner,
@@ -183,6 +194,7 @@ http.Client createArtworkHttpClientForTest(
     stallTimeout: stallTimeout,
     onClose: () {
       visibility?.removeListener(visibilityChanged);
+      reducedTier?.removeListener(tierChanged);
       limiter.setVisible(false);
     },
   );
@@ -240,7 +252,7 @@ void _cancelUnclaimedBody(Stream<List<int>> stream) {
 }
 
 class _RequestLimiter {
-  final int maxConcurrent;
+  int maxConcurrent;
   final Queue<Completer<_RequestPermit>> _queue = Queue<Completer<_RequestPermit>>();
   final Set<_RequestPermit> _active = {};
   bool _visible = true;
@@ -271,9 +283,19 @@ class _RequestLimiter {
     }
   }
 
+  void setMaxConcurrent(int value) {
+    if (value < 1) throw ArgumentError.value(value, 'value', 'must be at least 1');
+    maxConcurrent = value;
+    _dispatchAvailable();
+  }
+
   void _release(_RequestPermit permit) {
     if (!_active.remove(permit)) return;
-    if (_visible && _queue.isNotEmpty) {
+    _dispatchAvailable();
+  }
+
+  void _dispatchAvailable() {
+    while (_visible && _active.length < maxConcurrent && _queue.isNotEmpty) {
       final next = _RequestPermit(this);
       _active.add(next);
       _queue.removeFirst().complete(next);

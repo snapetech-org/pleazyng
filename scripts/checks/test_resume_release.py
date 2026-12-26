@@ -133,6 +133,24 @@ class ResumeReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(GateError, 'selection receipt'):
             inspect_run(77, get=self.api)
 
+    def test_hybrid_resume_rejects_receipt_from_an_older_run_attempt(self):
+        self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
+        self.pages[1].append(
+            {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'success'},
+        )
+        self.pages[2].append(
+            {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 2,
+             'status': 'completed', 'conclusion': 'failure', 'runner_name': 'gha-kspld0-77-2-a1b2',
+             'runner_group_name': 'ng-shared-main-jit'},
+        )
+        self.artifacts.append({'name': 'runner-selection-ci-77-1', 'expired': False,
+                               'digest': 'sha256:'+'f'*64,
+                               'workflow_run': {'id': 77, 'head_sha': 'a'*40}})
+
+        with self.assertRaisesRegex(GateError, 'selection receipt'):
+            inspect_run(77, get=self.api)
+
     def test_hybrid_resume_rejects_private_runner_outside_approved_group(self):
         self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
         self.pages[1].extend([
@@ -144,6 +162,54 @@ class ResumeReleaseTests(unittest.TestCase):
         ])
 
         with self.assertRaisesRegex(GateError, 'approved shared JIT group'):
+            inspect_run(77, get=self.api)
+
+    def test_hybrid_resume_rejects_runner_with_missing_or_null_group(self):
+        for group_value in ('missing', None):
+            self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
+            job = {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 1,
+                   'status': 'completed', 'conclusion': 'failure', 'runner_name': 'gha-private-77-1'}
+            if group_value != 'missing':
+                job['runner_group_name'] = group_value
+            self.pages[1].extend([
+                {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+                 'status': 'completed', 'conclusion': 'success'},
+                job,
+            ])
+
+            with self.subTest(runner_group_name=group_value), self.assertRaisesRegex(
+                GateError, 'approved shared JIT group'
+            ):
+                inspect_run(77, get=self.api)
+
+            self.pages[1] = [
+                item
+                for item in self.pages[1]
+                if item is not job and item.get('name') != 'Build WebOS TV package (ARMv7)'
+            ]
+
+    def test_hybrid_resume_checks_private_group_even_without_runner_name(self):
+        self.run['display_title'] = 'action:release:pool:hybrid:tag:v3.0.4'
+        self.pages[1].extend([
+            {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'success'},
+            {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'failure', 'runner_group_name': 'unreviewed-private-group'},
+        ])
+
+        with self.assertRaisesRegex(GateError, 'approved shared JIT group'):
+            inspect_run(77, get=self.api)
+
+        self.pages[1] = [item for item in self.pages[1] if item.get('name') != 'Release CI / Android JVM and Native Tests'
+                         and item.get('name') != 'Build WebOS TV package (ARMv7)']
+        self.pages[1].extend([
+            {'name': 'Build WebOS TV package (ARMv7)', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'success'},
+            {'name': 'Release CI / Android JVM and Native Tests', 'run_attempt': 1,
+             'status': 'completed', 'conclusion': 'failure', 'runner_group_name': 'ng-shared-main-jit'},
+        ])
+
+        with self.assertRaisesRegex(GateError, 'selection receipt'):
             inspect_run(77, get=self.api)
 
 

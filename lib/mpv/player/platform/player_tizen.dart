@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player_videohole/video_player.dart' as samsung;
 
+import '../../../private_network/network.dart';
 import '../../../models/audio_channel_limit.dart';
 import '../../../services/scoped_player_prefs.dart';
 import '../../../utils/serial_future_queue.dart';
@@ -210,6 +211,8 @@ class PlayerTizen extends PlayerBase
       handlePlayerEvent('start-file', {'sourceId': sourceId});
       try {
         final uri = Uri.parse(media.uri);
+        final requiresPrivateRoute =
+            (uri.scheme == 'http' || uri.scheme == 'https') && PrivateNetworks.forUri(uri) != null;
         late final samsung.VideoPlayerController controller;
         if (uri.scheme == 'http' || uri.scheme == 'https') {
           final proxy = await WebOSMediaProxy.bind();
@@ -220,6 +223,7 @@ class PlayerTizen extends PlayerBase
             uri,
             headers: media.headers,
             mediaBrowserAuthentication: media.mediaBrowserAuthentication,
+            requiresPrivateRoute: requiresPrivateRoute,
           );
           controller = samsung.VideoPlayerController.network(
             local.toString(),
@@ -569,10 +573,12 @@ class PlayerTizen extends PlayerBase
       if (uri.scheme != 'http' && uri.scheme != 'https') throw const FormatException('Subtitle URL requires HTTP(S)');
       final proxy = _proxy;
       if (proxy == null) throw StateError('No authenticated subtitle transport');
+      final requiresPrivateRoute = proxy.requiresPrivateRouteFor(uri) || PrivateNetworks.forUri(uri) != null;
       final local = proxy.register(
         uri,
         headers: source?.origin == uri.origin ? _media?.headers : null,
         mediaBrowserAuthentication: source?.origin == uri.origin && _media?.mediaBrowserAuthentication == true,
+        requiresPrivateRoute: requiresPrivateRoute,
       );
       final response = await (await client.getUrl(local)).close().timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) throw const HttpException('Subtitle download failed');

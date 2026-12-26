@@ -18,7 +18,7 @@ function setup(app='pleazyng') {
     transactionSync(fn){db.exec('BEGIN');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}};
   const server = new Accounts({storage},{...playFixture(app),GIFT_FROM:'test',RESEND_KEY:'fixture'});
   const base = 'https://billing.pleazyng.app/account/v1/';
-  return async (op,body={},token,status=200)=>{
+  const call = async (op,body={},token,status=200)=>{
     const get = op==='state';
     const res=await server.fetch(new Request(base+op+'?store=play&offline=1&device='+'a'.repeat(64),{
       method:get?'GET':'POST',headers:{Authorization:'Bearer '+token,'CF-Connecting-IP':'192.0.2.3'},
@@ -26,6 +26,8 @@ function setup(app='pleazyng') {
     assert.equal(res.status,status,op);
     return res.json();
   };
+  call.db = db;
+  return call;
 }
 
 test('recovery, session invalidation, signed states and deletion',async()=>{
@@ -168,6 +170,30 @@ test('credentials alone never open a store and each rollout is isolated',()=>{
   assert.ok(app.gifts('play'));
   env.PLEAZYNG_PLAY='{}';
   assert.equal(app.enabled('play'),false);
+});
+
+test('gift-order rejects a non-string email confirmation as client input',async()=>{
+  const call=setup();
+  const buyer=await call('register',{handle:'giftbuyer',password});
+  await call('gift-order',{email:'recipient@example.org',confirm:1},buyer.token,400);
+});
+
+test('gift reservations cap without deleting an order that may still be paid',async t=>{
+  const call=setup();
+  const buyer=await call('register',{handle:'giftcap',password});
+  const created=Date.now();
+  const insert=call.db.prepare("INSERT INTO gifts(ref,buyer,store,created,email,status) VALUES(?,?,'play',?,?,'reserved')");
+  for (let i=0;i<1000;i++) {
+    insert.run(i===0?'existing-reservation':'seed-'+i,buyer.accountId,created,'recipient@example.org');
+  }
+  await call('gift-order',{email:'new@example.org',confirm:'new@example.org'},buyer.token,409);
+  assert.equal(call.db.prepare("SELECT count(*) AS n FROM gifts WHERE buyer=? AND proof IS NULL").get(buyer.accountId).n,1000);
+
+  t.mock.method(Stores.prototype,'check',async()=>({owned:true,order:'existing-reservation',buyer:digest(buyer.accountId),proof:'verified-gift-proof',consumed:false,consume:async()=>{}}));
+  t.mock.method(Stores.prototype,'send',async()=>{});
+  const result=await call('gift-purchase',{receipt:'gift-receipt'},buyer.token);
+  assert.equal(result.status,'fulfilled');
+  assert.equal(call.db.prepare('SELECT status FROM gifts WHERE ref=?').get('existing-reservation').status,'fulfilled');
 });
 
 test('native tips require the exact rollout capability and never touch account storage',async t=>{

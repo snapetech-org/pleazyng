@@ -384,7 +384,13 @@ def verify_bundle(app: Path, *, enabled: bool) -> dict:
     """Read-only gate usable before signing and after archive/IPA extraction."""
     if app.is_symlink() or not app.is_dir() or app.suffix != ".app":
         raise PluginProfileError("Expected the built iOS app directory")
+    app_root = app.resolve(strict=True)
     frameworks = app / "Frameworks"
+    if frameworks.is_symlink():
+        raise PluginProfileError("Unexpected symlinked iOS Frameworks directory")
+    frameworks_root = frameworks.resolve(strict=True) if frameworks.exists() else frameworks
+    if frameworks.exists() and not frameworks_root.is_relative_to(app_root):
+        raise PluginProfileError("iOS Frameworks directory escapes the app bundle")
     forbidden = {"Protobuf", "OpenIAP", "flutter_inapp_purchase", "webview_flutter_wkwebview", "MLKitVision", "MLImage"}
     sentry = {"Sentry", "sentry_flutter"}
     if not enabled:
@@ -401,13 +407,22 @@ def verify_bundle(app: Path, *, enabled: bool) -> dict:
     for bundle in (app, *sorted(frameworks.glob("*.framework"))):
         if bundle.is_symlink():
             raise PluginProfileError("Unexpected symlinked iOS framework")
-        info = plistlib.loads((bundle / "Info.plist").read_bytes())
+        bundle_root = bundle.resolve(strict=True)
+        if not bundle_root.is_relative_to(app_root) or (bundle != app and not bundle_root.is_relative_to(frameworks_root)):
+            raise PluginProfileError("iOS framework escapes the app bundle")
+        info_path = bundle / "Info.plist"
+        resolved_info = info_path.resolve(strict=True)
+        if not resolved_info.is_relative_to(bundle_root):
+            raise PluginProfileError("iOS bundle metadata escapes its bundle")
+        info = plistlib.loads(info_path.read_bytes())
         executable = info.get("CFBundleExecutable")
         if not isinstance(executable, str) or not executable or Path(executable).name != executable:
             raise PluginProfileError("Invalid iOS bundle executable")
         binary = bundle / executable
         if binary.is_symlink():
             raise PluginProfileError("Unexpected symlinked iOS executable")
+        if not binary.resolve(strict=True).is_relative_to(bundle_root):
+            raise PluginProfileError("iOS bundle executable escapes its bundle")
         binaries.append(binary)
         for dependency in linked_frameworks(binary):
             if any(f"/{name}.framework/" in dependency for name in forbidden):

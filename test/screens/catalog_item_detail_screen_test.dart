@@ -39,6 +39,7 @@ import 'package:plezy/services/seerr/seerr_constants.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/theme/mono_theme.dart';
 import 'package:plezy/utils/external_url.dart';
+import 'package:plezy/utils/apple_store_profile.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/widgets/overlay_sheet.dart';
 import 'package:plezy/widgets/hub_section.dart';
@@ -1791,7 +1792,7 @@ void main() {
       ],
     );
     expect(find.byType(FocusableActionBar), findsOneWidget);
-    expect(find.byTooltip(t.streaming.watchWithServices), findsOneWidget);
+    expect(find.byTooltip(t.streaming.watchWithServices), appleStoreRestricted ? findsNothing : findsOneWidget);
 
     final tile = tester.widget<FocusableListTile>(
       find.ancestor(of: find.text('Movies'), matching: find.byType(FocusableListTile)),

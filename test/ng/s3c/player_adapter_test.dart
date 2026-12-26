@@ -156,9 +156,19 @@ void main() {
       expect(ngChapterLabel(2, 'Chapter 2'), 'Chapter 2');
       expect(ngChapterLabel(2, 'Kapitel 02'), 'Kapitel 02');
       expect(ngChapterLabel(3, '03'), '03');
-      expect(ngChapterLabel(4, ''), 'Chapter 4');
+      expect(ngChapterLabel(4, ''), t.common.chapterNumber(number: 4));
       expect(ngChapterLabel(5, 'Apollo 13'), 'Apollo 13', reason: 'reads as a numbered chapter: a word and a number');
       expect(ngChapterLabel(6, '2001: A Space Odyssey'), '6 · 2001: A Space Odyssey');
+    });
+
+    test('the empty-title fallback follows the active locale', () async {
+      final previousLocale = LocaleSettings.currentLocale;
+      try {
+        await LocaleSettings.setLocale(AppLocale.de);
+        expect(ngChapterLabel(4, ''), 'Kapitel 4');
+      } finally {
+        await LocaleSettings.setLocale(previousLocale);
+      }
     });
   });
 

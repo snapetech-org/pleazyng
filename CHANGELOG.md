@@ -2,11 +2,21 @@
 
 ## [Unreleased]
 
+- Reject oversized integer capacity receipts cleanly during runner selection.
+- Remove stored OverDrive patron credentials from every profile during database upgrade; the lending integration remains intentionally removed.
 - Decode Dart string escapes while checking Tizen PDF imports so unsupported PDFium dependencies fail preflight before native builds.
 - Keep gPodder URL alias matching bounded per sync pass and retry deferred progress uploads across scan cycles.
 - Keep Linux HDR configuration logs quiet as presentation counters advance while retaining meaningful state changes.
 - Bind reused iOS simulator checkpoints to the exact source SHA selected for qualification.
-- Prevent repeated remote context-menu key events from firing duplicate long-press actions, fence queued music session writes during profile cleanup, and keep PIN-protected podcast profiles out of background refresh.
+- Pin the complete Sherpa iOS plugin tree to its locked pub archive and reject unreviewed CocoaPods or simulator framework changes.
+- Prevent repeated remote context-menu key events from firing duplicate long-press actions, fence queued music session writes during profile cleanup, and allow consented podcast background work for PIN-protected and Plex Home profiles, restore source and subtitle-capture work after same-ID profile reactivation, and limit legacy metadata refresh to unlocked local profiles.
+- Keep TV caption, podcast setup focus and app-toast placement correct across content and route changes, and localize unnamed player chapters.
+- Correlate online and offline copy-watch writes so late completions do not undo newer marks, and bound the inline OPDS cover cache across catalog pages.
+- Keep private playback and subtitle requests on the required private transport, preserve same-origin Jellyfin authentication, and fail closed after route removal.
+- Keep AV1 available after an HEVC HDR output retry fails, and request parental approval before replacing active playback with a source video.
+- Defer Harmony PDF document cleanup until asynchronous parsing settles.
+- Rebuild Vega's optional HD detail pipeline when switching between motion smoothing and detail so its decode size and processing mode follow the selected option.
+- Keep Apple Store companion remote music and device commands available while restricting game controls.
 - Match Android emulator firmware paths to the native UTF-8 byte limit before starting the isolated worker.
 - Normalize origin-only Steam invites before opening the native desktop player, and restore the connector grid when profile changes remove its selected category.
 - Validate playlist occurrence identity across every page, reject overlapping or changed windows, and cap retained membership data.
@@ -21,6 +31,7 @@
 - Skip Android display-rate requests from decoder opens that have been superseded.
 - Validate local ZIP subtitle records and remove abandoned or unused staged subtitle files after player use; isolate same-name shared and dropped files.
 - Keep release dispatch names compatible with shared JIT admission when Apple builds use hosted runners.
+- Require approved runner-group metadata and a retained selection receipt before resuming private hybrid release jobs.
 - Keep full release runner-acquisition retries on the canonical broker-admitted release title, ignore only their verified failed source attempt, and preserve exact frozen-candidate checks.
 - Let the release controller ignore an exact failed candidate preflight only when all build and release-assembly jobs stayed skipped.
 - Refresh Seerr request availability after permission changes so stale in-flight responses cannot leave outdated request controls.

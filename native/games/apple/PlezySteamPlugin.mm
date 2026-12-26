@@ -739,11 +739,12 @@ struct Session : std::enable_shared_from_this<Session> {
             if (!loadTrust(self->host.id, credentials)) throw std::runtime_error("Pairing required");
             resolved = resolveHost(self->host, self->closing);
           }
-          bool hevc = !self->options.controllerOnly && self->hevc;
+          StreamCodecRetryState codecs{
+              !self->options.controllerOnly && self->hevc,
+              !self->options.controllerOnly && self->options.hevcHdr10,
+              self->options.av1 && !self->options.controllerOnly};
           bool pyrowave = !self->options.controllerOnly && self->pyrowave && AppleSink::supportsPyrowave();
           bool allowHdr = self->options.hdr10;
-          bool allowHevcHdr = self->options.hevcHdr10;
-          bool allowAv1 = self->options.av1 && !self->options.controllerOnly;
           int channels = self->options.audioChannels;
           for (int attempt = 0; attempt < 7 && !self->closing; ++attempt) {
             self->displayLost = false;
@@ -768,7 +769,7 @@ struct Session : std::enable_shared_from_this<Session> {
                   (audio ? failure->audio : failure->video) = true;
                   if (auto r = source.lock()) r->cancel();
                 },
-                allowHdr && pyrowave, allowHevcHdr && hevc);
+                allowHdr && pyrowave, codecs.hevcHdr10 && codecs.hevc);
             {
               std::lock_guard<std::mutex> lock(self->mutex);
               self->runtime = r;
@@ -780,16 +781,16 @@ struct Session : std::enable_shared_from_this<Session> {
             auto options = self->options;
             options.audioChannels = channels;
             options.hdr10 = allowHdr && pyrowave;
-            options.hevcHdr10 = allowHevcHdr && hevc;
-            options.av1 = allowAv1;
+            options.hevcHdr10 = codecs.hevcHdr10 && codecs.hevc;
+            options.av1 = codecs.av1;
             int result;
             if (self->moonlight) {
               auto launch = *self->moonlight;
               launch.options = options;
-              launch.hevc = hevc;
+              launch.hevc = codecs.hevc;
               result = r->runMoonlight(launch, sink);
             } else {
-              result = r->run(resolved, credentials, self->game, hevc, pyrowave, sink, options);
+              result = r->run(resolved, credentials, self->game, codecs.hevc, pyrowave, sink, options);
             }
             {
               std::lock_guard<std::mutex> lock(self->mutex);
@@ -814,17 +815,14 @@ struct Session : std::enable_shared_from_this<Session> {
             const auto codec = r->metrics().codec;
             const bool failedVideo = self->displayLost || failure->video || result == -4;
             const bool dropHevcHdr = codec == 5 && options.hevcHdr10 && failedVideo;
-            const bool h264 = hevc && codec == 5 && failedVideo && !dropHevcHdr;
+            const bool h264 = codecs.hevc && codec == 5 && failedVideo && !dropHevcHdr;
             const bool conventional = pyrowave && codec == 9 && failedVideo;
-            const bool dropAv1 = allowAv1 && codec == 8 && failedVideo;
+            const bool dropAv1 = codecs.av1 && codec == 8 && failedVideo;
             if (stereo || h264 || conventional || dropHevcHdr || dropAv1) {
               if (stereo) channels = 2;
-              if (dropHevcHdr) {
-                allowHevcHdr = false;
-                allowAv1 = false;
-              }
-              if (dropAv1) allowAv1 = false;
-              if (h264) hevc = false;
+              if (dropHevcHdr) codecs.hevcHdrFailure();
+              if (dropAv1) codecs.av1Failure();
+              if (h264) codecs.hevcFailure();
               if (conventional && options.hdr10) allowHdr = false;
               else if (conventional) pyrowave = false;
               self->notifyState(@"reconnecting");

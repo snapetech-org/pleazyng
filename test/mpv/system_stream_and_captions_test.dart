@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/private_network/network.dart';
 import 'package:plezy/mpv/models.dart';
 import 'package:plezy/mpv/player/platform/system_subtitles.dart';
 import 'package:plezy/mpv/player/platform/webos_media_proxy.dart';
@@ -69,5 +70,49 @@ void main() {
     } finally {
       await dir.delete(recursive: true);
     }
+  });
+
+  test('a private subtitle with no existing proxy never falls back to a direct socket', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var requests = 0;
+    server.listen((request) async {
+      requests++;
+      request.response.write('1\n00:00:01,000 --> 00:00:02,000\nPrivate\n');
+      await request.response.close();
+    });
+    final url = Uri.parse('http://127.0.0.1:${server.port}/captions.srt');
+    final route = PrivateRoute(url, 'Paused', '', enabled: false, provider: 'Tailscale');
+    PrivateNetworks.routes[url.host] = route;
+    addTearDown(() async {
+      await route.stop();
+      PrivateNetworks.routes.remove(url.host);
+      await server.close(force: true);
+    });
+
+    await expectLater(
+      loadSystemSubtitles(SubtitleTrack.uri(url.toString(), codec: 'srt'), Media('file:///video.mp4'), null),
+      throwsA(isA<FormatException>()),
+    );
+    expect(requests, 0);
+  });
+
+  test('an unmanaged subtitle still loads directly without an existing proxy', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var requests = 0;
+    server.listen((request) async {
+      requests++;
+      request.response.write('1\n00:00:01,000 --> 00:00:02,000\nPublic\n');
+      await request.response.close();
+    });
+    addTearDown(() => server.close(force: true));
+
+    final url = Uri.parse('http://127.0.0.1:${server.port}/captions.srt');
+    final cues = await loadSystemSubtitles(
+      SubtitleTrack.uri(url.toString(), codec: 'srt'),
+      Media('file:///video.mp4'),
+      null,
+    );
+    expect(cues.at(const Duration(seconds: 1)), 'Public');
+    expect(requests, 1);
   });
 }

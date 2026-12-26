@@ -9,6 +9,7 @@ import 'package:plezy/services/download_storage_service.dart';
 import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/offline_watch_sync_service.dart';
 import 'package:plezy/services/plex_api_cache.dart';
+import 'package:plezy/utils/watch_state_notifier.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +72,17 @@ void main() {
       await p.markAsUnwatched(serverId: ServerId('srv'), itemId: '60');
       expect(await syncService.getLocalWatchStatus('srv:60'), isFalse);
 
+      p.dispose();
+    });
+
+    test('copy sync operation identity survives an offline queue event', () async {
+      final p = OfflineWatchProvider(syncService: syncService, downloadProvider: downloadProvider);
+      final operation = Object();
+      final event = WatchStateNotifier().stream.firstWhere((event) => event.globalKey == 'srv:61');
+
+      await p.markAsUnwatched(serverId: ServerId('srv'), itemId: '61', copyWatchSyncOperation: operation);
+
+      expect((await event).copyWatchSyncOperation, same(operation));
       p.dispose();
     });
   });

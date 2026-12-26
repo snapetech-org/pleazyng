@@ -100,6 +100,7 @@ class RunnerPoolTests(unittest.TestCase):
         for entry in ({'ready': 'true', 'slots': 1, 'free_disk_gib': 100},
                       {'ready': True, 'slots': True, 'free_disk_gib': 100},
                       {'ready': True, 'slots': 1, 'free_disk_gib': float('inf')},
+                      {'ready': True, 'slots': 1, 'free_disk_gib': 10 ** 1000},
                       {'ready': True, 'slots': -1, 'free_disk_gib': 100}):
             parsed, reason = capacity_receipt(receipt(platforms={'linux_x64': entry}), now=NOW, repository=REPOSITORY)
             self.assertIsNone(parsed)

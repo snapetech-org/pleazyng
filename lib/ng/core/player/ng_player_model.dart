@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../i18n/strings.g.dart';
+
 /// A chapter of what is playing.
 @immutable
 class NgPlayerChapter {
@@ -318,7 +320,7 @@ abstract interface class NgPlayerCommands {
 /// keeps just that, so its number is not said twice.
 String ngChapterLabel(int number, String title) {
   final name = title.trim();
-  if (name.isEmpty) return 'Chapter $number';
+  if (name.isEmpty) return t.common.chapterNumber(number: number);
   return _numberedChapter.hasMatch(name) ? name : '$number · $name';
 }
 

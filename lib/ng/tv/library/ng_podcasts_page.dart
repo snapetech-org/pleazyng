@@ -61,9 +61,8 @@ class _NgPodcastsState extends State<_NgPodcasts> {
   FocusNode _node(String id) => _nodes.putIfAbsent(id, () => FocusNode(debugLabel: 'podcasts: $id'));
 
   static const String _searchId = '#search';
-  static const String _startId = '#start';
-
   static String _moreId(TvPodcastShelf shelf) => 'more:${shelf.id}';
+  static String _actionId(TvSourcesAction action) => 'action:${action.glyph}:${action.label}';
 
   static List<String> _shelfIds(TvPodcastShelf shelf) => [
     for (final card in shelf.cards) card.id,
@@ -100,6 +99,18 @@ class _NgPodcastsState extends State<_NgPodcasts> {
   void didUpdateWidget(_NgPodcasts old) {
     super.didUpdateWidget(old);
     _land();
+    final currentActions = (_starting ? [...p.actions, ...p.setup] : [...p.actions, ...p.setup.take(1)])
+        .map(_actionId)
+        .toSet();
+    for (final action in [...old.page.actions, ...old.page.setup]) {
+      final id = _actionId(action);
+      if (currentActions.contains(id) || FocusManager.instance.primaryFocus != _nodes[id]) continue;
+      // A setup action can disappear after its route returns. Keep focus on a
+      // live control instead of leaving it attached to the removed start tile.
+      _pending = _searchId;
+      if (ModalRoute.isCurrentOf(context) != false) _goToPending();
+      return;
+    }
     // The focused card can leave the page (a finished episode leaves Continue listening): go to the one that took
     // its place, or to the first of the page, or to Search on an empty page.
     final groups = _groups(p);
@@ -140,7 +151,10 @@ class _NgPodcastsState extends State<_NgPodcasts> {
   /// The first episodes arrive after the page opened with focus on Search: go to them, unless the viewer moved.
   void _land({bool opening = false}) {
     // With nothing to listen to yet, the first way to start is where the page begins.
-    final first = _groups(p).values.firstOrNull?.firstOrNull ?? (_starting ? _startId : null);
+    final startActions = [...p.actions, ...p.setup];
+    final first =
+        _groups(p).values.firstOrNull?.firstOrNull ??
+        (_starting && startActions.isNotEmpty ? _actionId(startActions.first) : null);
     if (_moved || first == null || first == _landed) return;
     _landed = first;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -265,7 +279,14 @@ class _NgPodcastsState extends State<_NgPodcasts> {
                 // The page's own actions; of the ways to add podcasts only the first, the rest are in Options.
                 if (!_starting)
                   for (final a in [...p.actions, ...p.setup.take(1)])
-                    NgPill(label: a.label, icon: a.glyph, small: true, enabled: a.enabled, onPressed: a.onTap),
+                    NgPill(
+                      label: a.label,
+                      icon: a.glyph,
+                      small: true,
+                      focusNode: _node(_actionId(a)),
+                      enabled: a.enabled,
+                      onPressed: a.onTap,
+                    ),
                 NgPill(
                   label: p.optionsLabel,
                   icon: 'more',
@@ -324,10 +345,10 @@ class _NgPodcastsState extends State<_NgPodcasts> {
               spacing: gap,
               runSpacing: gap,
               children: [
-                for (final (i, a) in tiles.indexed)
+                for (final a in tiles)
                   SizedBox(
                     width: width,
-                    child: _StartTile(action: a, focusNode: i == 0 ? _node(_startId) : null),
+                    child: _StartTile(action: a, focusNode: _node(_actionId(a))),
                   ),
               ],
             );

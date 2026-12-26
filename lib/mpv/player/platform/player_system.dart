@@ -420,15 +420,16 @@ class PlayerSystem extends PlayerBase
       handlePlayerEvent('start-file', {'sourceId': id});
       try {
         var uri = File(media.uri).isAbsolute ? File(media.uri).uri : Uri.parse(media.uri);
+        final requiresPrivateRoute =
+            (uri.scheme == 'http' || uri.scheme == 'https') && PrivateNetworks.forUri(uri) != null;
         if ((uri.scheme == 'http' || uri.scheme == 'https') &&
-            (PrivateNetworks.forUri(uri) != null ||
-                media.mediaBrowserAuthentication ||
-                (media.headers?.isNotEmpty ?? false))) {
+            (requiresPrivateRoute || media.mediaBrowserAuthentication || (media.headers?.isNotEmpty ?? false))) {
           final proxy = _proxy = await WebOSMediaProxy.bind();
           uri = proxy.register(
             uri,
             headers: media.headers,
             mediaBrowserAuthentication: media.mediaBrowserAuthentication,
+            requiresPrivateRoute: requiresPrivateRoute,
           );
         }
         if (!_current(generation)) return;

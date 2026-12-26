@@ -84,6 +84,7 @@ export function createSmoothingController({
     const detail = strength.value === "detail";
     status.textContent = detail ? "Preparing HD detail" : "Preparing smoothing";
     const current = {
+      detail,
       input: null, iterator: null, mixer: null, first: null, second: null,
       tick: 0, watchdog: 0, canvases: new Set(),
     };
@@ -183,7 +184,11 @@ export function createSmoothingController({
     listeners.push(() => target.removeEventListener(event, handler));
   }
   const refresh = () => { void start(); };
-  listen(strength, "change", refresh);
+  listen(strength, "change", () => {
+    const detail = strength.value === "detail";
+    if (session && session.detail !== detail) stop();
+    refresh();
+  });
   listen(video, "playing", refresh);
   listen(video, "pause", () => stop());
   listen(video, "seeking", () => stop());

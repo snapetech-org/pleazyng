@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:video_player_drm/video_player.dart' as captions;
 
+import '../../../private_network/network.dart';
 import '../../models.dart';
 import 'subtitle_cue_timeline.dart';
 import 'webos_media_proxy.dart';
@@ -17,6 +18,7 @@ Future<SystemSubtitleTimeline> loadSystemSubtitles(SubtitleTrack track, Media me
   if (!srt && !vtt) throw UnsupportedError('This video engine accepts SRT and WebVTT sidecars.');
   const limit = 2 * 1024 * 1024;
   HttpClient? client;
+  WebOSMediaProxy? temporaryProxy;
   try {
     final Stream<List<int>> stream;
     if (uri.scheme == 'file' || uri.scheme.isEmpty) {
@@ -24,13 +26,17 @@ Future<SystemSubtitleTimeline> loadSystemSubtitles(SubtitleTrack track, Media me
     } else {
       if (uri.scheme != 'http' && uri.scheme != 'https') throw const FormatException('Unsupported subtitle URL');
       final source = Uri.tryParse(media.uri);
+      final requiresPrivateRoute =
+          (proxy?.requiresPrivateRouteFor(uri) ?? false) || PrivateNetworks.forUri(uri) != null;
+      final activeProxy = proxy ?? (requiresPrivateRoute ? temporaryProxy = await WebOSMediaProxy.bind() : null);
       final url =
-          proxy?.register(
+          activeProxy?.register(
             uri,
             headers:
                 source != null && (source.scheme == 'http' || source.scheme == 'https') && source.origin == uri.origin
                 ? media.headers
                 : null,
+            requiresPrivateRoute: requiresPrivateRoute,
           ) ??
           uri;
       client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
@@ -50,6 +56,7 @@ Future<SystemSubtitleTimeline> loadSystemSubtitles(SubtitleTrack track, Media me
     throw const FormatException('Subtitle file could not be read.');
   } finally {
     client?.close(force: true);
+    await temporaryProxy?.close();
   }
 }
 

@@ -315,8 +315,8 @@ class PlayerAndroid extends PlayerBase implements VideoRectSupport, PlayerAudioF
     final generation = ++_mediaSessionGeneration;
     await _ensureInitialized();
     if (disposed || generation != _mediaSessionGeneration) return;
+    externalSubtitles = await routePrivateSubtitles(externalSubtitles, sourceMedia: media);
     media = await routePrivateMedia(media);
-    externalSubtitles = await routePrivateSubtitles(externalSubtitles);
     if (disposed || generation != _mediaSessionGeneration) return;
     final startPosition = media.start ?? timelineOffset;
     final previousState = state;

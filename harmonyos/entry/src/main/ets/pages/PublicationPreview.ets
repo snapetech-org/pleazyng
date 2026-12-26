@@ -12,6 +12,8 @@ struct PublicationPreview {
   private stagedPath: string = '';
   private generation: number = 0;
   private alive: boolean = false;
+  private loadingDocument: boolean = false;
+  private closeAfterLoad: boolean = false;
   @State page: number = 0;
   @State pages: number = 0;
   @State loading: boolean = false;
@@ -32,7 +34,11 @@ struct PublicationPreview {
   aboutToDisappear(): void {
     this.alive = false;
     this.generation++;
-    this.closeDocument();
+    // PdfController must not be released while its asynchronous parse is in
+    // flight. Defer only that close; picker/copy work is generation-fenced and
+    // can still retire an already-open document immediately.
+    if (this.loadingDocument) this.closeAfterLoad = true;
+    else this.closeDocument();
   }
 
   private closeDocument(): void {
@@ -83,9 +89,18 @@ struct PublicationPreview {
       this.closeDocument();
       this.stagedPath = staging;
       staging = '';
-      const result = await this.controller.loadDocument(this.stagedPath);
+      this.loadingDocument = true;
+      let result: pdfService.ParseResult;
+      try {
+        result = await this.controller.loadDocument(this.stagedPath);
+      } finally {
+        this.loadingDocument = false;
+        if (this.closeAfterLoad) {
+          this.closeAfterLoad = false;
+          this.closeDocument();
+        }
+      }
       if (!this.alive || request !== this.generation) {
-        this.controller.releaseDocument();
         return;
       }
       if (result !== pdfService.ParseResult.PARSE_SUCCESS) {
@@ -112,7 +127,7 @@ struct PublicationPreview {
       if (staging) {
         try { fs.unlinkSync(staging); } catch (_) {}
       }
-      if (this.alive && request === this.generation) this.loading = false;
+      if (this.alive) this.loading = false;
     }
   }
 

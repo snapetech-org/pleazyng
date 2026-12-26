@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:plezy/models/plex/plex_home_user.dart';
 import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/sources/podcast_automation.dart';
 import 'package:plezy/sources/podcast_background_refresh.dart';
@@ -196,18 +197,72 @@ void main() {
     expect(await hasPodcastBackgroundConsent(sources.repository, 'p', 'show'), isFalse);
   });
 
-  test('the shared scheduled-work gate rejects protected profiles before both worker paths', () {
+  test('exact-feed consent is valid for PIN-protected local and virtual Plex Home IDs', () async {
+    final protectedHome = Profile.virtualPlexHome(
+      connectionId: 'account',
+      homeUser: PlexHomeUser(
+        id: 2,
+        uuid: '0123456789abcdef',
+        title: 'Home user',
+        thumb: '',
+        hasPassword: true,
+        restricted: false,
+        updatedAt: null,
+        admin: false,
+        guest: false,
+        protected: true,
+      ),
+    );
+    final policy = const PodcastPolicy(background: true, keepLatest: 1).toJson();
+    for (final profile in [
+      Profile.local(id: 'protected-local', displayName: 'Protected', pinHash: 'fixture', createdAt: DateTime(2026)),
+      protectedHome,
+    ]) {
+      await sources.repository.savePreference(profile.id, PodcastAutomation.policyKey('show'), policy);
+      await sources.repository.savePrivatePreference(profile.id, podcastBackgroundConsentKey('show'), {
+        'version': 1,
+        'profile': profile.id,
+        'source': 'show',
+        'authorized': true,
+        'revision': 'saved-in-foreground',
+        'policy': podcastPolicyFingerprint(policy),
+      });
+      expect(await podcastBackgroundConsentRevision(sources.repository, profile.id, 'show'), 'saved-in-foreground');
+    }
+  });
+
+  test('legacy metadata-only work is limited to known unlocked local profiles', () {
     expect(
-      podcastProfileAllowsBackground(
+      podcastProfileAllowsLegacyBackground(Profile.local(id: 'open', displayName: 'Open', createdAt: DateTime(2026))),
+      isTrue,
+    );
+    expect(
+      podcastProfileAllowsLegacyBackground(
         Profile.local(id: 'protected', displayName: 'Protected', pinHash: 'fixture', createdAt: DateTime(2026)),
       ),
       isFalse,
     );
-    expect(podcastProfileAllowsBackground(null), isFalse);
     expect(
-      podcastProfileAllowsBackground(Profile.local(id: 'open', displayName: 'Open', createdAt: DateTime(2026))),
-      isTrue,
+      podcastProfileAllowsLegacyBackground(
+        Profile.virtualPlexHome(
+          connectionId: 'account',
+          homeUser: PlexHomeUser(
+            id: 2,
+            uuid: '0123456789abcdef',
+            title: 'Home user',
+            thumb: '',
+            hasPassword: false,
+            restricted: false,
+            updatedAt: null,
+            admin: false,
+            guest: false,
+            protected: false,
+          ),
+        ),
+      ),
+      isFalse,
     );
+    expect(podcastProfileAllowsLegacyBackground(null), isFalse);
   });
 
   test('changing saved download rules invalidates older authorization', () async {

@@ -36,6 +36,14 @@ APPLE_NATIVE_ACTION = ROOT / ".github/actions/apple-native-reliability/action.ym
 
 
 class BuildWorkflowGuardTest(unittest.TestCase):
+    def test_release_ci_reuses_validated_private_apple_route_when_pool_is_automatic(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        macos_route = workflow['jobs']['select-runners']['outputs']['macos_arm64']
+
+        self.assertIn("inputs.apple_runner_pool != 'hosted'", macos_route)
+        self.assertIn("inputs.release_apple_route == 'private'", macos_route)
+        self.assertIn("github.event_name == 'workflow_dispatch'", macos_route)
+
     def test_failed_preassembly_recovery_retry_keeps_its_guarded_identity(self):
         workflow = self._workflow()
         run_name = next(line for line in workflow.splitlines() if line.startswith('run-name:'))
@@ -910,6 +918,20 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         result = self._run(workflow.replace('-X64BuildDir "build-store-x64"', '-X64BuildDir "build-x64"', 1))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('separate trial/IAP payloads', result.stderr)
+
+    def test_windows_recovery_rebuilds_the_msix_from_fresh_store_payloads(self) -> None:
+        workflow = self._workflow()
+        gate = "(inputs.reuse_platform_run_id == '' || inputs.reuse_repaired_run_id == 'windows-rebuild')"
+        prefix, windows_msix = workflow.split("  windows-msix:\n", 1)
+        self.assertIn(gate, windows_msix)
+
+        changed = prefix + "  windows-msix:\n" + windows_msix.replace(
+            gate, "inputs.reuse_platform_run_id == ''", 1
+        )
+        result = self._run(changed)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Windows packaging must run after optional skipped ancestors', result.stderr)
 
     def test_msix_arm64_does_not_widen_the_direct_installer(self) -> None:
         workflow = self._workflow()

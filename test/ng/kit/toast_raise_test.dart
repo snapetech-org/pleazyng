@@ -46,4 +46,37 @@ void main() {
     expect(await gapBelowToast(tester, player: false), 39);
     expect(NgRaisesToasts.active, isFalse);
   });
+
+  testWidgets('an already visible app toast moves with a nested route transition', (tester) async {
+    final host = GlobalKey<NgToastHostState>();
+    final playerRouteCurrent = ValueNotifier(false);
+    addTearDown(playerRouteCurrent.dispose);
+    await pumpNgTv(
+      tester,
+      NgToastHost(
+        key: host,
+        raisedOverControls: true,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: playerRouteCurrent,
+          builder: (context, current, _) => TickerMode(
+            enabled: current,
+            child: Offstage(offstage: !current, child: const _BottomControls()),
+          ),
+        ),
+      ),
+    );
+    host.currentState!.show(const NgToast('Added to Watchlist'));
+    await tester.pump();
+    expect(tester.getRect(find.byKey(host)).bottom - tester.getRect(find.byType(NgToastView)).bottom, 39);
+
+    playerRouteCurrent.value = true;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getRect(find.byKey(host)).bottom - tester.getRect(find.byType(NgToastView)).bottom, 120);
+
+    playerRouteCurrent.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getRect(find.byKey(host)).bottom - tester.getRect(find.byType(NgToastView)).bottom, 39);
+  });
 }

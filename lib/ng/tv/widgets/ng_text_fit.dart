@@ -184,15 +184,22 @@ class _NgSlideTextState extends State<NgSlideText> with SingleTickerProviderStat
   double _overflow = 0;
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.active) _schedule();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.active) return;
+    _clearWithoutRebuild();
+    _schedule();
   }
 
   @override
   void didUpdateWidget(NgSlideText old) {
     super.didUpdateWidget(old);
-    if (widget.active && (!old.active || old.text != widget.text)) {
+    if (old.text != widget.text || old.style != widget.style) {
+      // The old measured distance may no longer be valid. Stop its animation
+      // before measuring the replacement, especially when the new line fits.
+      _clearWithoutRebuild();
+    }
+    if (widget.active && (!old.active || old.text != widget.text || old.style != widget.style)) {
       _schedule();
     } else if (!widget.active && old.active) {
       _reset();
@@ -204,10 +211,16 @@ class _NgSlideTextState extends State<NgSlideText> with SingleTickerProviderStat
   }
 
   void _reset() {
+    final hadOverflow = _overflow != 0;
+    _clearWithoutRebuild();
+    if (hadOverflow && mounted) setState(() {});
+  }
+
+  void _clearWithoutRebuild() {
     _slide
       ..stop()
       ..value = 0;
-    if (_overflow != 0 && mounted) setState(() => _overflow = 0);
+    _overflow = 0;
   }
 
   /// Measures after layout: the box's width is not known before.

@@ -20,6 +20,7 @@
   },
   "upstream_plugin": {
     "pub_archive_sha256": "1858f3710c1d9da2ed880a65d7524fa5748c4f51b99740d9ca86ee210f74cada",
+    "package_tree_sha256": "5cd3ba0212579a90a0147cc87216d7b915268763f337215912eaea2c01b48daf",
     "device_binary_sha256": "08b80d3f884310244bb75c84967b3279ead54147d1dd1e520cf96e4a9341e4ce",
     "c_api_header_sha256": "5698f38ba09ad2bdf085c56a6cbbd7741acf15e25f4ce5c7097b9702cadf437f"
   },

@@ -24,7 +24,12 @@ WORKFLOWS = ('.github/workflows/build.yml', '.github/workflows/ci.yml', '.github
 
 
 def _number(value):
-    return type(value) in (float, int) and math.isfinite(value) and value >= 0
+    if type(value) not in (float, int) or value < 0:
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def capacity_receipt(raw: str, *, now: datetime, repository: str):

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/private_network/network.dart';
 import 'package:plezy/mpv/player/platform/webos_media_proxy.dart';
 
 void main() {
@@ -25,6 +26,13 @@ void main() {
           request.response.done.ignore();
           await request.response.flush();
           return;
+        } else if (request.uri.path == '/jellyfin-subtitle-redirect') {
+          request.response.statusCode = HttpStatus.found;
+          request.response.headers.set(HttpHeaders.locationHeader, '/jellyfin-subtitle-final?keep=1');
+          await request.response.close();
+          return;
+        } else if (request.uri.path == '/jellyfin-subtitle-final') {
+          request.response.write(request.headers.value('X-Emby-Token') ?? 'missing-token');
         } else if (request.uri.path == '/service.m3u8') {
           request.response.headers.contentType = ContentType('application', 'vnd.apple.mpegurl');
           request.response.write('#EXTM3U\n#EXTINF:2,\nsegment.ts?keep=1&apikey=service-key&keep=2\n');
@@ -113,6 +121,49 @@ void main() {
         expect(request.uri.query, 'keep=1&keep=2');
         expect(request.headers.value('X-Emby-Token'), 'service-key');
       }
+    });
+
+    test('MediaBrowser subtitle credentials survive a same-origin redirect', () async {
+      final source = Uri.parse(
+        'http://127.0.0.1:${origin.port}/jellyfin-subtitle-redirect?api_key=subtitle-secret&keep=0',
+      );
+      final local = proxy.register(source, mediaBrowserAuthentication: true, localExtension: 'srt');
+      expect(local.toString(), isNot(contains('subtitle-secret')));
+
+      final response = await client.getUrl(local).then((request) => request.close());
+      expect(await utf8.decodeStream(response), 'subtitle-secret');
+      expect(requests.map((request) => request.uri.path), ['/jellyfin-subtitle-redirect', '/jellyfin-subtitle-final']);
+      for (final request in requests) {
+        expect(request.uri.query, request.uri.path.endsWith('final') ? 'keep=1' : 'keep=0');
+        expect(request.headers.value('X-Emby-Token'), 'subtitle-secret');
+      }
+    });
+
+    test('a route removed during proxy binding cannot fall back to a direct media socket', () async {
+      final source = Uri.parse('http://127.0.0.1:${origin.port}/segment.ts');
+      final route = PrivateRoute(source, 'Home', '', provider: 'Tailscale');
+      PrivateNetworks.routes[source.host] = route;
+      final requiresPrivateRoute = PrivateNetworks.forUri(source) != null;
+      addTearDown(() async {
+        await route.stop();
+        PrivateNetworks.routes.remove(source.host);
+      });
+
+      // Model routePrivateMedia capturing the route before awaiting bind().
+      await route.stop();
+      PrivateNetworks.routes.remove(source.host);
+      final local = proxy.register(source, requiresPrivateRoute: requiresPrivateRoute);
+
+      final response = await client.getUrl(local).then((request) => request.close());
+      expect(response.statusCode, HttpStatus.badGateway);
+      await response.drain<void>();
+      expect(requests, isEmpty);
+
+      final publicLocal = proxy.register(source);
+      final publicResponse = await client.getUrl(publicLocal).then((request) => request.close());
+      expect(publicResponse.statusCode, HttpStatus.ok);
+      await publicResponse.drain<void>();
+      expect(requests, hasLength(1));
     });
 
     test('identical roots with different authentication policies keep distinct children', () async {

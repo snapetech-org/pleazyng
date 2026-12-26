@@ -405,6 +405,8 @@ class SourceController extends ChangeNotifier {
             oauth.cancel();
             if (id != null && !blocked && current(epoch)) {
               if (!backgroundWorker) {
+                await repository.restoreProfile(id);
+                if (!current(epoch)) return;
                 final owner = await SourceForegroundLease.acquire(repository, id);
                 if (!current(epoch)) {
                   await owner.release();

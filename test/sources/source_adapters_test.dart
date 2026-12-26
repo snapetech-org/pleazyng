@@ -148,6 +148,64 @@ void main() {
     );
   });
 
+  test('OPDS inline cover cache evicts old bytes and reloads the requested cover', () async {
+    const coverBytes = 512 * 1024;
+    final cover = base64Encode(List<int>.filled(coverBytes, 7));
+    final requests = <String, int>{};
+    final adapter = OpdsSourceAdapter(
+      const FileSource(
+        id: 'opds-inline-cover-cache',
+        profileId: 'p',
+        kind: FileSourceKind.opds,
+        name: 'Inline cover cache',
+        endpoint: 'https://catalog.example/root',
+      ),
+      SourceTransport(
+        client: MockClient((request) async {
+          requests.update(request.url.path, (count) => count + 1, ifAbsent: () => 1);
+          final page = int.parse(request.url.pathSegments.last.split('-').last);
+          final body = jsonEncode({
+            'metadata': {'title': 'Page $page'},
+            'publications': [
+              for (var i = 0; i < 4; i++)
+                {
+                  'metadata': {'title': 'Book $page-$i', 'identifier': 'book-$page-$i'},
+                  'images': [
+                    {'href': 'data:image/png;base64,$cover'},
+                  ],
+                  'links': [
+                    {
+                      'rel': 'http://opds-spec.org/acquisition/open-access',
+                      'href': '/books/$page-$i.epub',
+                      'type': 'application/epub+zip',
+                    },
+                  ],
+                },
+            ],
+          });
+          return http.Response(body, 200, headers: {'content-type': 'application/opds+json'});
+        }),
+      ),
+      () async => <String, String>{},
+    );
+    addTearDown(adapter.close);
+
+    final entries = <SourceEntry>[];
+    for (var page = 0; page < 5; page++) {
+      final result = await adapter.browse(cursor: 'https://catalog.example/page-$page');
+      entries.addAll(result.entries);
+    }
+    expect(entries, hasLength(20));
+    expect(requests['/page-0'], 1);
+
+    final firstCover = await adapter.coverBytes(entries.first);
+
+    expect(requests['/page-0'], 2, reason: 'an evicted cover is loaded from its catalog page again');
+    expect(firstCover, hasLength(coverBytes));
+    expect(firstCover!.first, 7);
+    expect(firstCover.last, 7);
+  });
+
   test('cross-origin redirects strip authentication', () async {
     final requests = <http.Request>[];
     final transport = SourceTransport(

@@ -314,6 +314,17 @@ void main() {
     expect(log, ['Add feed']);
   });
 
+  testWidgets('removing a first-visit action restores focus to Search', (tester) async {
+    page.value = data(empty: true, starting: true);
+    await pumpCanvas(tester, host(), canvas: tvCanvas);
+    await tester.pumpAndSettle();
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focused(), 'Add feed');
+    page.value = data(empty: true);
+    await tester.pumpAndSettle();
+    expect(focused(), 'Search');
+  });
+
   testWidgets('the menu key opens what can be done with an episode', (tester) async {
     page.value = data(rows: true);
     await pumpCanvas(tester, host(), canvas: tvCanvas);

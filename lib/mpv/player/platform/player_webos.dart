@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:video_player_drm/video_player.dart' as webos_media;
 
+import '../../../private_network/network.dart';
 import '../../../media/webos_playback_profile.dart';
 import '../../../media/pgs_subtitles.dart';
 import '../../../models/audio_channel_limit.dart';
@@ -241,6 +242,8 @@ class PlayerWebOS extends PlayerBase
     WebOSMediaProxy? proxy;
     try {
       final sourceUri = Uri.parse(media.uri);
+      final requiresPrivateRoute =
+          (sourceUri.scheme == 'http' || sourceUri.scheme == 'https') && PrivateNetworks.forUri(sourceUri) != null;
       Uri playerUri;
       if (sourceUri.scheme == 'http' || sourceUri.scheme == 'https') {
         proxy = await WebOSMediaProxy.bind();
@@ -252,6 +255,7 @@ class PlayerWebOS extends PlayerBase
           sourceUri,
           headers: media.headers,
           mediaBrowserAuthentication: media.mediaBrowserAuthentication,
+          requiresPrivateRoute: requiresPrivateRoute,
         );
       } else if (sourceUri.scheme == 'file') {
         playerUri = sourceUri;

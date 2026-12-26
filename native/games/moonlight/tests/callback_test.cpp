@@ -13,6 +13,7 @@ struct Harness {
   CONNECTION_LISTENER_CALLBACKS listener{};
   AUDIO_RENDERER_CALLBACKS audio{};
   bool malformedAudio = false, stopped = false;
+  int malformedVideo = 0;
   int arrivals = 0, seats = 0, mask = 0, buttons = 0, motion = 0;
   uint16_t capabilities = 0;
   float gyroX = 0;
@@ -74,6 +75,34 @@ int LiStartConnection(PSERVER_INFORMATION, PSTREAM_CONFIGURATION config, PCONNEC
   unit.fullLength = 4;
   unit.bufferList = &head;
   assert(video->submitDecodeUnit(&unit) == DR_OK);
+  if (current->malformedVideo == 1) {
+    LENTRY oversized{nullptr, first, 5, 0};
+    unit.frameType = FRAME_TYPE_IDR;
+    unit.bufferList = &oversized;
+    assert(video->submitDecodeUnit(&unit) == DR_NEED_IDR);
+  } else if (current->malformedVideo == 2) {
+    unit.frameType = FRAME_TYPE_IDR;
+    unit.bufferList = nullptr;
+    assert(video->submitDecodeUnit(&unit) == DR_NEED_IDR);
+  } else if (current->malformedVideo == 3) {
+    unit.frameType = FRAME_TYPE_IDR;
+    unit.fullLength = 0;
+    assert(video->submitDecodeUnit(&unit) == DR_NEED_IDR);
+  } else if (current->malformedVideo == 4) {
+    unit.frameType = FRAME_TYPE_IDR;
+    unit.fullLength = 16 * 1024 * 1024 + 1;
+    assert(video->submitDecodeUnit(&unit) == DR_NEED_IDR);
+  } else if (current->malformedVideo == 5) {
+    assert(video->submitDecodeUnit(nullptr) == DR_NEED_IDR);
+  }
+  if (current->malformedVideo) {
+    unit.frameType = 0;  // A delta frame must remain blocked after a malformed unit.
+    unit.fullLength = 4;
+    unit.bufferList = &head;
+    assert(video->submitDecodeUnit(&unit) == DR_NEED_IDR);
+    unit.frameType = FRAME_TYPE_IDR;
+    assert(video->submitDecodeUnit(&unit) == DR_OK);
+  }
   return 0;
 }
 void LiStopConnection() { current->audio.cleanup(); current->stopped = true; }
@@ -165,5 +194,20 @@ int main() {
     assert(candidate.run(launch, receiver) == (failure == 0 ? -4 : steam::kStreamAudioSetupFailed));
     assert(candidate.metrics().codec == IHS_StreamVideoCodecHEVC && candidate.metrics().presentedFrames == 0);
     assert(!candidate.connected());
+  }
+
+  for (int malformedVideo = 1; malformedVideo <= 5; ++malformedVideo) {
+    Harness malformed;
+    current = &malformed;
+    malformed.malformedVideo = malformedVideo;
+    moonlight::Transport recovering;
+    auto recoverySink = std::make_shared<Sink>(recovering);
+    auto recovery = std::async(std::launch::async, [&] { return recovering.run(launch, recoverySink); });
+    const auto recoveryDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (!recovering.connected() && std::chrono::steady_clock::now() < recoveryDeadline) std::this_thread::yield();
+    assert(recovering.connected());
+    assert(recovering.metrics().presentedFrames == 2);
+    recovering.cancel();
+    assert(recovery.get() == -2 && malformed.stopped);
   }
 }

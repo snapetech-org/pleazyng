@@ -1099,6 +1099,7 @@ require(
     and "needs.validate-trusted-ref.outputs.repackage_windows == 'true'" in package_windows_job
     and "needs.build-windows.result == 'skipped'" in package_windows_job
     and "needs.windows-store-native.result == 'success'" in windows_msix_job
+    and "(inputs.reuse_platform_run_id == '' || inputs.reuse_repaired_run_id == 'windows-rebuild')" in windows_msix_job
     and "always() && !cancelled()" in windows_msix_job
     and "needs.package-windows.result == 'success'" in windows_chocolatey_job
     and "always() && !cancelled()" in windows_chocolatey_job,
@@ -1571,7 +1572,7 @@ require(
     and "contents: read" in captured_ci and "actions: read" in captured_ci
     and "secrets: inherit" not in captured_ci
     and "release_apple_route: ${{ needs.select-runners.outputs.macos_arm64 }}" in captured_ci
-    and "inputs.action == 'release' && inputs.apple_runner_pool == 'private' && inputs.release_apple_route == 'private'" in ci_text
+    and "inputs.action == 'release' && inputs.apple_runner_pool != 'hosted' && inputs.release_apple_route == 'private'" in ci_text
     and "build_linux_packages: false" in captured_ci and "build-linux" in job("record-qualified-source")
     and "execution_profile: hybrid" in captured_ci
     and "github.ref == 'refs/heads/main'" in capture_request

@@ -19,4 +19,20 @@ struct StreamOptions {
            controllerCount <= 4 && (audioChannels == 2 || audioChannels == 4 || audioChannels == 6 || audioChannels == 8);
   }
 };
+
+// Feature state carried between bounded connection attempts. AV1 is not tried
+// while HEVC HDR is requested, so a failed HDR output mode must leave AV1
+// available for the next negotiation.
+struct StreamCodecRetryState {
+  bool hevc = false;
+  bool hevcHdr10 = false;
+  bool av1 = false;
+
+  void hevcHdrFailure() noexcept { hevcHdr10 = false; }
+  void hevcFailure() noexcept {
+    hevc = false;
+    hevcHdr10 = false;
+  }
+  void av1Failure() noexcept { av1 = false; }
+};
 }  // namespace plezy::steam

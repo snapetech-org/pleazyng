@@ -367,4 +367,35 @@ void main() {
     expect(fixture.posts, 2);
     expect(fixture.records, hasLength(1));
   });
+
+  test('legacy transfer ownership stays unresolved after current server listing and deletion', () async {
+    final program = fixture.program;
+    await fixture.repository.scheduleDispatcharrRecording(
+      'p',
+      fixture.channel,
+      program,
+      targetSourceId: fixture.recorder,
+    );
+    await fixture.database.customStatement(
+      "UPDATE iptv_recording_schedules SET recording_id='1' WHERE state='transferred'",
+    );
+
+    final recording = (await fixture.repository.dispatcharrRecordings('p')).single;
+    final beforeDelete = await fixture.database
+        .customSelect('SELECT recording_id FROM iptv_recording_schedules')
+        .getSingle();
+    expect(beforeDelete.read<String>('recording_id'), '1');
+    await fixture.repository.deleteDispatcharrRecording('p', recording);
+    expect(await fixture.state(), 'transferred');
+    final afterDelete = await fixture.database
+        .customSelect('SELECT recording_id FROM iptv_recording_schedules')
+        .getSingle();
+    expect(afterDelete.read<String>('recording_id'), '1');
+
+    await expectLater(
+      fixture.repository.scheduleDispatcharrRecording('p', fixture.channel, program, targetSourceId: fixture.recorder),
+      throwsA(isA<IptvImportException>().having((error) => error.code, 'code', 'recording_schedule_exists')),
+    );
+    expect(fixture.posts, 1);
+  });
 }

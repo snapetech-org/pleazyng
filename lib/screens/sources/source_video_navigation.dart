@@ -22,8 +22,6 @@ Future<void> openSourceVideo(
   final sourcePlayback = context.read<SourcePlayback>();
   final session = await SourceVideoSession.open(sources, entry, files);
   try {
-    await sourcePlayback.stop();
-    final descriptor = await session.resolve(session.items.first);
     if (!context.mounted || !session.valid) {
       throw const SourceException(SourceFailure.cancelled);
     }
@@ -33,7 +31,14 @@ Future<void> openSourceVideo(
     )) {
       return;
     }
-    if (!context.mounted) return;
+    if (!context.mounted || !session.valid) {
+      throw const SourceException(SourceFailure.cancelled);
+    }
+    await sourcePlayback.stop();
+    final descriptor = await session.resolve(session.items.first);
+    if (!context.mounted || !session.valid) {
+      throw const SourceException(SourceFailure.cancelled);
+    }
     playbackState.setPlaybackFromLocalQueue(
       LocalPlayQueue(items: session.items, currentIndex: 0),
       contextKey: session.contextKey,

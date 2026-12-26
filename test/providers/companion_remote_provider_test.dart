@@ -30,6 +30,7 @@ import 'package:plezy/services/music/music_transfer_snapshot.dart';
 import 'package:plezy/services/music/music_history_reconciliation.dart';
 import 'package:plezy/services/music/music_library_store.dart';
 import 'package:plezy/services/plex_api_cache.dart';
+import 'package:plezy/utils/apple_store_profile.dart';
 
 import '../test_helpers/backend_client_fixtures.dart';
 import '../test_helpers/prefs.dart';
@@ -168,6 +169,48 @@ void main() {
   });
 
   group('CompanionRemoteProvider — music transfer', () {
+    if (appleStoreRestricted) {
+      test('Apple Store profile still processes companion music commands', () async {
+        final peer = _FakeCompanionRemotePeerService();
+        final harness = await _RemoteHarness.create(_FakePeerFactory([peer]).call);
+        addTearDown(harness.close);
+        final music = _FakeMusicTransferSession();
+        harness.provider.bindMusicSession(music);
+        final fallbackCommands = <RemoteCommandType>[];
+        harness.provider.onCommandReceived = (command) => fallbackCommands.add(command.type);
+
+        await harness.provider.connectToManualHost('192.0.2.30:48634', pairingCode: '0123456789abcdef0123456789abcdef');
+        for (final type in [
+          RemoteCommandType.gameSession,
+          RemoteCommandType.gameCloudSetting,
+          RemoteCommandType.gameAction,
+          RemoteCommandType.gameInventory,
+        ]) {
+          peer.emitCommand(RemoteCommand(type: type));
+        }
+        expect(fallbackCommands, isEmpty);
+
+        peer.emitCommand(
+          const RemoteCommand(type: RemoteCommandType.deviceInfo, data: {'musicTransferVersion': 1, 'name': 'Phone'}),
+        );
+
+        expect(harness.provider.connectedDevice?.name, 'Phone');
+        expect(harness.provider.supportsMusicTransfer, isTrue);
+        final transfer = harness.provider.transferMusicToPeer();
+        final request = peer.sentCommands.last;
+        expect(request.type, RemoteCommandType.musicTransfer);
+        peer.emitCommand(
+          RemoteCommand(
+            type: RemoteCommandType.musicTransfer,
+            data: {'version': 1, 'op': 'result', 'request': request.data!['request'], 'accepted': true},
+          ),
+        );
+        expect(await transfer, MusicTransferResult.completed);
+        peer.emitCommand(const RemoteCommand(type: RemoteCommandType.playPause));
+        expect(fallbackCommands, [RemoteCommandType.playPause]);
+      });
+    }
+
     test('history import requires negotiation and is cancelled by profile-store rebinding', () async {
       final peer = _FakeCompanionRemotePeerService();
       final harness = await _RemoteHarness.create(_FakePeerFactory([peer]).call);

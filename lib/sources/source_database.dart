@@ -56,7 +56,7 @@ class SourceDatabase extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => const [];
   @override
@@ -225,6 +225,11 @@ class SourceDatabase extends GeneratedDatabase {
           'ALTER TABLE subtitle_capture_jobs ADD COLUMN timeline_offset_ms INTEGER NOT NULL DEFAULT 0',
         );
       }
+      if (from < 19) {
+        // OverDrive was removed; erase its profile-scoped sealed patron
+        // credentials from databases upgraded from versions that supported it.
+        await customStatement("DELETE FROM preferences WHERE key='overdrive-account-v1'");
+      }
     },
   );
 
@@ -370,6 +375,24 @@ class SourceRepository {
     if (_removedProfiles.contains(profile)) {
       throw const SourceException(SourceFailure.cancelled);
     }
+  }
+
+  /// Reopens an identity after an explicit foreground profile activation.
+  ///
+  /// Plex Home profile IDs are stable across account sign-out and sign-in, so
+  /// a prior deletion fence must not permanently disable freshly configured
+  /// work for that same identity. Work leases and private consent are removed
+  /// by [forgetProfile]; clearing this fence only happens when the active UI
+  /// binds the profile again.
+  Future<void> restoreProfile(String profile) async {
+    final profileHash = sourceDigest(profile.trim());
+    await database.transaction(() async {
+      await database.customStatement('DELETE FROM remote_deleted_profiles WHERE profile = ?', [profile]);
+      await database.customStatement('DELETE FROM subtitle_capture_deleted_profiles WHERE profile_hash = ?', [
+        profileHash,
+      ]);
+    });
+    _removedProfiles.remove(profile);
   }
 
   Future<void> forgetProfile(String profile) async {

@@ -49,9 +49,17 @@ class WatchActions {
     if (isOffline && serverId != null) {
       final offlineWatch = context.read<OfflineWatchProvider>();
       if (watched) {
-        await offlineWatch.markAsWatched(serverId: ServerId(serverId), itemId: item.id);
+        await offlineWatch.markAsWatched(
+          serverId: ServerId(serverId),
+          itemId: item.id,
+          copyWatchSyncOperation: copyWatchSyncOperation,
+        );
       } else {
-        await offlineWatch.markAsUnwatched(serverId: ServerId(serverId), itemId: item.id);
+        await offlineWatch.markAsUnwatched(
+          serverId: ServerId(serverId),
+          itemId: item.id,
+          copyWatchSyncOperation: copyWatchSyncOperation,
+        );
       }
       return WatchMarkOutcome.queuedOffline;
     }

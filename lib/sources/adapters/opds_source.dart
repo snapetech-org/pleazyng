@@ -14,7 +14,9 @@ class OpdsSourceAdapter extends SourceAdapter {
   final SourceCredentials credentials;
   final Map<String, Uri> _acquisitions = {};
   final Map<String, Uri> _covers = {};
-  final Map<String, List<int>> _embeddedCovers = {};
+  final _embeddedCovers = <String, List<int>>{};
+  static const _maxEmbeddedCoverCacheBytes = 8 * 1024 * 1024;
+  var _embeddedCoverCacheBytes = 0;
   final Map<(String, String), Uri> _loanOffers = {};
   final Map<String, ({String template, int count})> _streams = {};
   String _kavitaAuthKey = '';
@@ -58,6 +60,8 @@ class OpdsSourceAdapter extends SourceAdapter {
   }
 
   void _storeCover(String id, Uri catalog, String href) {
+    _covers.remove(id);
+    _removeEmbeddedCover(id);
     try {
       final uri = catalog.resolve(href);
       if (uri.scheme == 'data') {
@@ -70,17 +74,36 @@ class OpdsSourceAdapter extends SourceAdapter {
         if (match == null) return;
         final bytes = base64.decode(match.group(1)!);
         if (bytes.isEmpty || bytes.length > 1024 * 1024) return;
-        _embeddedCovers[id] = bytes;
-        _covers.remove(id);
+        _storeEmbeddedCover(id, bytes);
         return;
       }
       _covers[id] = _catalog(uri);
-      _embeddedCovers.remove(id);
     } on FormatException {
       // Invalid optional artwork does not make the catalogue unusable.
     } on SourceException {
       // An unsafe cover link is skipped without rejecting its catalogue entry.
     }
+  }
+
+  void _removeEmbeddedCover(String id) {
+    final previous = _embeddedCovers.remove(id);
+    if (previous != null) _embeddedCoverCacheBytes -= previous.length;
+  }
+
+  void _storeEmbeddedCover(String id, List<int> bytes) {
+    if (bytes.length > _maxEmbeddedCoverCacheBytes) return;
+    while (_embeddedCoverCacheBytes + bytes.length > _maxEmbeddedCoverCacheBytes && _embeddedCovers.isNotEmpty) {
+      _removeEmbeddedCover(_embeddedCovers.keys.first);
+    }
+    _embeddedCovers[id] = bytes;
+    _embeddedCoverCacheBytes += bytes.length;
+  }
+
+  List<int>? _touchEmbeddedCover(String id) {
+    final bytes = _embeddedCovers.remove(id);
+    if (bytes == null) return null;
+    _embeddedCovers[id] = bytes;
+    return bytes;
   }
 
   Uri _requestUri(Uri uri) =>
@@ -626,10 +649,12 @@ class OpdsSourceAdapter extends SourceAdapter {
 
   @override
   Future<List<int>?> coverBytes(SourceEntry entry) async {
-    if (!_embeddedCovers.containsKey(entry.id) && entry.parentId != null) {
+    var bytes = _touchEmbeddedCover(entry.id);
+    if (bytes == null && entry.parentId != null) {
       await browse(parent: entry.parentId);
+      bytes = _touchEmbeddedCover(entry.id);
     }
-    return _embeddedCovers[entry.id];
+    return bytes;
   }
 
   @override
@@ -725,6 +750,7 @@ class OpdsSourceAdapter extends SourceAdapter {
     _acquisitions.clear();
     _covers.clear();
     _embeddedCovers.clear();
+    _embeddedCoverCacheBytes = 0;
     _loanOffers.clear();
     _streams.clear();
     super.close();

@@ -14,6 +14,7 @@ import '../providers/multi_server_provider.dart';
 import '../utils/platform_detector.dart';
 import 'device_performance.dart';
 import 'discord_rpc_service.dart';
+import 'image_cache_service.dart';
 import 'companion_remote/companion_remote_host_controller.dart';
 import 'music/music_playback_service.dart';
 import 'settings_service.dart';
@@ -92,11 +93,10 @@ class SettingsMutationService {
       (_, settings, _) async => TvDetectionService.setForceTVSync(settings.read(SettingsService.forceTvMode)),
       rebuildsRoot: true,
     ),
-    _SettingsEffect(
-      SettingsService.visualEffects,
-      (_, settings, _) async => DevicePerformance.setOverrideSync(settings.read(SettingsService.visualEffects)),
-      rebuildsRoot: true,
-    ),
+    _SettingsEffect(SettingsService.visualEffects, (_, settings, _) async {
+      DevicePerformance.setOverrideSync(settings.read(SettingsService.visualEffects));
+      updateArtworkRequestConcurrencyForTier(reduced: DevicePerformance.isReduced);
+    }, rebuildsRoot: true),
     _SettingsEffect(
       SettingsService.enableDiscordRPC,
       (_, settings, _) => DiscordRPCService.instance.setEnabled(settings.read(SettingsService.enableDiscordRPC)),

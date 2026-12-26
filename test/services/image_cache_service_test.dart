@@ -122,6 +122,67 @@ void main() {
     expect(secondDone, isTrue);
   });
 
+  test('changing the visual-effects tier updates fan-out without cancelling active requests', () async {
+    final reducedTier = ValueNotifier(false);
+    final started = <String>[];
+    final bodies = <String, Completer<void>>{};
+    final transport = MockClient.streaming((request, _) async {
+      final key = request.url.path;
+      started.add(key);
+      final body = Completer<void>();
+      bodies[key] = body;
+      return http.StreamedResponse(body.future.asStream().map((_) => [1]), 200);
+    });
+    final client = createArtworkHttpClientForTest(transport, reducedTier: reducedTier);
+    addTearDown(reducedTier.dispose);
+    addTearDown(client.close);
+
+    Future<void> finish(String key, http.StreamedResponse response) async {
+      final drained = response.stream.drain<void>();
+      bodies[key]!.complete();
+      await drained.timeout(timeout);
+    }
+
+    final initial = await Future.wait([for (var i = 0; i < 4; i++) client.send(get('/active-$i'))]);
+    expect(started, ['/active-0', '/active-1', '/active-2', '/active-3']);
+
+    reducedTier.value = true;
+    final queued = client.send(get('/queued'));
+    await pumpEventQueue();
+    expect(started, hasLength(4));
+
+    // The mode change does not cancel work already in flight. With three
+    // active requests still running, the reduced-tier fourth request waits.
+    await finish('/active-0', initial[0]);
+    await pumpEventQueue();
+    expect(started, hasLength(4));
+    await finish('/active-1', initial[1]);
+    final queuedResponse = await queued.timeout(timeout);
+    expect(started.last, '/queued');
+
+    // Restoring full mode immediately admits more work up to its new ceiling.
+    reducedTier.value = false;
+    final expanded = await Future.wait([
+      client.send(get('/expanded-0')),
+      client.send(get('/expanded-1')),
+    ]).timeout(timeout);
+    expect(started.take(7), [
+      '/active-0',
+      '/active-1',
+      '/active-2',
+      '/active-3',
+      '/queued',
+      '/expanded-0',
+      '/expanded-1',
+    ]);
+
+    await finish('/active-2', initial[2]);
+    await finish('/active-3', initial[3]);
+    await finish('/queued', queuedResponse);
+    await finish('/expanded-0', expanded[0]);
+    await finish('/expanded-1', expanded[1]);
+  });
+
   test('an unclaimed successful body cannot permanently leak a permit', () async {
     final client = createArtworkHttpClientForTest(
       mixedClient(),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/navigation/navigation_tabs.dart';
+import 'package:plezy/utils/apple_store_profile.dart';
 
 void main() {
   group('NavigationTab.resolveDefaultTab', () {
@@ -19,6 +20,9 @@ void main() {
 
     test('a media-server outage honours an independent source or Games startup destination', () {
       for (final destination in [NavigationTabId.libraries, NavigationTabId.search, NavigationTabId.games]) {
+        final expected = appleStoreRestricted && destination == NavigationTabId.games
+            ? NavigationTabId.downloads
+            : destination;
         expect(
           NavigationTab.resolveDefaultTab(
             isOffline: true,
@@ -27,7 +31,7 @@ void main() {
             hasGames: true,
             preferredStartup: destination,
           ),
-          destination,
+          expected,
         );
       }
       expect(
@@ -115,10 +119,8 @@ void main() {
 
     test('Games follows visibility and works without a media-server connection', () {
       expect(NavigationTab.getVisibleTabs(isOffline: false).map((t) => t.id), isNot(contains(NavigationTabId.games)));
-      expect(
-        NavigationTab.getVisibleTabs(isOffline: true, hasGames: true).map((t) => t.id),
-        contains(NavigationTabId.games),
-      );
+      final visible = NavigationTab.getVisibleTabs(isOffline: true, hasGames: true).map((t) => t.id);
+      expect(visible, appleStoreRestricted ? isNot(contains(NavigationTabId.games)) : contains(NavigationTabId.games));
       expect(
         NavigationTab.resolveDefaultTab(
           isOffline: false,

@@ -786,8 +786,8 @@ class PlayerNative extends PlayerBase
       return null;
     }
     await setDualMonoChannel(null);
+    externalSubtitles = await routePrivateSubtitles(externalSubtitles, sourceMedia: media);
     media = await routePrivateMedia(media);
-    externalSubtitles = await routePrivateSubtitles(externalSubtitles);
     media.replayGain?.validate();
     final previousIsLivePlayback = _isLivePlayback;
     _isLivePlayback = isLive;

@@ -84,6 +84,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
     required WatchStateChangeType changeType,
     required WatchPatchId patchId,
     String? cacheServerId,
+    Object? copyWatchSyncOperation,
   }) {
     final globalKey = buildGlobalKey(ServerId(serverId), itemId);
     final metadata = _downloadProvider.getMetadata(globalKey);
@@ -93,6 +94,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
         isNowWatched: isNowWatched,
         cacheServerId: cacheServerId,
         patchId: patchId,
+        copyWatchSyncOperation: copyWatchSyncOperation,
       );
     } else {
       // Fallback: emit minimal event without parent chain.
@@ -105,6 +107,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
           parentChain: [],
           isNowWatched: isNowWatched,
           patchId: patchId,
+          copyWatchSyncOperation: copyWatchSyncOperation,
         ),
       );
     }
@@ -113,7 +116,11 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
   /// Mark an item as watched while offline.
   ///
   /// This queues the action for sync when online and emits a [WatchStateEvent].
-  Future<void> markAsWatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsWatched({
+    required ServerId serverId,
+    required String itemId,
+    Object? copyWatchSyncOperation,
+  }) async {
     final queued = await _syncService.queueMarkWatched(serverId: serverId, itemId: itemId);
     _emitWatchStateChange(
       serverId: serverId,
@@ -122,6 +129,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
       changeType: WatchStateChangeType.watched,
       cacheServerId: queued.clientScopeId,
       patchId: WatchPatchId.offlineAction(profileId: queued.profileId, rowId: queued.rowId, revision: queued.revision),
+      copyWatchSyncOperation: copyWatchSyncOperation,
     );
     safeNotifyListeners();
     unawaited(_autoDeleteIfWatched(serverId, itemId));
@@ -144,7 +152,11 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
   /// Mark an item as unwatched while offline.
   ///
   /// This queues the action for sync when online and emits a [WatchStateEvent].
-  Future<void> markAsUnwatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsUnwatched({
+    required ServerId serverId,
+    required String itemId,
+    Object? copyWatchSyncOperation,
+  }) async {
     final queued = await _syncService.queueMarkUnwatched(serverId: serverId, itemId: itemId);
     _emitWatchStateChange(
       serverId: serverId,
@@ -153,6 +165,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
       changeType: WatchStateChangeType.unwatched,
       cacheServerId: queued.clientScopeId,
       patchId: WatchPatchId.offlineAction(profileId: queued.profileId, rowId: queued.rowId, revision: queued.revision),
+      copyWatchSyncOperation: copyWatchSyncOperation,
     );
     safeNotifyListeners();
   }

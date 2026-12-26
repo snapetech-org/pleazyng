@@ -248,20 +248,36 @@ class NgToast {
 /// a host with [NgToastHost.raisedOverControls] shows its toast above them. Every other page gets the toast at the
 /// bottom, where the design puts it.
 mixin NgRaisesToasts<T extends StatefulWidget> on State<T> {
-  static int _onScreen = 0;
+  bool _counted = false;
+  static int _activeCount = 0;
+  static final ValueNotifier<int> _onScreen = ValueNotifier(0);
 
   /// Whether a page with bottom controls is on screen.
-  static bool get active => _onScreen > 0;
+  static bool get active => _activeCount > 0;
+
+  static void _publishCountAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_onScreen.value != _activeCount) _onScreen.value = _activeCount;
+    });
+  }
+
+  void _setCounted(bool counted) {
+    if (_counted == counted) return;
+    _counted = counted;
+    _activeCount += counted ? 1 : -1;
+    _publishCountAfterFrame();
+  }
 
   @override
-  void initState() {
-    super.initState();
-    _onScreen++;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Navigator and the TV shell disable tickers for retained, offstage pages.
+    _setCounted(TickerMode.valuesOf(context).enabled);
   }
 
   @override
   void dispose() {
-    _onScreen--;
+    _setCounted(false);
     super.dispose();
   }
 }
@@ -356,32 +372,37 @@ class NgToastHostState extends State<NgToastHost> {
 
   @override
   Widget build(BuildContext context) {
-    final toast = _current;
     return Stack(
       children: [
         widget.child,
-        if (toast != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: widget.raised || (widget.raisedOverControls && NgRaisesToasts.active) ? 120 : 39,
-            child: Center(
-              child: toast.action == null
-                  ? NgToastView(text: toast.text, icon: toast.icon, kind: toast.kind)
-                  : Focus(
-                      focusNode: _actionNode,
-                      onFocusChange: (f) => setState(() => _actionFocused = f),
-                      onKeyEvent: _onActionKey,
-                      child: NgToastView(
-                        text: toast.text,
-                        icon: toast.icon,
-                        kind: toast.kind,
-                        action: toast.action,
-                        actionFocused: _actionFocused,
+        ValueListenableBuilder<int>(
+          valueListenable: NgRaisesToasts._onScreen,
+          builder: (context, controlsOnScreen, _) {
+            final current = _current;
+            if (current == null) return const SizedBox.shrink();
+            return Positioned(
+              left: 0,
+              right: 0,
+              bottom: widget.raised || (widget.raisedOverControls && controlsOnScreen > 0) ? 120 : 39,
+              child: Center(
+                child: current.action == null
+                    ? NgToastView(text: current.text, icon: current.icon, kind: current.kind)
+                    : Focus(
+                        focusNode: _actionNode,
+                        onFocusChange: (f) => setState(() => _actionFocused = f),
+                        onKeyEvent: _onActionKey,
+                        child: NgToastView(
+                          text: current.text,
+                          icon: current.icon,
+                          kind: current.kind,
+                          action: current.action,
+                          actionFocused: _actionFocused,
+                        ),
                       ),
-                    ),
-            ),
-          ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

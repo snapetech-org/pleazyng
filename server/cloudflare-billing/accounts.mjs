@@ -11,6 +11,8 @@ const fail = status => json({},status);
 const equal = (a,b) => timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
 const passwordOK = s => typeof s==='string' && Buffer.byteLength(s)>=14 && Buffer.byteLength(s)<=256;
 const hash = (password,salt) => scryptSync(password,salt,32,{N:32768,r:8,p:3,maxmem:48*1024*1024}).toString('hex');
+// Keep abandoned checkout growth finite without deleting orders that may still be paid.
+const maxGiftReservations = 1000;
 const auth = ['register','recover','login'];
 const security = ['password','recovery-code','revoke-sessions'];
 const supported = [...auth,...security,'delete','logout','claim','state','gift-order','gift-purchase','gift-status','gift-pair','redeem'];
@@ -90,6 +92,7 @@ export class Accounts {
     this.run('CREATE INDEX IF NOT EXISTS owner ON claims(uid)');
     this.run('CREATE TABLE IF NOT EXISTS gifts(ref TEXT PRIMARY KEY, buyer TEXT, store TEXT, created INTEGER, email TEXT, proof TEXT, secret TEXT UNIQUE, recipient TEXT, status TEXT, UNIQUE(store,proof))');
     this.run('CREATE INDEX IF NOT EXISTS outgoing ON gifts(buyer,store,created)');
+    this.run('CREATE INDEX IF NOT EXISTS unpaid_gifts_by_buyer ON gifts(buyer,created) WHERE proof IS NULL');
     this.run('CREATE INDEX IF NOT EXISTS incoming ON gifts(recipient)');
     this.run('CREATE TABLE IF NOT EXISTS keys(name TEXT PRIMARY KEY, seed TEXT)');
     this.run('CREATE TABLE IF NOT EXISTS limits(name TEXT PRIMARY KEY, since INTEGER, count INTEGER)');
@@ -280,13 +283,20 @@ export class Accounts {
     if (op==='gift-order') {
       if (!provider.gifts(store)) return fail(404);
       const email = typeof body.email==='string' ? body.email.trim():'';
+      const confirmation = typeof body.confirm==='string' ? body.confirm.trim():'';
       if (this.env.sandboxOnly && email!==this.env.TEST_INBOX) return fail(400);
-      if (email!==body.confirm?.trim() || email.length>254 ||
+      if (email!==confirmation || email.length>254 ||
           !/^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(email)) return fail(400);
       if (!this.limit('orders:'+uid,5)) return fail(429);
       const order = randomUUID();
-      this.run("DELETE FROM gifts WHERE proof IS NULL AND created<?",Date.now()-30*86400000);
-      this.run("INSERT INTO gifts(ref,buyer,store,created,email,status) VALUES(?,?,?,?,?,'reserved')",order,uid,store,Date.now(),email);
+      const created = Date.now();
+      const reserved = this.db.transactionSync(()=>{
+        this.run("DELETE FROM gifts WHERE proof IS NULL AND created<?",created-30*86400000);
+        if (this.one('SELECT count(*) AS n FROM gifts WHERE buyer=? AND proof IS NULL',uid).n>=maxGiftReservations) return false;
+        this.run("INSERT INTO gifts(ref,buyer,store,created,email,status) VALUES(?,?,?,?,?,'reserved')",order,uid,store,created,email);
+        return true;
+      });
+      if (!reserved) return fail(409);
       return json({order,buyer:digest(uid)});
     }
     if (op==='gift-status') {

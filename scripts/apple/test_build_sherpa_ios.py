@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import struct
 import sys
@@ -227,6 +228,76 @@ class SherpaBuildTests(unittest.TestCase):
         self.assertEqual(lock["app_profile"]["preserved_sources"]["sherpa-onnx/c-api/c-api.h"],
                          lock["upstream_plugin"]["c_api_header_sha256"])
 
+    def test_upstream_plugin_tree_pin_rejects_podspec_and_simulator_changes(self):
+        plugin = self.root / "sherpa_onnx_ios"
+        device = plugin / build.DEVICE
+        device.mkdir(parents=True)
+        (device / "SherpaOnnxC").write_bytes(b"pinned device framework")
+        (device / build.HEADER).parent.mkdir(parents=True)
+        (device / build.HEADER).write_bytes(b"pinned C API header")
+        anchor = plugin / "ios/sherpa_onnx_ios/Sources/sherpa_onnx_ios/SherpaOnnxIosPlugin.swift"
+        anchor.parent.mkdir(parents=True)
+        anchor.write_text("import Foundation\n")
+        podspec = plugin / "ios/sherpa_onnx_ios.podspec"
+        clean_podspec = ("Pod::Spec.new do |s|\n"
+                         "  s.name = 'sherpa_onnx_ios'\n"
+                         "  s.vendored_frameworks = 'sherpa_onnx_ios/SherpaOnnxC.xcframework'\n"
+                         "end\n")
+        podspec.write_text(clean_podspec)
+        (plugin / "pubspec.yaml").write_text("name: sherpa_onnx_ios\nversion: 2.0.1\n")
+        simulator = plugin / build.SIMULATOR / "SherpaOnnxC"
+        simulator.parent.mkdir(parents=True)
+        simulator.write_bytes(b"pinned simulator framework")
+        archive_sha = "a" * 64
+        pins = {"pub_archive_sha256": archive_sha,
+                "device_binary_sha256": build.sha256(device / "SherpaOnnxC"),
+                "c_api_header_sha256": build.sha256(device / build.HEADER),
+                "package_tree_sha256": build.package_tree_fingerprint(plugin, archive_sha)}
+        lock = {"version": "2.0.1", "upstream_plugin": pins}
+        build.validate_upstream(plugin, lock)
+        pub_lock = ("  sherpa_onnx_ios:\n"
+                    "    description:\n"
+                    "      name: sherpa_onnx_ios\n"
+                    f"      sha256: \"{archive_sha}\"\n"
+                    "      url: \"https://pub.dev\"\n"
+                    "    source: hosted\n"
+                    "    version: \"2.0.1\"\n")
+        (self.root / "pubspec.lock").write_text(pub_lock)
+        build.validate_pubspec_archive_pin(self.root, lock)
+        (self.root / "pubspec.lock").write_text(pub_lock.replace(archive_sha, "b" * 64))
+        with self.assertRaisesRegex(ValueError, "version/archive"):
+            build.validate_pubspec_archive_pin(self.root, lock)
+
+        anchor_line = ("  s.source_files = 'sherpa_onnx_ios/Sources/sherpa_onnx_ios/"
+                       "SherpaOnnxIosPlugin.swift'\n")
+        podspec.write_text(clean_podspec.replace(
+            "  s.vendored_frameworks", anchor_line + "  s.vendored_frameworks", 1))
+        build.validate_upstream(plugin, lock)
+
+        podspec.write_text(podspec.read_text() + "\ns.script_phase = { :name => 'unexpected build step' }\n")
+        with self.assertRaisesRegex(ValueError, "package tree differs"):
+            build.validate_upstream(plugin, lock)
+        podspec.write_text(clean_podspec)
+        simulator.write_bytes(b"changed simulator framework")
+        with self.assertRaisesRegex(ValueError, "package tree differs"):
+            build.validate_upstream(plugin, lock)
+
+    def test_package_tree_hash_rejects_links_and_non_regular_entries(self):
+        root = self.root / "tree"
+        root.mkdir()
+        target = root / "target"
+        target.write_bytes(b"reviewed")
+        link = root / "link"
+        link.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "linked native build output"):
+            build.tree_hashes(root)
+        link.unlink()
+        if hasattr(os, "mkfifo"):
+            fifo = root / "fifo"
+            os.mkfifo(fifo)
+            with self.assertRaisesRegex(ValueError, "non-regular native tree entry"):
+                build.tree_hashes(root)
+
     def test_changed_dart_wrappers_require_profile_review(self):
         package = self.root / "dart"
         lib = package / "lib"
@@ -326,6 +397,16 @@ class SherpaBuildTests(unittest.TestCase):
         plugin = self.root / "upstream"
         plugin.mkdir()
         (plugin / "pubspec.yaml").write_text("name: sherpa_onnx_ios\nversion: 2.0.1\n")
+        archive_sha = json.loads(build.LOCK.read_text())["upstream_plugin"]["pub_archive_sha256"]
+        (self.root / "pubspec.lock").write_text(
+            "  sherpa_onnx_ios:\n"
+            "    description:\n"
+            "      name: sherpa_onnx_ios\n"
+            f"      sha256: \"{archive_sha}\"\n"
+            "      url: \"https://pub.dev\"\n"
+            "    source: hosted\n"
+            "    version: \"2.0.1\"\n"
+        )
         dart = self.root / "dart"
         (dart / "lib/src").mkdir(parents=True)
         (dart / "lib/src/sherpa_onnx_bindings.dart").write_text("lookup('SherpaOnnxGetVersionStr');")
@@ -337,7 +418,8 @@ class SherpaBuildTests(unittest.TestCase):
             return staged, {"original_device_binary_bytes": 200, "device_binary_bytes": 100}
 
         with patch.object(build, "package_root", side_effect=lambda root, name: plugin if name.endswith("_ios") else dart), \
-                patch.object(build, "validate_upstream"), patch.object(build.platform, "system", return_value="Darwin"), \
+                patch.object(build, "validate_upstream", return_value={}), \
+                patch.object(build.platform, "system", return_value="Darwin"), \
                 patch.object(build, "profile_identity", return_value={"name": "verified profile"}), \
                 patch.object(build.ort_builder(), "profile_identity", return_value={"name": "verified ORT profile"}), \
                 patch.object(build.ort_builder(), "validate_prepared_receipt"), \
