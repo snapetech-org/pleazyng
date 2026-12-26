@@ -107,6 +107,10 @@ class _AppBarBackButtonState extends State<AppBarBackButton> {
       semanticLabel: semanticLabel,
       onSelect: _handlePressed,
       onKeyEvent: _handleKeyEvent,
+      // The wrapper already contributes the labeled button semantics above
+      // this Focus. A second focus semantics node drops the label in the
+      // Linux AT-SPI tree on the media detail route.
+      includeFocusSemantics: false,
       autoScroll: false,
       disableScale: true,
       descendantsAreFocusable: false,
