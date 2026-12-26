@@ -104,12 +104,8 @@ class _AppBarBackButtonState extends State<AppBarBackButton> {
     final semanticLabel = widget.semanticLabel ?? t.common.back;
     final button = FocusableWrapper(
       focusNode: widget.focusNode,
-      semanticLabel: semanticLabel,
       onSelect: _handlePressed,
       onKeyEvent: _handleKeyEvent,
-      // The wrapper already contributes the labeled button semantics above
-      // this Focus. A second focus semantics node drops the label in the
-      // Linux AT-SPI tree on the media detail route.
       includeFocusSemantics: false,
       autoScroll: false,
       disableScale: true,
@@ -137,7 +133,18 @@ class _AppBarBackButtonState extends State<AppBarBackButton> {
         ),
       ),
     );
+    // Keep the accessible action outside FocusableWrapper. On Linux, the
+    // wrapper's semantic node can reach AT-SPI as an unnamed button on media
+    // detail routes even though Flutter widget semantics tests see its label.
+    final accessibleButton = Semantics(
+      container: true,
+      label: semanticLabel,
+      button: true,
+      onTap: _handlePressed,
+      excludeSemantics: true,
+      child: button,
+    );
 
-    return widget.style == BackButtonStyle.circular ? SafeArea(child: button) : button;
+    return widget.style == BackButtonStyle.circular ? SafeArea(child: accessibleButton) : accessibleButton;
   }
 }
