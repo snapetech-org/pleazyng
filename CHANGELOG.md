@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+- Decode Dart string escapes while checking Tizen PDF imports so unsupported PDFium dependencies fail preflight before native builds.
+- Keep gPodder URL alias matching bounded per sync pass and retry deferred progress uploads across scan cycles.
+- Keep Linux HDR configuration logs quiet as presentation counters advance while retaining meaningful state changes.
+- Bind reused iOS simulator checkpoints to the exact source SHA selected for qualification.
 - Prevent repeated remote context-menu key events from firing duplicate long-press actions, fence queued music session writes during profile cleanup, and keep PIN-protected podcast profiles out of background refresh.
 - Match Android emulator firmware paths to the native UTF-8 byte limit before starting the isolated worker.
+- Normalize origin-only Steam invites before opening the native desktop player, and restore the connector grid when profile changes remove its selected category.
+- Validate playlist occurrence identity across every page, reject overlapping or changed windows, and cap retained membership data.
 - Fail Steam authorization before sending when ticket encryption fails, and erase temporary authorization secrets.
 - Reject incoming music handoffs as soon as host shutdown begins, and discard commit results that finish after endpoint reset.
 - Retry native Dolby Vision lease activation when Wayland DRM offers become available after the first render.

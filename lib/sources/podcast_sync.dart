@@ -14,6 +14,42 @@ part 'podcast_sync_actions.dart';
 
 enum PodcastSyncPhase { disabled, idle, running, complete, failed }
 
+final class _PodcastAliasIndex {
+  _PodcastAliasIndex(this._aliases) {
+    var position = 0;
+    for (final candidate in _aliases.keys) {
+      try {
+        final target = PodcastSync._canonical(candidate, _aliases);
+        final matches = _byTarget.putIfAbsent(target, () => <(int, String)>[]);
+        if (matches.length < 3) matches.add((position, candidate));
+      } on SourceException catch (error) {
+        _firstError ??= (position, error);
+      }
+      position++;
+    }
+  }
+
+  final Map<String, dynamic> _aliases;
+  final Map<String, List<(int, String)>> _byTarget = {};
+  (int, SourceException)? _firstError;
+
+  List<String> alternatives(String url) {
+    if (_aliases.isEmpty) return [url];
+
+    // The original ordered scan validates each alias before the action URL,
+    // then stops after three matches. Preserve those error and ordering rules
+    // while keeping lookup cost independent of the number of pending actions.
+    final firstError = _firstError;
+    if (firstError?.$1 == 0) throw firstError!.$2;
+    final target = PodcastSync._canonical(url, _aliases);
+    final matches = _byTarget[target] ?? const <(int, String)>[];
+    if (firstError != null && (matches.length < 3 || firstError.$1 < matches[2].$1)) {
+      throw firstError.$2;
+    }
+    return [url, ...matches.map((match) => match.$2)];
+  }
+}
+
 /// Independent gpodder acknowledgments never consume the publication cloud
 /// outbox. A network success acknowledges exactly the captured local revision.
 final class PodcastSync {
@@ -166,7 +202,7 @@ final class PodcastSync {
     String profile,
     String id,
     Map<String, dynamic> action,
-    Map<String, dynamic> aliases,
+    _PodcastAliasIndex aliases,
     void Function() check,
   ) async {
     final direct = await sources.repository.podcastEntryBySyncIdentity(profile, id);
@@ -174,13 +210,9 @@ final class PodcastSync {
     if (direct != null) {
       return direct;
     }
-    List<String> alternatives(String url) => [
-      url,
-      ...aliases.keys.where((candidate) => _canonical(candidate, aliases) == _canonical(url, aliases)).take(3),
-    ];
     final matches = <String, SourceEntry>{};
-    for (final feed in alternatives(action['podcast'] as String)) {
-      for (final episode in alternatives(action['episode'] as String)) {
+    for (final feed in aliases.alternatives(action['podcast'] as String)) {
+      for (final episode in aliases.alternatives(action['episode'] as String)) {
         final entry = await sources.repository.podcastEntryBySyncIdentity(profile, podcastSyncIdentity(feed, episode));
         check();
         if (entry != null) {
@@ -308,13 +340,14 @@ final class PodcastSync {
         if (pending.length > 5000 || conflicts.length > 2000 || aliases.length > 5000) {
           throw const SourceException(SourceFailure.quotaExceeded);
         }
+        final aliasIndex = _PodcastAliasIndex(aliases);
         for (final record in pending.entries.toList()) {
           check();
           final action = sourceMap(record.value);
           if (action.containsKey('subscription')) {
             continue;
           }
-          final entry = await _remoteEntry(profile, record.key, action, aliases, check);
+          final entry = await _remoteEntry(profile, record.key, action, aliasIndex, check);
           if (entry == null) {
             continue;
           }
@@ -345,62 +378,88 @@ final class PodcastSync {
           }
           pending.remove(record.key);
         }
-        var after = sourceInt(state['outboundAfter']) ?? 0;
-        final changed = await sources.repository.podcastSyncChanges(profile, identity, after: after);
-        if (changed.isEmpty) {
+        // Keep a fixed high-water mark for each scan cycle. Rows deferred while
+        // active or conflicted remain eligible when the next cycle wraps, while
+        // new rows cannot keep older items from reaching the front again.
+        var after = sourceInt(state['outboundCursorVersion']) == 3 ? sourceInt(state['outboundAfter']) ?? 0 : 0;
+        var through = sourceInt(state['outboundCursorVersion']) == 3 ? sourceInt(state['outboundThrough']) ?? 0 : 0;
+        if (through <= 0 || after >= through) {
           after = 0;
+          through = await sources.repository.podcastSyncMaxRow(profile);
+          check();
         }
+        var pageAfter = after;
+        var scanned = 0;
+        var exhausted = false;
         final actions = <Map<String, dynamic>>[];
         final sent = <PublicationProgress>[];
-        for (final row in changed) {
-          after = row.row;
+        while (scanned < 500) {
+          final changed = await sources.repository.podcastSyncChanges(
+            profile,
+            identity,
+            after: pageAfter,
+            through: through,
+          );
           check();
-          final value = row.progress;
-          if (conflicts.containsKey(value.key) ||
-              sources.activeProgressKeys.contains(value.key) ||
-              row.entry.unavailable) {
-            continue;
+          if (changed.isEmpty) {
+            exhausted = true;
+            break;
           }
-          if (value.key != PodcastLibrary.seed(row.entry).key) {
-            continue;
+          scanned += changed.length;
+          for (final row in changed) {
+            check();
+            pageAfter = row.row;
+            final value = row.progress;
+            if (conflicts.containsKey(value.key) ||
+                sources.activeProgressKeys.contains(value.key) ||
+                row.entry.unavailable) {
+              continue;
+            }
+            if (value.key != PodcastLibrary.seed(row.entry).key) {
+              continue;
+            }
+            final ack = await sources.repository.podcastSyncAck(profile, identity, value.key);
+            check();
+            if (ack?.hash == progressHash(value)) {
+              await sources.repository.acknowledgePodcastSync(profile, identity, value, progressHash(value));
+              continue;
+            }
+            final adapter = sources.adapter(row.entry.sourceId);
+            if (adapter is! PodcastRssSourceAdapter) {
+              continue;
+            }
+            final file = row.entry.files.firstOrNull;
+            if (file == null) {
+              continue;
+            }
+            final location = await adapter.syncIdentity(file);
+            check();
+            if (location == null) {
+              continue;
+            }
+            final total = (file.durationMs ?? 0) ~/ 1000;
+            final reset = !value.finished && value.positionMs == 0;
+            if (!reset && total <= 0) {
+              continue;
+            }
+            actions.add({
+              'podcast': _canonical(location.feed.toString(), aliases),
+              'episode': _canonical(location.episode.toString(), aliases),
+              'device': configuration.device,
+              'action': reset ? 'new' : 'play',
+              'timestamp': DateTime.fromMillisecondsSinceEpoch(value.updatedAt, isUtc: true).toIso8601String(),
+              if (!reset) ...{
+                'started': 0,
+                'position': value.finished ? total : (value.positionMs ~/ 1000).clamp(0, total),
+                'total': total,
+              },
+            });
+            sent.add(value);
           }
-          final ack = await sources.repository.podcastSyncAck(profile, identity, value.key);
-          check();
-          if (ack?.hash == progressHash(value)) {
-            await sources.repository.acknowledgePodcastSync(profile, identity, value, progressHash(value));
-            continue;
+          if (changed.length < 500) {
+            exhausted = true;
+            break;
           }
-          final adapter = sources.adapter(row.entry.sourceId);
-          if (adapter is! PodcastRssSourceAdapter) {
-            continue;
-          }
-          final file = row.entry.files.firstOrNull;
-          if (file == null) {
-            continue;
-          }
-          final location = await adapter.syncIdentity(file);
-          check();
-          if (location == null) {
-            continue;
-          }
-          final total = (file.durationMs ?? 0) ~/ 1000;
-          final reset = !value.finished && value.positionMs == 0;
-          if (!reset && total <= 0) {
-            continue;
-          }
-          actions.add({
-            'podcast': _canonical(location.feed.toString(), aliases),
-            'episode': _canonical(location.episode.toString(), aliases),
-            'device': configuration.device,
-            'action': reset ? 'new' : 'play',
-            'timestamp': DateTime.fromMillisecondsSinceEpoch(value.updatedAt, isUtc: true).toIso8601String(),
-            if (!reset) ...{
-              'started': 0,
-              'position': value.finished ? total : (value.positionMs ~/ 1000).clamp(0, total),
-              'total': total,
-            },
-          });
-          sent.add(value);
         }
         for (var offset = 0; offset < actions.length; offset += 100) {
           final end = (offset + 100).clamp(0, actions.length).toInt();
@@ -410,7 +469,11 @@ final class PodcastSync {
             await sources.repository.acknowledgePodcastSync(profile, identity, value, progressHash(value));
           }
         }
+        after = exhausted ? 0 : pageAfter;
+        if (exhausted) through = 0;
         state['outboundAfter'] = after;
+        state['outboundThrough'] = through;
+        state['outboundCursorVersion'] = 3;
         actionSince = incoming.timestamp;
       }
       state.addAll({
@@ -506,6 +569,8 @@ final class PodcastSync {
       await sources.repository.acknowledgePodcastSync(profile, account(configuration), saved, progressHash(saved));
     } else {
       await sources.repository.forgetPodcastSyncAck(profile, account(configuration), key);
+      state['outboundAfter'] = 0;
+      state['outboundThrough'] = 0;
     }
     values.remove(key);
     state['conflicts'] = values;

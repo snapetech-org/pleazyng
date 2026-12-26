@@ -68,7 +68,7 @@ Future<PlaylistBatchRemovalResult> removePlaylistOccurrences({
       throw StateError('Playlist is no longer editable');
     }
     final entries = <String, MediaItem>{};
-    final membership = PlaylistMembership();
+    final membership = PlaylistMembership(requireOccurrenceIds: true);
     var offset = 0;
     // Keep only selected entries; preflight does not retain a second queue.
     while (true) {

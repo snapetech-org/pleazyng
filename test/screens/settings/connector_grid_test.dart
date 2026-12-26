@@ -201,6 +201,49 @@ void main() {
     expect(find.text('Audiobookshelf'), findsOneWidget);
   });
 
+  testWidgets('clears a category selection when its profile-dependent group disappears', (tester) async {
+    final includeGames = ValueNotifier(true);
+    addTearDown(includeGames.dispose);
+    ConnectorCardEntry entry(String id) => ConnectorCardEntry(
+      id: id,
+      title: id,
+      description: 'Browse $id',
+      artwork: ConnectorArtwork.plex,
+      action: 'Open',
+      onOpen: () {},
+    );
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: InputModeTracker(
+          child: MaterialApp(
+            theme: monoTheme(MonoPalette.dark),
+            home: ValueListenableBuilder<bool>(
+              valueListenable: includeGames,
+              builder: (context, gamesVisible, _) => ConnectorGrid(
+                groups: [
+                  ConnectorGroup(id: 'media', title: 'Servers', entries: [entry('Plex')]),
+                  if (gamesVisible) ConnectorGroup(id: 'gaming', title: 'Games', entries: [entry('Games')]),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Games'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('Games')), findsOneWidget);
+
+    includeGames.value = false;
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('Plex')), findsOneWidget);
+    expect(find.text('No results found'), findsNothing);
+  });
+
   testWidgets('gaming service searches reveal the Games setup action', (tester) async {
     screen(tester, const Size(900, 800));
     final opened = <String>[];

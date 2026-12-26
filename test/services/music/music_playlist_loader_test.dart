@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/library_query.dart';
 import 'package:plezy/media/media_item.dart';
+import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/services/music/music_playlist_loader.dart';
 import 'package:plezy/services/music/music_queue_items.dart';
 import 'package:plezy/utils/media_server_http_client.dart';
@@ -21,13 +22,20 @@ class PlaylistClient extends ExperienceClient {
       playlist!(start ?? 0);
 }
 
+MediaItem playlistTrack(String id, {required int occurrence, String server = 's'}) =>
+    MediaItem.plex(id: id, kind: MediaKind.track, serverId: server, playlistItemId: occurrence);
+
 void main() {
   test('selected page can start first, then fills every gap without refetching the playing window', () async {
     final requests = <int>[];
     final client = PlaylistClient()
       ..playlist = (offset) async {
         requests.add(offset);
-        return LibraryPage(items: [musicTrack('t$offset')], totalCount: 6, offset: offset);
+        return LibraryPage(
+          items: [playlistTrack('t$offset', occurrence: offset + 1)],
+          totalCount: 6,
+          offset: offset,
+        );
       };
     final read = MusicPlaylistRead(client, 'list', current: () => true);
     await read.window(0, active: () => true);
@@ -41,8 +49,11 @@ void main() {
 
   test('changing playlist length rejects the pending expansion', () async {
     final client = PlaylistClient()
-      ..playlist = (offset) async =>
-          LibraryPage(items: [musicTrack('t$offset')], totalCount: offset == 0 ? 3 : 4, offset: offset);
+      ..playlist = (offset) async => LibraryPage(
+        items: [playlistTrack('t$offset', occurrence: offset + 1)],
+        totalCount: offset == 0 ? 3 : 4,
+        offset: offset,
+      );
     final read = MusicPlaylistRead(client, 'list', current: () => true);
     await read.window(0, active: () => true);
     await expectLater(read.all(active: () => true), throwsFormatException);
@@ -51,7 +62,9 @@ void main() {
   test('native playlist expansion preserves every occurrence and server identity', () async {
     final client = PlaylistClient()
       ..playlist = (offset) async => LibraryPage(
-        items: offset == 0 ? [musicTrack('a'), musicTrack('b')] : [musicTrack('a'), musicTrack('b')],
+        items: offset == 0
+            ? [playlistTrack('a', occurrence: 1), playlistTrack('b', occurrence: 2)]
+            : [playlistTrack('a', occurrence: 3), playlistTrack('b', occurrence: 4)],
         totalCount: 4,
         offset: offset,
       );
@@ -69,7 +82,11 @@ void main() {
             active = false;
           }
         }
-        return LibraryPage(items: [musicTrack('a')], totalCount: 2, offset: offset);
+        return LibraryPage(
+          items: [playlistTrack('a', occurrence: offset + 1)],
+          totalCount: 2,
+          offset: offset,
+        );
       };
       await expectLater(loadMusicPlaylist(client, 'list', current: () => active), throwsStateError);
     }
@@ -77,7 +94,7 @@ void main() {
   test('large native playlist retains a window and duplicate occurrence keys', () async {
     final client = PlaylistClient()
       ..playlist = (offset) async => LibraryPage(
-        items: List.generate(200, (index) => musicTrack('t${index % 10}')),
+        items: List.generate(200, (index) => playlistTrack('t${index % 10}', occurrence: offset + index + 1)),
         totalCount: 10000,
         offset: offset,
       );
@@ -93,8 +110,8 @@ void main() {
       final client = PlaylistClient()
         ..playlist = (_) async => LibraryPage(
           items: [
-            musicTrack('a'),
-            musicTrack('bad', server: foreign ? 'other' : 's'),
+            playlistTrack('a', occurrence: 1),
+            playlistTrack('bad', occurrence: 2, server: foreign ? 'other' : 's'),
           ],
           totalCount: 2,
         );
@@ -108,7 +125,7 @@ void main() {
     final client = PlaylistClient();
     client.playlist = (offset) async {
       client.scopedServerId = 's/other-user';
-      return LibraryPage(items: [musicTrack('a')], totalCount: 1);
+      return LibraryPage(items: [playlistTrack('a', occurrence: 1)], totalCount: 1);
     };
     await expectLater(loadMusicPlaylist(client, 'list', current: () => true), throwsStateError);
   });

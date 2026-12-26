@@ -71,6 +71,14 @@ class _ConnectorGridState extends State<ConnectorGrid> {
     _filter = widget.initialQuery.trim().toLowerCase();
   }
 
+  @override
+  void didUpdateWidget(covariant ConnectorGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_groupId != null && !widget.groups.any((group) => group.id == _groupId && group.entries.isNotEmpty)) {
+      _groupId = null;
+    }
+  }
+
   void _setFilter(String value) => setState(() => _filter = value.trim().toLowerCase());
 
   void _clearSearch() {

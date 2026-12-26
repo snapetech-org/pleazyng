@@ -15,7 +15,10 @@ Uri? parseSteamPlayerInvite(String value) {
       !RegExp(r'^[A-Fa-f0-9]{64}$').hasMatch(url.fragment)) {
     return null;
   }
-  return url;
+  // Native desktop WebViews validate the initial URL as origin + path. Keep
+  // origin-only invite forms valid while giving those surfaces a canonical
+  // root URL before the secret fragment is handed to the web player.
+  return url.path.isEmpty ? url.replace(path: '/') : url;
 }
 
 bool permitsSteamPlayerPage(Uri invite, Uri page) =>

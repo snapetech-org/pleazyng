@@ -24,7 +24,7 @@ APP_NAME = "Pleazyng.app"
 
 
 def passing_producer_attempt(run_id, run_attempt, token, producer_names, *, expected_workflow_sha=None,
-                             allow_nonpassing=False):
+                             expected_product_source_sha=None, allow_nonpassing=False):
     """Return the latest successful producer attempt from this run's immutable history."""
     if type(run_id) is not int or run_id < 1 or type(run_attempt) is not int or run_attempt < 1:
         raise GateError("The iOS checkpoint run identity is invalid.")
@@ -33,6 +33,10 @@ def passing_producer_attempt(run_id, run_attempt, token, producer_names, *, expe
         raise GateError("At least one exact iOS producer job name is required.")
     if expected_workflow_sha is not None and re.fullmatch(r"[0-9a-f]{40}", expected_workflow_sha) is None:
         raise GateError("The iOS producer workflow SHA is invalid.")
+    if expected_product_source_sha is not None:
+        if (re.fullmatch(r"[0-9a-f]{40}", expected_product_source_sha) is None
+                or expected_workflow_sha != expected_product_source_sha):
+            raise GateError("The iOS producer workflow does not match the expected product source SHA.")
 
     jobs = fetch_attempt_history(run_id, run_attempt, token)
     producers = [job for job in jobs if job.get("name") in names]
@@ -152,6 +156,7 @@ def main(argv=None):
     producer.add_argument("--run-attempt", type=int, required=True)
     producer.add_argument("--job-name", action="append", required=True)
     producer.add_argument("--workflow-sha")
+    producer.add_argument("--product-source-sha", required=True)
     producer.add_argument("--allow-nonpassing", action="store_true")
 
     checkpoint = subparsers.add_parser("checkpoint", help="verify the downloaded app and its receipt")
@@ -172,6 +177,7 @@ def main(argv=None):
                 token,
                 args.job_name,
                 expected_workflow_sha=args.workflow_sha,
+                expected_product_source_sha=args.product_source_sha,
                 allow_nonpassing=args.allow_nonpassing,
             )
             if attempt is None:

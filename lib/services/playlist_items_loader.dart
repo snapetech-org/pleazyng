@@ -19,7 +19,7 @@ Future<List<MediaItem>> fetchAllPlaylistItems(
   bool requireComplete = false,
 }) async {
   final buffer = spoolMetadata ? MusicQueueItems(spill: true) : null;
-  final membership = requireComplete ? PlaylistMembership() : null;
+  final membership = requireComplete ? PlaylistMembership(requireOccurrenceIds: true) : null;
   try {
     final items = await drainPages<MediaItem>(
       (start, size) async {

@@ -64,6 +64,20 @@ class IosCompatibilityCheckpointTests(unittest.TestCase):
                     expected_workflow_sha=self.source_sha,
                 )
 
+    def test_producer_rejects_a_workflow_sha_that_differs_from_the_product_source(self):
+        with patch.object(checkpoint, "fetch_attempt_history") as fetch, self.assertRaisesRegex(
+            GateError, "expected product source SHA"
+        ):
+            checkpoint.passing_producer_attempt(
+                42,
+                2,
+                "token",
+                ["Release CI / Apple native reliability (iOS)"],
+                expected_workflow_sha=self.source_sha,
+                expected_product_source_sha="b" * 40,
+            )
+        fetch.assert_not_called()
+
     def test_supplemental_failed_producer_preserves_its_failure_without_a_checkpoint(self):
         failed = {
             "id": 25,

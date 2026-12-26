@@ -100,7 +100,7 @@ class PerformanceStatsService {
   bool _disposed = false;
   MediaDisplayCriteria? _sourceDisplayCriteria;
   bool? _isTranscoding;
-  String? _lastHdrDiagnostic;
+  String? _lastHdrDiagnosticKey;
 
   PerformanceStatsService(
     this.player, {
@@ -765,8 +765,15 @@ class PerformanceStatsService {
         linuxDvOutputOwner: stats.dvOutputOwner,
       ),
     );
-    if (diagnostic != _lastHdrDiagnostic) {
-      _lastHdrDiagnostic = diagnostic;
+    // The native Linux ownership detail includes a presented-frame counter.
+    // Keep its current value in emitted diagnostics, but omit it from the
+    // change key so the 500 ms stats poll does not turn into log spam.
+    final diagnosticKey = diagnostic.replaceAllMapped(
+      RegExp(r'(atomic-presented-frames=)\d+'),
+      (match) => '${match[1]}<counter>',
+    );
+    if (diagnosticKey != _lastHdrDiagnosticKey) {
+      _lastHdrDiagnosticKey = diagnosticKey;
       appLogger.d('HDR configuration: $diagnostic');
     }
     _statsController.add(stats);

@@ -166,7 +166,8 @@ jobs:
             --run-id "$RELEASE_RUN_ID" \
             --run-attempt "$RELEASE_RUN_ATTEMPT" \
             --job-name "$PRODUCER_JOB_NAME" \
-            --workflow-sha "$PRODUCER_WORKFLOW_SHA"
+            --workflow-sha "$PRODUCER_WORKFLOW_SHA" \
+            --product-source-sha "$PRODUCT_SOURCE_SHA"
 
       - name: Download the same-run iOS simulator app
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

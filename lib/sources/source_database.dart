@@ -1924,11 +1924,12 @@ class SourceRepository {
     String profile,
     String account, {
     int after = 0,
+    int? through,
   }) async {
     final rows = await database
         .customSelect(
-          "SELECT p.rowid AS row_id,e.payload AS item,p.payload AS progress_value FROM progress p JOIN entries e ON e.profile=p.profile AND e.entry_key=p.entry LEFT JOIN podcast_sync_ack a ON a.profile=p.profile AND a.account=? AND a.key=p.key WHERE p.profile=? AND p.rowid>? AND (CASE WHEN json_valid(e.payload) THEN json_extract(e.payload,'\$.identifiers.podcast') END)='episode' AND (a.revision IS NULL OR a.revision != p.revision) ORDER BY p.rowid LIMIT 500",
-          variables: [Variable(account), Variable(profile), Variable(after)],
+          "SELECT p.rowid AS row_id,e.payload AS item,p.payload AS progress_value FROM progress p JOIN entries e ON e.profile=p.profile AND e.entry_key=p.entry LEFT JOIN podcast_sync_ack a ON a.profile=p.profile AND a.account=? AND a.key=p.key WHERE p.profile=? AND p.rowid>? AND (? IS NULL OR p.rowid<=?) AND (CASE WHEN json_valid(e.payload) THEN json_extract(e.payload,'\$.identifiers.podcast') END)='episode' AND (a.revision IS NULL OR a.revision != p.revision) ORDER BY p.rowid LIMIT 500",
+          variables: [Variable(account), Variable(profile), Variable(after), Variable(through), Variable(through)],
         )
         .get();
     return [
@@ -1939,6 +1940,16 @@ class SourceRepository {
           progress: PublicationProgress.fromJson(sourceMap(jsonDecode(row.read<String>('progress_value')))),
         ),
     ];
+  }
+
+  Future<int> podcastSyncMaxRow(String profile) async {
+    final row = await database
+        .customSelect(
+          'SELECT COALESCE(MAX(rowid),0) AS max_row FROM progress WHERE profile=?',
+          variables: [Variable(profile)],
+        )
+        .getSingle();
+    return row.read<int>('max_row');
   }
 
   Future<Map<String, dynamic>> preference(String profile, String key) async {

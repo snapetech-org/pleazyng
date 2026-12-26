@@ -166,13 +166,31 @@ void main() {
   test('HDR configuration logs source changes once instead of logging every stats poll', () async {
     MemoryLogOutput.clearLogs();
     setLoggerLevel(true);
-    final properties = {'video-params/w': '1920', 'video-params/gamma': 'pq', 'video-params/primaries': 'bt.2020'};
+    final properties = {
+      'video-params/w': '1920',
+      'video-params/gamma': 'pq',
+      'video-params/primaries': 'bt.2020',
+      'plezyng-dv-output-owner':
+          'native-dv=unavailable;lease-state=discovery-active;offers=1;standard-dv-driver-candidates=0;'
+          'carrier=inactive;atomic-presenter=inactive;atomic-presented-frames=1;last-output-clear=no-failure-recorded',
+    };
     final service = PerformanceStatsService(_PropertyPlayer(properties));
     try {
       var samples = 0;
       final finished = service.statsStream.take(3).map((stats) {
         samples++;
-        if (samples == 1) properties['video-params/gamma'] = 'bt.1886';
+        if (samples == 1) {
+          properties['plezyng-dv-output-owner'] = properties['plezyng-dv-output-owner']!.replaceAll(
+            'atomic-presented-frames=1',
+            'atomic-presented-frames=2',
+          );
+        } else if (samples == 2) {
+          properties['video-params/gamma'] = 'bt.1886';
+          properties['plezyng-dv-output-owner'] = properties['plezyng-dv-output-owner']!.replaceAll(
+            'atomic-presented-frames=2',
+            'atomic-presented-frames=3',
+          );
+        }
         return stats;
       }).toList();
       service.startPolling();
@@ -187,6 +205,10 @@ void main() {
       expect(records.first['source_hdr'], isTrue);
       expect(records.last['source_hdr'], isFalse);
       expect(records.last.containsKey('hdr_active'), isFalse);
+      if (Platform.isLinux) {
+        expect(records.first['native_dv_output_owner'], contains('atomic-presented-frames=1'));
+        expect(records.last['native_dv_output_owner'], contains('atomic-presented-frames=3'));
+      }
     } finally {
       service.dispose();
       setLoggerLevel(false);

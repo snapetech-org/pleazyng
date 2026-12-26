@@ -13,7 +13,8 @@ import 'music_queue_items.dart';
 class MusicPlaylistRead {
   MusicPlaylistRead(this.client, this.id, {required this.current, this.acceptsItem, this.maxItems = 100000})
     : _authentication = client.authenticationSessionId,
-      _account = musicAccountScope(client) {
+      _account = musicAccountScope(client),
+      _membership = PlaylistMembership(maxEntries: maxItems, requireOccurrenceIds: true) {
     if (maxItems < 1 || maxItems > 100000) throw ArgumentError('Invalid playlist bound');
   }
 
@@ -24,7 +25,7 @@ class MusicPlaylistRead {
   final int maxItems;
   final Object? _authentication;
   final String? _account;
-  final _membership = PlaylistMembership();
+  final PlaylistMembership _membership;
   final _windows = <int, LibraryPage<MediaItem>>{};
 
   void _check(bool Function() active) {
@@ -46,6 +47,9 @@ class MusicPlaylistRead {
     _check(active);
     final page = await client.fetchPlaylistPage(id, start: offset, size: size);
     _check(active);
+    if (offset + page.items.length > maxItems || (!page.hasEstimatedTotal && page.totalCount > maxItems)) {
+      throw StateError('Music playlist exceeds native selection budget');
+    }
     final total = _membership.check(page, start: offset, size: size);
     if (offset + page.items.length > maxItems || (!page.hasEstimatedTotal && total > maxItems)) {
       throw StateError('Music playlist exceeds native selection budget');

@@ -436,6 +436,12 @@ class PdfAdapterPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'package:pdfrx_engine/'):
             package.preflight_pdf_readers(self.root)
 
+    def test_unicode_escaped_pdfium_imports_are_not_missed(self):
+        target = self.root / 'lib/screens/games/romm_detail_screen.dart'
+        target.write_text(r"export 'base.dart' if (dart.library.io) 'package:\u0070dfrx/pdfrx.dart';")
+        with self.assertRaisesRegex(ValueError, 'package:pdfrx/'):
+            package.preflight_pdf_readers(self.root)
+
     def test_comment_and_executable_examples_are_inert(self):
         target = self.root / 'lib/screens/games/romm_detail_screen.dart'
         target.write_text("// import 'package:pdfrx/pdfrx.dart';\nimport 'romm_manual_view.dart';\n"

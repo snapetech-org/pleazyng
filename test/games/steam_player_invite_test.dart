@@ -10,6 +10,11 @@ void main() {
     expect(link?.query, isEmpty);
   });
 
+  test('normalizes an origin-only invite to a root path for native surfaces', () {
+    final link = parseSteamPlayerInvite('https://games.example:8443#$key');
+    expect(link?.toString(), 'https://games.example:8443/#$key');
+  });
+
   test('rejects leaked, weak and off-path invitations', () {
     for (final link in [
       'http://games.example/#$key',

@@ -34,6 +34,41 @@ def trivia(source: str, at: int) -> int:
     return at
 
 
+def _dart_string_escape(source: str, at: int) -> tuple[str, int] | None:
+    """Decode one Dart string escape; `at` points to the escaped character."""
+    escaped = source[at]
+    if escaped == 'u':
+        if source[at + 1:at + 2] == '{':
+            end = source.find('}', at + 2)
+            digits = source[at + 2:end] if end >= 0 else ''
+            if 1 <= len(digits) <= 6 and all(char in '0123456789abcdefABCDEF' for char in digits):
+                value = int(digits, 16)
+                if value <= 0x10FFFF:
+                    return chr(value), end + 1
+        else:
+            digits = source[at + 1:at + 5]
+            if len(digits) == 4 and all(char in '0123456789abcdefABCDEF' for char in digits):
+                return chr(int(digits, 16)), at + 5
+    elif escaped == 'x':
+        digits = source[at + 1:at + 3]
+        if len(digits) == 2 and all(char in '0123456789abcdefABCDEF' for char in digits):
+            return chr(int(digits, 16)), at + 3
+    else:
+        return {
+            '\\': '\\',
+            "'": "'",
+            '"': '"',
+            '$': '$',
+            'n': '\n',
+            'r': '\r',
+            'f': '\f',
+            'b': '\b',
+            't': '\t',
+            'v': '\v',
+        }.get(escaped, escaped), at + 1
+    return None
+
+
 def directive_uris(source: str) -> list[str]:
     """Only read the directive header; examples in executable strings are inert."""
     paths, at = [], 0
@@ -60,6 +95,11 @@ def directive_uris(source: str) -> list[str]:
             while at < len(source) and source[at] != quote:
                 if not raw and source[at] == "\\" and at + 1 < len(source):
                     at += 1
+                    decoded = _dart_string_escape(source, at)
+                    if decoded is not None:
+                        value, at = decoded
+                        text.append(value)
+                        continue
                 text.append(source[at]); at += 1
             at += 1
             value = "".join(text)

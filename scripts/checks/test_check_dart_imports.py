@@ -30,6 +30,22 @@ const example = "import 'package:ignored/b.dart';";
 """
         self.assertEqual(directive_uris(source), ['dart:io', 'stub.dart', 'package:pdfrx/pdfrx.dart'])
 
+    def test_dart_unicode_and_hex_escapes_are_decoded_but_raw_strings_are_not(self):
+        source = r"""import 'package:\u0070dfrx/unicode.dart';
+export 'package:\x70dfrx/hex.dart';
+part 'package:\u{70}dfrx/braced.dart';
+export r'package:\u0070dfrx/raw.dart';
+"""
+        self.assertEqual(
+            directive_uris(source),
+            [
+                'package:pdfrx/unicode.dart',
+                'package:pdfrx/hex.dart',
+                'package:pdfrx/braced.dart',
+                r'package:\u0070dfrx/raw.dart',
+            ],
+        )
+
     def test_normalized_paths_resolve_against_the_repository(self):
         source = "import '../../i18n/strings.g.dart';"
         tracked = {'lib/screens/settings/page.dart', 'lib/i18n/strings.g.dart'}
