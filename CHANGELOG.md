@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Synchronize the Cloudflare OAuth long-poll regression test with waiter registration so the duplicate-poll assertion is deterministic.
 - Reject oversized integer capacity receipts cleanly during runner selection.
 - Remove stored OverDrive patron credentials from every profile during database upgrade; the lending integration remains intentionally removed.
 - Decode Dart string escapes while checking Tizen PDF imports so unsupported PDFium dependencies fail preflight before native builds.

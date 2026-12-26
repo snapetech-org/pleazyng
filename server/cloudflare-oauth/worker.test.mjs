@@ -52,7 +52,9 @@ test('MAL code-only handoff, long poll, single-use result; no poll writes', asyn
   assert.equal(authorize.searchParams.has('code_challenge_method'), false);
   const writes = s.entry.ctx.storage.writes;
   const pending = f.poll(s.session);
-  await new Promise(resolve => setImmediate(resolve));
+  // Signature verification is asynchronous and precedes the object fetch.
+  // Wait for the first poll to register before asserting duplicate-poll behavior.
+  while (!s.entry.object.waiter) await new Promise(resolve => setImmediate(resolve));
   assert.equal(s.entry.ctx.storage.writes, writes, 'pending poll is read-only');
   assert.equal((await f.poll(s.session)).status, 429);
   assert.equal((await f.call(`/auth/mal/callback?state=${s.state}&code=owned-code`)).status, 200);
