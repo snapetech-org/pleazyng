@@ -348,11 +348,14 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
             item["apk"].stat.return_value.st_size = 50_000
         store = Mock()
         store.call.side_effect = [
-            (None, None), ({"id": "edit"}, "created"), ([old], None),
+            (None, None), ({"id": "edit"}, "created"),
+            ([old, {"id": "vega", "name": "VPKG1", "versionCode": 222}], None),
             (initial, "existing-tv-target"), (old, "old-etag"), (firetv, None), (initial, "tv-target"),
             (None, None), (firetv_targets, None), (tablet, None), (initial, "tablet-target"),
             (None, None), (tablet_targets, None), (automotive, None), (initial, "auto-target"),
-            (None, None), (auto_targets, None), ([firetv, tablet, automotive], None),
+            (None, None), (auto_targets, None),
+            ([firetv, tablet, automotive,
+              {"id": "vega", "name": "pleazyng-vega.vpkg", "versionCode": 222}], None),
             ({"listings": {}}, None), ({"id": "edit"}, "before-validation"),
             ({"id": "edit"}, "validated"), ({"id": "edit"}, None),
         ]
@@ -364,6 +367,7 @@ class AutomaticAmazonDeliveryTest(unittest.TestCase):
         self.assertEqual(calls[-1].args[1:], ("POST", "/edit/commit"))
         self.assertEqual(calls[-1].kwargs["etag"], "validated")
         self.assertEqual(receipt["previous_version_codes"], {"firetv": 3209})
+        self.assertEqual(receipt["ignored_vega_build_numbers"], [222])
         self.assertEqual(receipt["firetv_targeted_devices"], 102)
         self.assertEqual(receipt["vega_catalog_devices"], 4)
         self.assertEqual(receipt["tablet_targeted_devices"], 40)

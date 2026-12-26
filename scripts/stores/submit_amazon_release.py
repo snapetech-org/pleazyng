@@ -373,6 +373,8 @@ def profile_for_version_code(code):
 
 
 def existing_binary_profile(apk):
+    if not isinstance(apk, dict):
+        raise RuntimeError("Amazon returned an invalid APK record")
     name = apk.get("name")
     if isinstance(name, str) and re.search(r"vega|vpkg", name, re.IGNORECASE):
         return None
@@ -475,8 +477,25 @@ def submit(store, packages, tag, receipt):
             else:
                 upload_binary(store, edit, item["apk"], item["version_code"], profile, receipt)
         versions, _ = store.call("verify draft APKs", "GET", edit + "/apks")
-        actual = {profile_for_version_code(item.get("versionCode")): item.get("versionCode") for item in versions}
-        if actual != requested or len(versions) != 3:
+        if not isinstance(versions, list):
+            raise RuntimeError("Amazon returned an invalid draft APK inventory")
+        actual = {}
+        final_vega_build_numbers = []
+        for item in versions:
+            profile = existing_binary_profile(item)
+            if profile is None:
+                code = item.get("versionCode")
+                if type(code) is int:
+                    final_vega_build_numbers.append(code)
+                continue
+            if profile in actual:
+                raise RuntimeError(f"The Amazon draft contains duplicate {profile} APKs")
+            actual[profile] = item["versionCode"]
+        if final_vega_build_numbers:
+            receipt["ignored_vega_build_numbers"] = sorted(
+                set(receipt.get("ignored_vega_build_numbers", [])) | set(final_vega_build_numbers)
+            )
+        if actual != requested:
             raise RuntimeError("The Amazon draft does not contain the three expected device-profile APKs")
         fill_required_release_notes(store, edit, tag)
         _, etag = store.call("read draft before validation", "GET", edit)
