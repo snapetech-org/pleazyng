@@ -21,14 +21,14 @@ class MaestroFlowContractTests(unittest.TestCase):
         tv_flow = flow[tv_start:tv_end]
         self.assertEqual(tv_flow.count('pressKey: "Remote Dpad Down"'), 3)
         tv_route = (
-            'tapOn: "More"',
-            'tapOn: "Open library"',
+            'tapOn: "(?s)^More.*"',
+            'tapOn: "(?s)^Open the music library.*"',
             'tapOn: "Maestro Music"',
             'tapOn: "Browse"',
         )
         positions = [tv_flow.index(step) for step in tv_route]
         self.assertEqual(positions, sorted(positions))
-        self.assertNotIn('focused: true', tv_flow)
+        self.assertIn('visible: "(?s)^Open the music library.*"', tv_flow)
         self.assertEqual(
             flow.count(
                 '    when:\n'
@@ -38,6 +38,18 @@ class MaestroFlowContractTests(unittest.TestCase):
                 '- tapOn: "Library options"'
             ),
             3,
+        )
+
+    def test_real_media_catalog_uses_the_tv_remote_for_the_collapsed_search_rail(self) -> None:
+        flow = (ROOT / ".maestro/real_flows/01_media_catalog.yaml").read_text()
+        self.assertIn('TV_REMOTE_NAV: ${MAESTRO_TV_REMOTE_NAV || "false"}', flow)
+        self.assertIn('file: ../subflows/onboard_jellyfin_tv_device.yaml', flow)
+        self.assertIn('text: "(?s)^Search.*"', flow)
+        self.assertIn('focused: true', flow)
+        self.assertIn('pressKey: "Remote Dpad Center"', flow)
+        self.assertLess(
+            flow.index('pressKey: "Remote Dpad Center"'),
+            flow.index('visible: "Search movies, shows, music..."'),
         )
 
     def test_profile_and_settings_flows_use_the_current_menu_accessibility_labels(self) -> None:

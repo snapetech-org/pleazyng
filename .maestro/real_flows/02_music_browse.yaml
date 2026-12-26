@@ -26,11 +26,13 @@ env:
       - extendedWaitUntil:
           visible: "(?s)^Regression Album.*"
           timeout: 15000
-      - tapOn: "More"
+      # Flutter exposes button semantics as a label plus value. Match the
+      # complete accessible string rather than an exact one-line value.
+      - tapOn: "(?s)^More.*"
       - extendedWaitUntil:
-          visible: "Open library"
+          visible: "(?s)^Open the music library.*"
           timeout: 15000
-      - tapOn: "Open library"
+      - tapOn: "(?s)^Open the music library.*"
       - extendedWaitUntil:
           visible: "Maestro Music"
           timeout: 15000
