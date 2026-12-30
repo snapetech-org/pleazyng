@@ -280,7 +280,7 @@ jobs:
   preflight-ios-store-signing:
     name: Preflight iOS Store signing entitlements
     needs: [capture-candidate, select-runners, validate-trusted-ref]
-    if: ${{ always() && !cancelled() && needs.select-runners.result == 'success' && needs.validate-trusted-ref.result == 'success' && (inputs.action == 'release' || inputs.action == 'build') && inputs.mode != 'tvos-store' && inputs.include_apple_store_build && (inputs.candidate_ref == '' || needs.capture-candidate.result == 'success' || inputs.mode == 'ios-store') }}
+    if: ${{ always() && !cancelled() && needs.select-runners.result == 'success' && needs.validate-trusted-ref.result == 'success' && (inputs.action == 'release' || inputs.action == 'build') && (inputs.runner_pool == 'hybrid' || inputs.runner_pool == 'private' || inputs.runner_pool == 'public') && inputs.mode != 'tvos-store' && needs.validate-trusted-ref.outputs.include_apple_store_build == 'true' && (inputs.candidate_ref == '' || needs.capture-candidate.result == 'success' || inputs.mode == 'ios-store') }}
     # Explicit Apple signing uses the direct JIT launcher, which applies the live APFS/NFS capacity checks.
     runs-on: ${{ needs.validate-trusted-ref.outputs.tvos_runner_pool == 'private' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-pleazyng","ng-main-run-{0}","gha-{0}-preflight-ios"]}}', github.run_id)) || 'xcode-27' }}
     timeout-minutes: 15
