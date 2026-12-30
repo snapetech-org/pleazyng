@@ -29,15 +29,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: headless-interactive-qa-${{ github.sha }}
-  cancel-in-progress: false
+  # Only the latest push on the qualification branch needs emulator time.
+  group: headless-interactive-qa-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android:
     name: Android ${{ matrix.target }}
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         target:
           - fold
