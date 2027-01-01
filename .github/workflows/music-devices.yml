@@ -63,6 +63,11 @@ jobs:
           channel: stable
           flutter-version: '3.47.8'
           cache: false
+      - name: Set up private-network Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/private_network/go.mod
+          cache: false
       - name: Prepare native test tooling and locked packages
         run: |
           sudo apt-get update
