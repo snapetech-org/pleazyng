@@ -185,7 +185,7 @@ class KaraokeTrack {
   final List<KaraokeSection> sections;
   final int durationMs, lyricOffsetMs;
   final int? introTrimEndMs, outroTrimStartMs;
-  final int? year, difficulty;
+  final int? year, difficulty, discNumber;
   final bool chartReviewed, explicit;
   final String? providerId, license;
   final List<String> tags;
@@ -199,6 +199,7 @@ class KaraokeTrack {
     this.genre = '',
     this.year,
     this.difficulty,
+    this.discNumber,
     this.media,
     this.lyrics = const Lyrics(synced: false, lines: []),
     this.notes = const [],
@@ -243,6 +244,7 @@ class KaraokeTrack {
     'genre': genre,
     'year': year,
     'difficulty': difficulty,
+    'discNumber': discNumber,
     'media': media?.toJson(),
     'lyrics': lyrics.toJson(),
     'notes': notes.map((n) => n.toJson()).toList(),
@@ -299,6 +301,17 @@ class KaraokeTrack {
     final lyrics = Lyrics.fromJson(rawLyrics);
     final year = j['year'] as int?;
     final difficulty = j['difficulty'] as int?;
+    final rawDiscNumber = j['discNumber'];
+    if (rawDiscNumber != null && rawDiscNumber is! int) {
+      throw const FormatException('Invalid disc number');
+    }
+    final rawMedia = j['media'];
+    final media = rawMedia == null ? null : MediaItem.fromJson(Map<String, dynamic>.from(rawMedia as Map));
+    final savedDiscNumber = rawDiscNumber as int?;
+    final mediaDiscNumber = media?.discNumber;
+    final discNumber =
+        savedDiscNumber ??
+        (mediaDiscNumber != null && mediaDiscNumber >= 1 && mediaDiscNumber <= 999 ? mediaDiscNumber : null);
     final genre = j['genre'] as String? ?? '';
     final durationMs = (j['durationMs'] as int? ?? 0).clamp(0, 24 * 3600000);
     final rawIntroTrimEndMs = j['introTrimEndMs'];
@@ -311,8 +324,9 @@ class KaraokeTrack {
     final outroTrimStartMs = rawOutroTrimStartMs as int?;
     if (genre.length > 100 ||
         (year != null && (year < 1800 || year > 2200)) ||
-        (difficulty != null && (difficulty < 1 || difficulty > 5))) {
-      throw const FormatException('Invalid rendition year or difficulty');
+        (difficulty != null && (difficulty < 1 || difficulty > 5)) ||
+        (discNumber != null && (discNumber < 1 || discNumber > 999))) {
+      throw const FormatException('Invalid rendition metadata');
     }
     if ((introTrimEndMs != null &&
             (introTrimEndMs < 0 ||
@@ -360,7 +374,8 @@ class KaraokeTrack {
       genre: genre,
       year: year,
       difficulty: difficulty,
-      media: j['media'] == null ? null : MediaItem.fromJson(Map<String, dynamic>.from(j['media'] as Map)),
+      discNumber: discNumber,
+      media: media,
       lyrics: lyrics,
       notes: List.unmodifiable(notes.map((n) => KaraokeNote.fromJson(Map<String, dynamic>.from(n as Map)))),
       assets: List.unmodifiable(assets.map((a) => KaraokeAsset.fromJson(Map<String, dynamic>.from(a as Map)))),

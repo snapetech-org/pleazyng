@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Karaoke catalog entries preserve media-server disc numbers through profile storage, search, and CSV/XML songbook exports.
+
 - Roku music paging now uses library totals consistently, and its test toolchain replaces vulnerable archive and URI-decoding dependencies.
 
 - PS5 uses the Flutter settings glyphs and adds title logos, quality badges and remaining episode counts when servers supply them. The Jellyfin and Emby guide adds direct Watch and Record controls, tabs, search and channel ordering. Help includes a server connection test.

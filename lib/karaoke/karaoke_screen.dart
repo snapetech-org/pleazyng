@@ -892,6 +892,7 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
                       track.artist,
                       if (track.genre.isNotEmpty) track.genre,
                       if (track.year != null) '${track.year}',
+                      if (track.discNumber != null) 'Disc ${track.discNumber}',
                       if (preferred) l10n.t.karaokeUi.preferredVersion,
                       track.singAlongOnly
                           ? 'Sing-along only · original audio'

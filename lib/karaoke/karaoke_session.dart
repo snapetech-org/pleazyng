@@ -441,11 +441,13 @@ class KaraokeSession extends ChangeNotifier {
       return existing;
     }
     final lyrics = await music.fetchLyrics(media) ?? const Lyrics(synced: false, lines: []);
+    final discNumber = media.discNumber;
     final value = KaraokeTrack(
       id: id,
       songId: media.globalKey,
       title: media.title ?? media.globalKey,
       artist: media.trackArtistTitle ?? '',
+      discNumber: discNumber != null && discNumber >= 1 && discNumber <= 999 ? discNumber : null,
       media: media,
       lyrics: lyrics,
       durationMs: media.durationMs ?? 0,
@@ -564,9 +566,11 @@ class KaraokeSession extends ChangeNotifier {
           (favoritesOnly && singer?.favorites.contains(t.id) != true) ||
           (recentlyPlayed && !playedOrder.containsKey(t.id)) ||
           !words.every(
-            (q) => '${t.title} ${t.artist} ${t.producer} ${t.genre} ${t.year ?? ''} ${t.tags.join(' ')}'
-                .toLowerCase()
-                .contains(q),
+            (q) =>
+                '${t.title} ${t.artist} ${t.producer} ${t.genre} ${t.year ?? ''} '
+                        'disc ${t.discNumber ?? ''} ${t.tags.join(' ')}'
+                    .toLowerCase()
+                    .contains(q),
           )) {
         continue;
       }

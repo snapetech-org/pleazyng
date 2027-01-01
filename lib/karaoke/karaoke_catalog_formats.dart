@@ -24,6 +24,7 @@ class KaraokeCatalogFormats {
               builder.element('language', nest: () => builder.text(song.language));
               builder.element('genre', nest: () => builder.text(song.genre));
               builder.element('year', nest: () => builder.text(song.year?.toString() ?? ''));
+              builder.element('discNumber', nest: () => builder.text(song.discNumber?.toString() ?? ''));
               builder.element('difficulty', nest: () => builder.text(song.difficulty?.toString() ?? ''));
               builder.element('producer', nest: () => builder.text(song.producer));
             },
