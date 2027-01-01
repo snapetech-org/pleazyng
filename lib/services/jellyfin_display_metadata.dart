@@ -50,9 +50,9 @@ MediaDisplayCriteria? jellyfinDisplayCriteriaFromStream(
     hdr10PlusPresent: const {'hdr10plus', 'doviwithhdr10plus', 'doviwithelhdr10plus'}.contains(videoRangeType),
     doviLevel: flexibleInt(videoStream['DvLevel']) ?? tag.level,
     doviCompatibilityId: doviCompatibilityId,
-    doviBaseLayerPresent: videoStream['BlPresentFlag'],
-    doviEnhancementLayerPresent: videoStream['ElPresentFlag'],
-    doviRpuPresent: videoStream['RpuPresentFlag'],
+    doviBaseLayerPresent: videoStream['BlPresentFlag'] ?? videoStream['DvBlPresentFlag'],
+    doviEnhancementLayerPresent: videoStream['ElPresentFlag'] ?? videoStream['DvElPresentFlag'],
+    doviRpuPresent: videoStream['RpuPresentFlag'] ?? videoStream['DvRpuPresentFlag'],
     transfer: transfer ?? defaults.transfer,
     primaries: primaries ?? defaults.primaries,
     matrix: matrix ?? defaults.matrix,
@@ -63,6 +63,10 @@ MediaDisplayCriteria? jellyfinDisplayCriteriaFromStream(
 bool jellyfinVideoStreamIsDolbyVision(Map<String, dynamic> videoStream) {
   final profile = jellyfinDolbyVisionProfile(videoStream);
   if (profile != null && profile > 0) return true;
+  if (flexibleBool(videoStream['RpuPresentFlag'] ?? videoStream['DvRpuPresentFlag']) ||
+      flexibleBool(videoStream['ElPresentFlag'] ?? videoStream['DvElPresentFlag'])) {
+    return true;
+  }
   if ((flexibleInt(videoStream['DvVersionMajor']) ?? 0) > 0) return true;
   if ((flexibleInt(videoStream['DvVersionMinor']) ?? 0) > 0) return true;
   if (const {

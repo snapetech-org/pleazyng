@@ -848,8 +848,11 @@ end function
 
 function VideoDolbyTag(tag as dynamic) as boolean
     if tag = invalid then return false
-    prefix = LCase(Left(tag.ToStr(), 4))
-    return prefix = "dvhe" or prefix = "dvh1"
+    value = LCase(tag.ToStr().Trim())
+    if value = "dovi" or value = "dolbyvision" or value = "dolby vision" or value = "dolby-vision" or value = "dolby_vision" then return true
+    if Len(value) > 4 and Mid(value, 5, 1) <> "." and Mid(value, 5, 1) <> "/" then return false
+    prefix = Left(value, 4)
+    return prefix = "dvhe" or prefix = "dvh1" or prefix = "dvav" or prefix = "dva1" or prefix = "dav1"
 end function
 
 ' 1, 2 and 4 are the PQ, SDR and HLG compatibility IDs. Zero means
@@ -894,7 +897,7 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     dolby = profile <> invalid or compat <> invalid or VideoFlag(track.DOVIPresent) = true or el or rpu
     if track.DvVersionMajor <> invalid and Val(track.DvVersionMajor.ToStr()) > 0 then dolby = true
     if track.VideoDoViTitle <> invalid and track.VideoDoViTitle <> "" then dolby = true
-    if VideoDolbyTag(track.CodecTag) or VideoDolbyTag(track.CodecTagString) then dolby = true
+    if VideoDolbyTag(track.codecID) or VideoDolbyTag(track.CodecTag) or VideoDolbyTag(track.CodecTagString) then dolby = true
     if dolby or (kind <> invalid and Left(kind, 4) = "DOVI")
         if codec <> "hevc" or VideoFlag(track.DOVIBLPresent) = false or VideoFlag(track.DvBlPresentFlag) = false or VideoFlag(track.BlPresentFlag) = false then return 0
         if profile = 7

@@ -239,12 +239,20 @@ MediaStreamKind _mediaStreamKindFromPlexType(Object? raw) {
   };
 }
 
+Iterable<String> _plexDolbyCodecTags(Map<String, dynamic> stream) sync* {
+  for (final key in const ['codecID', 'codecTagString', 'codecTag', 'codec']) {
+    if (stream[key] case final String value) yield value.trim();
+  }
+}
+
 bool _isDolbyVisionStream(Map<String, dynamic> stream, {Map<String, dynamic>? media, Map? part}) {
-  if ((flexibleInt(stream['DOVIProfile']) ?? 0) > 0 || flexibleBool(stream['DOVIPresent'])) return true;
-  if (dolbyVisionCodecTagPattern.hasMatch(stream['codec']?.toString().trim() ?? '') ||
-      dolbyVisionCodecTagPattern.hasMatch(stream['codecID']?.toString().trim() ?? '')) {
+  if ((flexibleInt(stream['DOVIProfile']) ?? 0) > 0 ||
+      flexibleBool(stream['DOVIPresent']) ||
+      flexibleBool(stream['DOVIRPUPresent']) ||
+      flexibleBool(stream['DOVIELPresent'])) {
     return true;
   }
+  if (_plexDolbyCodecTags(stream).any(dolbyVisionCodecTagPattern.hasMatch)) return true;
 
   // Plex can omit DOVIProfile while retaining an explicit stream codec/profile
   // label or a DV marker in the selected media's display metadata.
@@ -1373,12 +1381,11 @@ class PlexMappers {
     if (videoStream == null) return null;
 
     final reportedProfile = flexibleInt(videoStream['DOVIProfile']);
+    final tags = _plexDolbyCodecTags(videoStream);
     final doviProfile = reportedProfile != null && reportedProfile > 0
         ? reportedProfile
-        : dolbyVisionProfileFromCodecTag(videoStream['codecID']) ??
-              dolbyVisionProfileFromCodecTag(videoStream['codec']) ??
-              reportedProfile;
-    final tag = dolbyVisionCodecDetails(doviProfile, [videoStream['codecID'], videoStream['codec']]);
+        : tags.map(dolbyVisionProfileFromCodecTag).whereType<int>().firstOrNull ?? reportedProfile;
+    final tag = dolbyVisionCodecDetails(doviProfile, tags);
     final doviCompatibilityId = flexibleInt(videoStream['DOVIBLCompatID']) ?? tag.compatibility;
     final hasDolbyVision = _isDolbyVisionStream(videoStream, media: media, part: part);
     final transfer = _stringOrNull(videoStream['colorTrc']);

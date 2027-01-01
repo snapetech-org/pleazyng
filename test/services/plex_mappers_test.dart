@@ -69,6 +69,29 @@ void _expectSafePlexMapperEvent(
 }
 
 void main() {
+  test('Plex keeps Dolby evidence when the server omits the profile', () {
+    for (final key in ['codecTag', 'codecTagString', 'codecID']) {
+      final source = PlexMappers.displayCriteriaFromJson(null, {'codec': 'hevc', key: ' DVH1.08.06/db4h '})!;
+      expect(source.doviProfile, 8);
+      expect(source.doviLevel, 6);
+      expect(source.doviCompatibilityId, 4);
+    }
+    for (final key in ['DOVIRPUPresent', 'DOVIELPresent']) {
+      final source = PlexMappers.displayCriteriaFromJson(null, {key: '1', 'colorTrc': 'smpte2084'})!;
+      expect(source.hasDolbyVision, isTrue);
+      expect(source.doviProfile, isNull);
+      expect(
+        PlexMappers.displayCriteriaFromJson(null, {
+          'width': 3840,
+          'height': 2160,
+          key: '0',
+          'colorTrc': 'smpte2084',
+        })!.hasDolbyVision,
+        isFalse,
+      );
+    }
+  });
+
   group('Plex metadata Sentry diagnostics', () {
     late Completer<SentryEvent> capturedEvent;
 

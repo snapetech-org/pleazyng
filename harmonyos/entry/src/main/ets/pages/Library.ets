@@ -28,6 +28,7 @@ interface Stream {
   Type?: string; Codec?: string; VideoRangeType?: string; ColorTransfer?: string;
   DOVIProfile?: number; DvProfile?: number; DOVIPresent?: boolean | number | string; DOVIRPUPresent?: boolean | number | string;
   DOVIELPresent?: boolean | number | string; DOVIBLCompatID?: number; DvBlSignalCompatibilityId?: number;
+  codecID?: string; codecTagString?: string; DvRpuPresentFlag?: boolean; DvElPresentFlag?: boolean;
   RpuPresentFlag?: boolean; ElPresentFlag?: boolean; DvVersionMajor?: number;
   VideoDoViTitle?: string; CodecTag?: string; CodecTagString?: string; codecTag?: string;
 }
@@ -46,7 +47,11 @@ export function nextAlternate(copies: Alternate[], current: string, pq: boolean,
 }
 
 function layerFlag(flag?: boolean | string | number): boolean {
-  return flag === true || flag === 1 || flag === '1' || flag === 'true';
+  return flag === true || flag === 1 || (typeof flag === 'string' && /^(1|true)$/i.test(flag.trim()));
+}
+
+function dolbyTag(tag?: string): boolean {
+  return typeof tag === 'string' && /^(?:(?:dvhe|dvh1|dvav|dva1|dav1)(?:[./]|$)|(?:dolby[-_ ]?vision|dovi)$)/i.test(tag.trim());
 }
 
 function alternateSignal(track?: Stream, codec?: string): string {
@@ -56,10 +61,11 @@ function alternateSignal(track?: Stream, codec?: string): string {
   if (track?.DOVIProfile != null || track?.DvProfile != null ||
     track?.DOVIBLCompatID != null || track?.DvBlSignalCompatibilityId != null ||
     layerFlag(track?.DOVIPresent) || layerFlag(track?.DOVIRPUPresent) || layerFlag(track?.DOVIELPresent) ||
+    layerFlag(track?.DvRpuPresentFlag) || layerFlag(track?.DvElPresentFlag) ||
     layerFlag(track?.RpuPresentFlag) || layerFlag(track?.ElPresentFlag) || (track?.DvVersionMajor ?? 0) > 0 ||
     range.startsWith('dovi') || /dolby[ -]?vision|dovi/i.test(track?.VideoDoViTitle ?? '') ||
-    /^(dvhe|dvh1)/i.test(track?.CodecTagString ?? '') ||
-    /^(dvhe|dvh1)/i.test(track?.CodecTag ?? track?.codecTag ?? '')) return '';
+    dolbyTag(track?.CodecTagString) || dolbyTag(track?.CodecTag) || dolbyTag(track?.codecID) ||
+    dolbyTag(track?.codecTagString) || dolbyTag(track?.codecTag)) return '';
   // Reject disagreements before reserving the sole retry slot for a signal.
   const pq = range === 'hdr10plus' || range === 'hdr10';
   const hlg = range === 'hlg';

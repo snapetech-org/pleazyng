@@ -9,6 +9,17 @@ import 'package:plezy/services/jellyfin_display_metadata.dart';
 /// own `ExtendedVideoType`. Detection must not depend on the Jellyfin-only
 /// field, which is why both shapes are pinned here.
 void main() {
+  test('MediaBrowser recognizes layer-only evidence without inventing a profile', () {
+    for (final key in ['RpuPresentFlag', 'ElPresentFlag', 'DvElPresentFlag', 'DvRpuPresentFlag']) {
+      final source = jellyfinDisplayCriteriaFromStream({}, {key: '1', 'VideoRangeType': 'HDR10'})!;
+      expect(source.hasDolbyVision, isTrue);
+      expect(source.doviProfile, isNull);
+      expect(key.contains('Rpu') ? source.doviRpuPresent : source.doviEnhancementLayerPresent, isTrue);
+      expect(jellyfinVideoStreamIsDolbyVision({key: false}), isFalse);
+    }
+    expect(jellyfinVideoStreamIsDolbyVision({'DvBlSignalCompatibilityId': 0}), isFalse);
+  });
+
   group('HDR detection across MediaBrowser dialects', () {
     // Emby 4.9.5, HDR10 HEVC. Note the absent VideoRangeType.
     const embyHdr10 = <String, dynamic>{

@@ -27,7 +27,11 @@ async function openSubsonicJson(response) {
 }
 
 function layerFlag(flag) {
-  return flag === true || flag === 1 || flag === "1" || flag === "true";
+  return flag === true || flag === 1 || (typeof flag === "string" && /^(1|true)$/i.test(flag.trim()));
+}
+
+function dolbyTag(tag) {
+  return typeof tag === "string" && /^(?:(?:dvhe|dvh1|dvav|dva1|dav1)(?:[./]|$)|(?:dolby[-_ ]?vision|dovi)$)/i.test(tag.trim());
 }
 
 // Keep one same-cut candidate per signal. A WebView's HDR media query
@@ -39,10 +43,11 @@ function alternateSignal(track, codec) {
   if (track?.DOVIProfile != null || track?.DvProfile != null ||
     track?.DOVIBLCompatID != null || track?.DvBlSignalCompatibilityId != null ||
     layerFlag(track?.DOVIPresent) || layerFlag(track?.DOVIRPUPresent) || layerFlag(track?.DOVIELPresent) ||
+    layerFlag(track?.DvRpuPresentFlag) || layerFlag(track?.DvElPresentFlag) ||
     layerFlag(track?.RpuPresentFlag) || layerFlag(track?.ElPresentFlag) || (track?.DvVersionMajor ?? 0) > 0 ||
     range.startsWith("dovi") || /dolby[ -]?vision|dovi/i.test(track?.VideoDoViTitle ?? "") ||
-    /^(dvhe|dvh1)/i.test(track?.CodecTagString ?? "") ||
-    /^(dvhe|dvh1)/i.test(track?.CodecTag ?? track?.codecTag ?? "")) return null;
+    dolbyTag(track?.CodecTagString) || dolbyTag(track?.CodecTag) || dolbyTag(track?.codecID) ||
+    dolbyTag(track?.codecTagString) || dolbyTag(track?.codecTag)) return null;
   // Reject disagreements before reserving the sole retry slot for a signal.
   const pq = range === "hdr10plus" || range === "hdr10";
   const hlg = range === "hlg";
