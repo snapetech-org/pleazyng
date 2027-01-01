@@ -865,8 +865,13 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
                       DropdownButton<String>(
                         value: discs.map((v) => '$v').contains(_disc) ? _disc : '',
                         items: [
-                          DropdownMenuItem(value: '', child: Text(l10n.t.common.all)),
-                          ...discs.map((v) => DropdownMenuItem(value: '$v', child: Text('Disc $v'))),
+                          DropdownMenuItem(value: '', child: Text(l10n.t.libraries.all)),
+                          ...discs.map(
+                            (v) => DropdownMenuItem(
+                              value: '$v',
+                              child: Text(l10n.t.music.discNumber(n: v)),
+                            ),
+                          ),
                         ],
                         onChanged: (v) => setState(() => _disc = v ?? ''),
                       ),
