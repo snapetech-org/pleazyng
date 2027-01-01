@@ -1,6 +1,7 @@
 import '../media/media_display_criteria.dart';
 import '../media/media_file_info.dart';
 import '../media/media_source_info.dart';
+import '../media/media_stream.dart' show videoStreamPriority;
 import '../media/media_version.dart' show bitrateKbpsFromBps;
 import '../utils/json_utils.dart';
 import 'jellyfin_display_metadata.dart';
@@ -142,8 +143,7 @@ class PlexFileInfoStreamReader implements FileInfoStreamReader {
 
   @override
   int videoPriority(Map<String, dynamic> stream) {
-    if (flexibleBool(stream['selected'])) return 3;
-    return flexibleBool(stream['default']) ? 2 : 1;
+    return videoStreamPriority(selected: flexibleBool(stream['selected']), isDefault: flexibleBool(stream['default']));
   }
 
   @override
@@ -213,8 +213,11 @@ class JellyfinFileInfoStreamReader implements FileInfoStreamReader {
 
   @override
   int videoPriority(Map<String, dynamic> stream) {
-    if (flexibleBool(stream['IsExternal'])) return 0;
-    return flexibleBool(stream['IsDefault']) ? 2 : 1;
+    return videoStreamPriority(
+      selected: false,
+      isDefault: flexibleBool(stream['IsDefault']),
+      external: flexibleBool(stream['IsExternal']),
+    );
   }
 
   @override

@@ -47,7 +47,7 @@ MediaVersion jellyfinMediaSourceToVersion(
   final rawVideo = jellyfinFirstVideoStream(source['MediaStreams']);
   final index = flexibleInt(rawVideo?['Index']);
   final parsedVideo = streams.firstWhere(
-    (stream) => stream.kind == MediaStreamKind.video && (index == null || stream.index == index),
+    (stream) => stream.kind == MediaStreamKind.video && !stream.isExternal && (index == null || stream.index == index),
     orElse: () => const MediaStream(id: '', kind: MediaStreamKind.unknown),
   );
   final hasParsedVideo = rawVideo != null && parsedVideo.kind == MediaStreamKind.video;
@@ -607,6 +607,7 @@ class JellyfinMappers {
         MediaStream(
           id: '${f.index}',
           kind: kind,
+          externalVideo: isVideo && flexibleBool(s['IsExternal']),
           index: f.index,
           codec: f.codec,
           language: f.language,

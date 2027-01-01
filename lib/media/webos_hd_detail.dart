@@ -22,7 +22,7 @@ String? webOsHdDetailBlockReason(
   if (depth > 8 && !ten) return '$depth-bit source';
   if (depth <= 0 && _profile(display) == 'high10') return '10-bit profile';
   if ((version?.parts.length ?? 0) > 1) return 'multiple parts';
-  final videos = version?.parts.firstOrNull?.streams.where((s) => s.kind == MediaStreamKind.video);
+  final videos = version?.parts.firstOrNull?.streams.where((s) => s.kind == MediaStreamKind.video && !s.isExternal);
   if (videos != null && videos.length > 1) return 'multiple video tracks';
   final video = videos?.firstOrNull;
   if (video?.hdr == true || video?.dolbyVision == true || (video?.dolbyVisionProfile ?? 0) > 0) return 'HDR or DV';

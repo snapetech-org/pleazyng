@@ -44,15 +44,6 @@ bool ngIs3D(MediaVersion version, {String? libraryTitle}) {
   return false;
 }
 
-MediaStream? _firstStream(MediaVersion version, MediaStreamKind kind) {
-  for (final part in version.parts) {
-    for (final stream in part.streams) {
-      if (stream.kind == kind) return stream;
-    }
-  }
-  return null;
-}
-
 Iterable<MediaStream> _streams(MediaVersion version, MediaStreamKind kind) sync* {
   for (final part in version.parts) {
     for (final stream in part.streams) {
@@ -76,7 +67,7 @@ class NgCopyFormat {
   final bool dtsX;
 
   factory NgCopyFormat.of(MediaVersion version, {String? libraryTitle}) {
-    final video = _firstStream(version, MediaStreamKind.video);
+    final video = version.playbackVideo();
     final range = video == null
         ? null
         : video.dolbyVision

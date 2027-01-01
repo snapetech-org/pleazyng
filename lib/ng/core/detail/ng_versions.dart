@@ -82,7 +82,7 @@ String? ngAudioWords(MediaVersion version) {
 /// Describe the source without assuming a particular HDR subtype.
 String? ngRangeWord(NgCopyFormat format, MediaVersion? version) {
   if (version == null) return null;
-  final video = _streams(version, MediaStreamKind.video).firstOrNull;
+  final video = version.playbackVideo();
   if (video == null) return null;
   return switch (format.dynamicRange) {
     NgDynamicRange.dolbyVision => 'Dolby Vision',

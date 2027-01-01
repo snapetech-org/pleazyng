@@ -261,7 +261,7 @@ abstract final class MotionProcessingService {
 
     final streams = version.parts
         .expand((part) => part.streams)
-        .where((stream) => stream.kind == MediaStreamKind.video)
+        .where((stream) => stream.kind == MediaStreamKind.video && !stream.isExternal)
         .toList(growable: false);
 
     final demuxer = currentDemuxer?.trim().toLowerCase();
@@ -276,11 +276,7 @@ abstract final class MotionProcessingService {
 
     if (!allowSelectedTrackFallback) return null;
 
-    final video = streams.firstWhere(
-      (stream) => stream.selected,
-      orElse: () => streams.length == 1 ? streams.single : const MediaStream(id: '', kind: MediaStreamKind.unknown),
-    );
-    return video.kind == MediaStreamKind.video ? video.interlaced : null;
+    return streams.preferredVideo(requireUnique: true)?.interlaced;
   }
 
   static void _watchVideoTrackChanges(Player player) {
@@ -1412,11 +1408,7 @@ abstract final class MotionProcessingService {
   }
 
   static MediaStream? _selectedMotionVideo(MediaVersion? version) {
-    if (version == null) return null;
-    final streams = version.parts
-        .expand((part) => part.streams)
-        .where((stream) => stream.kind == MediaStreamKind.video);
-    return streams.where((stream) => stream.selected).firstOrNull ?? (streams.length == 1 ? streams.single : null);
+    return version?.parts.expand((part) => part.streams).preferredVideo(requireUnique: true);
   }
 
   // Desktop temporal blending uses the existing GPU output. It does not need
@@ -2089,16 +2081,8 @@ abstract final class MotionProcessingService {
     final expectedWidth = resolution == '720p' ? 1280 : 1920;
     final expectedHeight = resolution == '720p' ? 720 : 1080;
     if (version.width != expectedWidth || version.height != expectedHeight) return false;
-    final streams = version.parts
-        .expand((part) => part.streams)
-        .where((stream) => stream.kind == MediaStreamKind.video);
-    final videoStreams = streams.toList(growable: false);
-    final video = videoStreams.firstWhere(
-      (stream) => stream.selected,
-      orElse: () =>
-          videoStreams.length == 1 ? videoStreams.single : const MediaStream(id: '', kind: MediaStreamKind.unknown),
-    );
-    if (video.kind != MediaStreamKind.video || video.interlaced != false || video.hdr || video.dolbyVision) {
+    final video = _selectedMotionVideo(version);
+    if (video == null || video.interlaced != false || video.hdr || video.dolbyVision) {
       return false;
     }
     final codec = (video.codec ?? version.videoCodec ?? '').toLowerCase();

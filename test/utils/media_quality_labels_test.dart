@@ -6,12 +6,83 @@ import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_part.dart';
 import 'package:plezy/media/media_stream.dart';
 import 'package:plezy/media/media_version.dart';
+import 'package:plezy/ng/core/detail/ng_versions.dart';
+import 'package:plezy/ng/core/media/ng_format.dart';
 import 'package:plezy/services/jellyfin_mappers.dart';
 import 'package:plezy/services/plex_mappers.dart';
 import 'package:plezy/utils/media_quality_labels.dart';
 import '../test_helpers/media_items.dart';
 
 void main() {
+  test('range, codec and processing follow selection within each part', () {
+    const first = MediaStream(id: '1', kind: MediaStreamKind.video, codec: 'h264', isDefault: true);
+    const second = MediaStream(
+      id: '2',
+      kind: MediaStreamKind.video,
+      codec: 'hevc',
+      selected: true,
+      dolbyVision: true,
+      dolbyVisionProfile: 8,
+    );
+    final version = MediaVersion(
+      id: 'a',
+      videoCodec: 'h264',
+      parts: const [
+        MediaPart(id: '1', streams: [first, second]),
+        MediaPart(id: '2', streams: [first]),
+      ],
+    );
+    final item = _episodeWithVersion(version);
+    expect(buildMediaVideoLabels(item), ['HEVC', 'DV P8']);
+    expect(buildMediaVideoLabels(item, partIndex: 1), ['H.264']);
+    expect(buildMediaQualityLabels(item), ['DV P8']);
+    expect(version.displayLabel, contains('HEVC'));
+    final format = NgCopyFormat.of(version);
+    expect(format.dynamicRange, NgDynamicRange.dolbyVision);
+    expect(ngRangeWord(format, version), 'Dolby Vision');
+    expect([first, first, second].preferredVideo(requireUnique: true), second);
+    expect([second, second].preferredVideo(requireUnique: true), isNull);
+    expect([first, first].preferredVideo(), first);
+  });
+  test('Jellyfin external video without a URL cannot override the embedded default', () {
+    final item = JellyfinMappers.mediaItem(
+      {
+        'Id': 'm',
+        'Name': 'Movie',
+        'Type': 'Movie',
+        'MediaSources': [
+          {
+            'Id': 's',
+            'MediaStreams': [
+              {
+                'Index': 0,
+                'Type': 'Video',
+                'IsExternal': true,
+                'IsDefault': true,
+                'Codec': 'vp9',
+                'VideoRangeType': 'DOVI',
+              },
+              {'Index': 1, 'Type': 'Video', 'Codec': 'h264'},
+              {
+                'Index': 2,
+                'Type': 'Video',
+                'IsDefault': true,
+                'Codec': 'hevc',
+                'VideoRangeType': 'HLG',
+                'ColorTransfer': 'arib-std-b67',
+              },
+            ],
+          },
+        ],
+      },
+      serverId: ServerId('jellyfin'),
+      absolutizer: null,
+    )!;
+    final version = item.mediaVersions!.single;
+    expect(version.parts.single.streams.preferredVideo(requireUnique: true)?.index, 2);
+    expect(buildMediaVideoLabels(item), ['HEVC', 'HDR']);
+    expect(ngRangeWord(NgCopyFormat.of(version), version), 'HLG');
+  });
   group('buildMediaQualityLabels', () {
     test('formats resolution, Dolby Vision, and Atmos audio', () {
       final item = _episodeWithVersion(

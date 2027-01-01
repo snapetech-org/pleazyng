@@ -6,6 +6,7 @@ import '../utils/formatters.dart';
 import '../utils/json_utils.dart';
 import '../utils/resolution_label.dart';
 import 'media_part.dart';
+import 'media_stream.dart';
 
 part 'media_version.g.dart';
 
@@ -29,6 +30,19 @@ class MediaVersion {
   final int? height;
   final String? videoResolution; // "1080", "4k", "sd"
   final String? videoCodec;
+
+  /// Rank tracks within a part. Later segments cannot override the opening segment.
+  MediaStream? playbackVideo({int? partIndex}) {
+    if (partIndex != null && partIndex >= 0 && partIndex < parts.length) {
+      return parts[partIndex].streams.preferredVideo();
+    }
+    for (final part in parts) {
+      final video = part.streams.preferredVideo();
+      if (video != null) return video;
+    }
+    return null;
+  }
+
   @JsonKey(fromJson: flexibleInt)
   final int? bitrate;
   final String? container;
@@ -113,8 +127,9 @@ class MediaVersion {
       parts.add('${height}p');
     }
 
-    if (videoCodec != null && videoCodec!.isNotEmpty) {
-      parts.add(CodecUtils.formatVideoCodec(videoCodec!));
+    final codec = playbackVideo()?.codec ?? videoCodec;
+    if (codec != null && codec.isNotEmpty) {
+      parts.add(CodecUtils.formatVideoCodec(codec));
     }
 
     if (container != null && container!.isNotEmpty) {

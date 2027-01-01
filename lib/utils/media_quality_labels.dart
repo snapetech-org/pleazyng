@@ -13,7 +13,7 @@ List<String> buildMediaQualityLabels(MediaItem item, {int versionIndex = 0}) {
   final resolution = _formatResolution(version);
   if (resolution != null) labels.add(resolution);
 
-  final video = _firstStreamOfKind(version, MediaStreamKind.video);
+  final video = version.playbackVideo();
   if (video?.dolbyVision == true) {
     labels.add(_formatDolbyVision(video!));
   } else if (video?.hdr == true) {
@@ -37,7 +37,7 @@ List<String> buildMediaVideoLabels(MediaItem item, {int versionIndex = 0, int? p
   final resolution = _formatResolution(version);
   if (resolution != null) labels.add(resolution);
 
-  final video = _firstStreamOfKind(version, MediaStreamKind.video, partIndex: partIndex);
+  final video = version.playbackVideo(partIndex: partIndex);
   final codec = (video?.codec ?? version.videoCodec)?.trim();
   if (codec != null && codec.isNotEmpty) labels.add(CodecUtils.formatVideoCodec(codec));
 
@@ -83,21 +83,6 @@ String? _formatResolution(MediaVersion version) {
 
   final fallback = resolutionLabelFromDimensions(version.width, version.height);
   return fallback == null ? null : resolutionDisplayLabel(fallback);
-}
-
-MediaStream? _firstStreamOfKind(MediaVersion version, MediaStreamKind kind, {int? partIndex}) {
-  if (partIndex != null && partIndex >= 0 && partIndex < version.parts.length) {
-    for (final stream in version.parts[partIndex].streams) {
-      if (stream.kind == kind) return stream;
-    }
-    return null;
-  }
-  for (final part in version.parts) {
-    for (final stream in part.streams) {
-      if (stream.kind == kind) return stream;
-    }
-  }
-  return null;
 }
 
 MediaStream? _selectedAudioStream(MediaVersion version) {

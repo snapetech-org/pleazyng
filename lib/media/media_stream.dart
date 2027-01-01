@@ -67,6 +67,9 @@ class MediaStream {
   /// external delivery URLs during playback negotiation.
   final String? sidecarPath;
 
+  /// Jellyfin can mark a video external without providing a delivery URL.
+  final bool externalVideo;
+
   const MediaStream({
     required this.id,
     required this.kind,
@@ -87,7 +90,42 @@ class MediaStream {
     this.interlaced,
     this.forced = false,
     this.sidecarPath,
+    this.externalVideo = false,
   });
 
-  bool get isExternal => sidecarPath != null && sidecarPath!.isNotEmpty;
+  bool get isExternal => externalVideo || (sidecarPath?.isNotEmpty ?? false);
+}
+
+/// Shared by raw server metadata and mapped tracks. Zero excludes sidecars.
+int videoStreamPriority({required bool selected, required bool isDefault, bool external = false}) => external
+    ? 0
+    : selected
+    ? 3
+    : isDefault
+    ? 2
+    : 1;
+
+extension VideoSelection on Iterable<MediaStream> {
+  /// Labels use file order to break ties. Processing can require a clear winner.
+  MediaStream? preferredVideo({bool requireUnique = false}) {
+    MediaStream? best;
+    var rank = 0;
+    var tied = false;
+    for (final stream in this) {
+      if (stream.kind != MediaStreamKind.video) continue;
+      final priority = videoStreamPriority(
+        selected: stream.selected,
+        isDefault: stream.isDefault,
+        external: stream.isExternal,
+      );
+      if (priority > rank) {
+        best = stream;
+        rank = priority;
+        tied = false;
+      } else if (priority == rank) {
+        tied = true;
+      }
+    }
+    return requireUnique && tied ? null : best;
+  }
 }
