@@ -38,6 +38,8 @@ sub Init()
     m.menu.ObserveField("itemFocused", "OnMenuFocus")
     m.menu.ObserveField("itemSelected", "OnMenuSelection")
     m.videoReports = []
+    m.musicScrobbles = []
+    m.musicScrobbleTask = invalid
     m.player.ObserveField("position", "OnVideoPosition")
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("currentAudioTrack", "OnResumeAudioTrack")
@@ -1191,6 +1193,33 @@ sub StartNextVideoReport()
     m.videoReportTask.control = "RUN"
 end sub
 
+' Scrobbles own their request task so a completion report cannot block track
+' advancement, foreground navigation, or ordinary server requests.
+sub StartNextMusicScrobble()
+    if m.musicScrobbleTask <> invalid or m.musicScrobbles.Count() = 0 then return
+    m.musicScrobbleTask = CreateObject("roSGNode", "ApiTask")
+    m.musicScrobbleTask.ObserveField("result", "OnMusicScrobbleDone")
+    m.musicScrobbleTask.request = m.musicScrobbles.Shift()
+    m.musicScrobbleTask.control = "RUN"
+end sub
+
+sub OnMusicScrobbleDone()
+    m.musicScrobbleTask = invalid
+    StartNextMusicScrobble()
+end sub
+
+sub QueueOpenSubsonicScrobble(entry as dynamic)
+    if entry = invalid or m.audioReturn <> "music" or m.mediaSource <> "opensubsonic" then return
+    body = OpenSubsonicScrobbleBody(m.mediaToken, entry.openSubsonicId, entry.openSubsonicStartedAt)
+    if body = invalid then return
+    args = MediaRequestArgs("musicScrobble", m.server + "/rest/scrobble.view", invalid, {"Accept":"application/json"})
+    if args = invalid then return
+    args.rawBody = body
+    if m.musicScrobbles.Count() >= 32 then m.musicScrobbles.Shift()
+    m.musicScrobbles.Push(args)
+    StartNextMusicScrobble()
+end sub
+
 sub OnVideoReportDone()
     m.videoReportTask = invalid
     StartNextVideoReport()
@@ -1748,6 +1777,9 @@ sub OnAudioState(event as object)
     if m.audioCurrent = invalid then return
     state = event.GetData()
     if state = "playing"
+        if m.audioReturn = "music" and m.audioCurrent.openSubsonicId <> invalid and m.audioCurrent.openSubsonicStartedAt = invalid
+            m.audioCurrent.openSubsonicStartedAt = CreateObject("roDateTime").AsSeconds().ToStr() + "000"
+        end if
         if m.audioResume <> invalid
             m.audio.seek = m.audioResume
             m.audioResume = invalid
@@ -1756,6 +1788,7 @@ sub OnAudioState(event as object)
     else if state = "paused"
         m.status.text = "Paused"
     else if state = "finished"
+        QueueOpenSubsonicScrobble(m.audioCurrent)
         LeaveAudio("Finished listening.")
         if m.screen = "music" then StartMusic(m.musicIndex + 1)
     else if state = "error"

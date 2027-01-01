@@ -21,6 +21,14 @@ function OpenSubsonicPath(server as string, apiKey as string, method as string, 
     return path
 end function
 
+' A completed play is submitted in an authenticated form POST. Keep the API
+' key out of the request URL and reject unsafe identifiers before encoding.
+function OpenSubsonicScrobbleBody(apiKey as dynamic, id as dynamic, timeMs as dynamic) as dynamic
+    if not SafeOpenSubsonicValue(apiKey, 1800) or not SafeOpenSubsonicValue(id, 2048) then return invalid
+    if GetInterface(timeMs, "ifString") = invalid or not CreateObject("roRegex", "^[0-9]{13}$", "").IsMatch(timeMs) then return invalid
+    return "id=" + id.EncodeUriComponent() + "&time=" + timeMs + "&submission=true&apiKey=" + apiKey.EncodeUriComponent() + "&v=1.16.1&c=Pleazyng-Roku&f=json"
+end function
+
 function OpenSubsonicEnvelope(data as dynamic) as dynamic
     if GetInterface(data, "ifAssociativeArray") = invalid then return invalid
     envelope = data.Lookup("subsonic-response")
@@ -167,6 +175,7 @@ function MusicTrack(row as dynamic, plex as boolean, openSubsonic as boolean) as
     end if
     if GetInterface(title, "ifString") = invalid or title.Trim() = "" then return invalid
     if GetInterface(artist, "ifString") <> invalid and artist.Trim() <> "" then title = artist + " — " + title
+    if openSubsonic then return {title:title, action:"musicTrack", part:path, format:format, openSubsonicId:row.id}
     return {title:title, action:"musicTrack", part:path, format:format}
 end function
 
@@ -291,5 +300,5 @@ sub StartMusic(index as integer)
         url = mapped.url
         headers = RokuPrivateHeaders(headers, m.privateProfile, original)
     end if
-    PlayAudio({title:track.title, url:url, format:track.format, musicHeaders:RokuPrivateHeaderArray(headers), certificate:certificate})
+    PlayAudio({title:track.title, url:url, format:track.format, musicHeaders:RokuPrivateHeaderArray(headers), certificate:certificate, openSubsonicId:track.openSubsonicId})
 end sub

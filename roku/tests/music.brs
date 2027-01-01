@@ -28,12 +28,16 @@ sub Main()
     if sonicRows.Count() <> 3 or sonicRows[0].action <> "musicTrack" or sonicRows[1].action <> "musicSearch"
         FailMusic("OpenSubsonic result rows")
     end if
-    if sonicRows[0].title <> "Artist — Example" or sonicRows[0].format <> "mp3" then FailMusic("OpenSubsonic metadata")
+    if sonicRows[0].title <> "Artist — Example" or sonicRows[0].format <> "mp3" or sonicRows[0].openSubsonicId <> "track/4?one" then FailMusic("OpenSubsonic metadata")
     escaped = m.mediaToken.EncodeUriComponent()
     if Instr(1, sonicRows[0].part, "/rest/stream.view?apiKey=" + escaped) <> 1 then FailMusic("OpenSubsonic stream key")
     if Instr(1, sonicRows[0].part, "id=track%2F4%3Fone") = 0 then FailMusic("OpenSubsonic track ID escaping")
     search = OpenSubsonicPath(m.server, m.mediaToken, "search3", {query:"Blue + Train", songCount:"24", songOffset:"0"})
     if Instr(1, search, "/rest/search3.view?apiKey=" + escaped) = 0 or Instr(1, search, "query=Blue%20%2B%20Train") = 0 then FailMusic("OpenSubsonic search escaping")
+    scrobble = OpenSubsonicScrobbleBody(m.mediaToken, "track/4?one", "1767225600000")
+    if scrobble = invalid or Instr(1, scrobble, "id=track%2F4%3Fone&time=1767225600000&submission=true") <> 1 then FailMusic("OpenSubsonic scrobble values")
+    if Instr(1, scrobble, "apiKey=" + escaped) = 0 or Instr(1, scrobble, "&v=1.16.1&c=Pleazyng-Roku&f=json") = 0 then FailMusic("OpenSubsonic scrobble authentication")
+    if OpenSubsonicScrobbleBody(m.mediaToken, "bad" + Chr(10) + "id", "1767225600000") <> invalid or OpenSubsonicScrobbleBody(m.mediaToken, "track", "not-a-time") <> invalid then FailMusic("OpenSubsonic scrobble validation")
     manySongs = []
     for index = 1 to 24
         manySongs.Push({id:"track-" + index.ToStr(), title:"Track " + index.ToStr()})

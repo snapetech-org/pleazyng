@@ -31,7 +31,14 @@ sub RunRequest()
     if args.headers <> invalid then transfer.SetHeaders(args.headers)
     if args.operation = "podcast" then transfer.AddHeader("Accept", "application/rss+xml,application/atom+xml,application/xml,text/xml")
     if args.operation = "playlist" then transfer.AddHeader("Accept", "audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain")
-    if args.body <> invalid
+    if args.rawBody <> invalid
+        if GetInterface(args.rawBody, "ifString") = invalid or Len(args.rawBody) = 0 or Len(args.rawBody) > 8192
+            m.top.result = { operation: args.operation, status: 0 }
+            return
+        end if
+        transfer.AddHeader("Content-Type", "application/x-www-form-urlencoded")
+        started = transfer.AsyncPostFromString(args.rawBody)
+    else if args.body <> invalid
         transfer.AddHeader("Content-Type", "application/json")
         started = transfer.AsyncPostFromString(FormatJson(args.body))
     else
