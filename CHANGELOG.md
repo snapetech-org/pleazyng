@@ -4,7 +4,7 @@
 
 - Premiumize torrent preparation now recovers interrupted direct-link requests from the saved info hash without creating a stored cloud transfer.
 
-- Karaoke catalog entries preserve media-server disc numbers through profile storage and CSV/XML songbook exports. Search supports disc numbers, and the library has a matching filter.
+- Karaoke catalog entries preserve media-server disc numbers through profile storage and CSV/XML songbook exports. Search supports disc numbers and a matching filter, and partial media-server search failures no longer discard results from healthy servers.
 
 - Roku music paging now uses library totals consistently, and its test toolchain replaces vulnerable archive and URI-decoding dependencies.
 

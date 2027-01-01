@@ -42,6 +42,7 @@ Future<void> openKaraoke(BuildContext context, {MediaItem? media}) async {
   final session = context.read<KaraokeSession>();
   final servers = context.read<MultiServerProvider>().serverManager;
   final hidden = context.read<HiddenLibrariesProvider>();
+  final partialServerSearchWarning = karaokeText(context, 'partialServerSearch');
   await hidden.ensureInitialized();
   await session.ready;
   if (!context.mounted) {
@@ -62,9 +63,20 @@ Future<void> openKaraoke(BuildContext context, {MediaItem? media}) async {
       builder: (_) => KaraokeScreen(
         session: session,
         searchRemote: (query) async {
+          var hadSearchFailure = false;
           final results = await Future.wait(
-            servers.visibleOnlineClients.values.map((c) => c.searchItems(query, limit: 30)),
+            servers.visibleOnlineClients.values.map((client) async {
+              try {
+                return await client.searchItems(query, limit: 30);
+              } catch (_) {
+                hadSearchFailure = true;
+                return const <MediaItem>[];
+              }
+            }),
           );
+          if (hadSearchFailure) {
+            session.report(partialServerSearchWarning);
+          }
           for (final item
               in results
                   .expand((r) => r)
