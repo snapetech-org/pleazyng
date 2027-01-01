@@ -382,3 +382,22 @@ test("a conversion refusal keeps eligible direct copies and never borrows anothe
   assert.deepEqual(items.map(row => client.fallbacks(row).map(url => new URL(url).searchParams.get("MediaSourceId"))),
     [["other"], ["other"], ["other"], ["other","original"], ["other","original"]]);
 });
+
+test("a refused original is never opened, including after a completed playback", async t => {
+  const Items = [false, "0", 0, true].map((flag, i) => ({
+    Id: "film"+i, Name: "Movie", MediaType: "Video", MediaSources: [
+      {Id:"main", SupportsDirectPlay:flag, SupportsTranscoding:i===1, RunTimeTicks:900000000},
+      {Id:"alt", SupportsDirectPlay:i===0, Container:"mp4", RunTimeTicks:900000000,
+        MediaStreams:[{Type:"Video",Codec:"h264",VideoRangeType:"SDR"}]}
+    ]
+  }));
+
+  mockServer(t, login, {Items});
+  const client = await connect("Jellyfin","https://host","user","pass");
+  const {items} = await client.videos();
+  for (const row of items) client.complete(row);
+  assert.deepEqual(items.map(row => client.playbackUrls(row).map(url => {
+    const uri = new URL(url);
+    return [uri.pathname.split("/").pop(), uri.searchParams.get("MediaSourceId")];
+  })), [[["stream","alt"]],[["master.m3u8","main"]],[],[["stream","main"]]]);
+});

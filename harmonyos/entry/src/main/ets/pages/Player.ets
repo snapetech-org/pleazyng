@@ -7,7 +7,7 @@ import { fileIo as fs, picker } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { Pane, splitPanes } from './Pane';
 import { hdrCapability } from '@kit.ArkGraphics2D';
-import { Alternate, nextAlternate } from './Library';
+import { Alternate, nextAlternate, isSdrAlternate } from './Library';
 import { LibraryBrowser } from './LibraryBrowser';
 import { WatchRoom } from './WatchRoom';
 import { PodcastBrowser } from './PodcastBrowser';
@@ -231,24 +231,45 @@ struct Player {
     source: string, local: boolean, headers: Record<string, string> = {}, preferSdr: boolean = false,
     audioOnly: boolean = false, finished?: () => void, fallback: Alternate[] = [], resumeMs: number = 0
   ): Promise<void> {
+    let preferredHdr = false;
+    let canPq = false;
+    let canHlg = false;
+    if (!local && !preferSdr) {
+      try {
+        const id = this.host?.getWindowProperties().displayId;
+        const screen = id === undefined ? display.getDefaultDisplaySync() : display.getDisplayByIdSync(id);
+        canPq = screen.hdrFormats.includes(hdrCapability.HDRFormat.VIDEO_HDR10);
+        canHlg = screen.hdrFormats.includes(hdrCapability.HDRFormat.VIDEO_HLG);
+        preferredHdr = canPq || canHlg || screen.hdrFormats.some((format: number) => format >= 1 && format <= 3);
+      } catch (_) { /* Use the default strategy if capabilities are unavailable. */ }
+    }
+    if (!source && !local && finished) {
+      const index = nextAlternate(fallback, '', canPq, canHlg);
+      if (index < 0) {
+        this.status = 'No compatible video copy or server conversion is available.';
+        return;
+      }
+      const first = fallback[index];
+      source = first.url;
+      fallback = fallback.slice(index + 1);
+      preferSdr = isSdrAlternate(first);
+      if (preferSdr) preferredHdr = false;
+    }
     if (!local && !/^https?:\/\/[^\s/]+/i.test(source)) {
       this.status = 'Enter an HTTP or HTTPS media address.';
       return;
     }
     if (!this.surfaceId) return;
     const generation = ++this.generation;
-    let preferredHdr = false;
     const enhance = this.superResolution && !audioOnly && !preferSdr;
     let detailRequested = false;
-    let canPq = false;
-    let canHlg = false;
     let position = resumeMs;
     const retryFormat = (error: BusinessError): boolean => {
       if (!this.alive || generation !== this.generation || audioOnly || local || error?.code !== 5400106) return false;
       const i = nextAlternate(fallback, source, canPq, canHlg);
       if (i >= 0) {
         const copy = fallback[i];
-        const sdr = copy.signal === 'sdr' || copy.signal === 'hevc' || copy.signal === 'encode';
+        const sdr = isSdrAlternate(copy);
         this.open(copy.url, false, headers, sdr, false, finished, fallback.slice(i + 1), position);
         return true;
       }
@@ -332,15 +353,6 @@ struct Player {
         this.file = file;
         player.fdSrc = { fd: file.fd };
       } else {
-        if (!preferSdr) {
-          try {
-            const id = this.host?.getWindowProperties().displayId;
-            const screen = id === undefined ? display.getDefaultDisplaySync() : display.getDisplayByIdSync(id);
-            canPq = screen.hdrFormats.includes(hdrCapability.HDRFormat.VIDEO_HDR10);
-            canHlg = screen.hdrFormats.includes(hdrCapability.HDRFormat.VIDEO_HLG);
-            preferredHdr = canPq || canHlg || screen.hdrFormats.some((format: number) => format >= 1 && format <= 3);
-          } catch (_) { /* Use the default strategy if capabilities are unavailable. */ }
-        }
         const stream = media.createMediaSourceWithUrl(source, headers);
         await player.setMediaSource(stream, { preferredHdr: preferredHdr });
       }

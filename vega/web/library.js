@@ -189,6 +189,7 @@ export async function connect(provider, address, username, password, privateProx
   // URLs stay unchanged, even when a title starts with a check of its own.
   const finished = new Set();
   const recovery = new WeakMap();
+  const refused = new WeakSet();
   function remember(row, signal, path) {
     if (!signal) return;
     const choices = recovery.get(row) ?? new Map();
@@ -204,6 +205,11 @@ export async function connect(provider, address, username, password, privateProx
       const auth = plex && signal === "encode" ? "&session=" + randomId() + "&X-Plex-Token=" : "";
       return [base + path + auth + encodeURIComponent(token)];
     });
+  }
+  // HTML video cannot set custom headers. Bind playback to the selected server.
+  function stream(item) {
+    if (!token || !/^\/(Videos|library\/parts)\//.test(item.path)) throw new Error("Invalid video");
+    return refused.has(item) ? null : base + item.path + encodeURIComponent(token);
   }
   function video(title, path, played, position, duration) {
     const resuming = position > 0 && !(duration > 0 && position >= duration);
@@ -384,6 +390,8 @@ export async function connect(provider, address, username, password, privateProx
       items.push(video([item.SeriesName, item.Name].filter(Boolean).join(" · "),
         "/Videos/" + item.Id + "/stream?Static=true" + selected + "&api_key=",
         data?.Played ?? (data?.PlayCount > 0), data?.PlaybackPositionTicks, item.RunTimeTicks));
+      const direct = sources[0]?.SupportsDirectPlay;
+      if (direct != null && !streamFlag(direct)) refused.add(items.at(-1));
       const duration = sources[0]?.RunTimeTicks ?? item.RunTimeTicks;
       for (const m of sources.slice(1)) {
         if (!sources[0] || item.PartCount > 1) break;
@@ -424,10 +432,11 @@ export async function connect(provider, address, username, password, privateProx
       finished.add(item.path);
       item.watched = true;
     },
-    // HTML video cannot set custom headers. Bind playback to the selected server.
-    stream(item) {
-      if (!token || !/^\/(Videos|library\/parts)\//.test(item.path)) throw new Error("Invalid video");
-      return base + item.path + encodeURIComponent(token);
+    stream,
+    playbackUrls(item, hdr = false) {
+      const original = stream(item);
+      const alternatives = fallbacks(item, hdr);
+      return original ? [original, ...alternatives] : alternatives;
     },
     fallbacks,
     fallback(item) { return fallbacks(item)[0] ?? null; },
@@ -826,13 +835,18 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       byId("toggle").focus();
       return;
     }
-    play(owner.stream(item), () => {
+    const [first, ...remaining] = owner.playbackUrls(item, globalThis.matchMedia?.("(video-dynamic-range: high)")?.matches);
+    if (!first) {
+      message.textContent = "No compatible video copy or server conversion is available.";
+      return;
+    }
+    play(first, () => {
       if (owner !== session) return;
       owner.complete(item);
       page.items.forEach((row, index) => {
         if (row.path === item.path) list.options[index].text = optionLabel(item);
       });
-    }, owner.fallbacks(item, globalThis.matchMedia?.("(video-dynamic-range: high)")?.matches));
+    }, remaining);
     byId("toggle").focus();
   };
 }

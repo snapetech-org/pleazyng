@@ -259,10 +259,9 @@ export struct LibraryBrowser {
   private play(server: Library, item: Entry): void {
     this.openMedia(server.mediaUrl(item), server.headers(), () => {
       if (this.server !== server) return;
-      server.markComplete(item);
       this.entries = this.entries.map((row: Entry): Entry => {
-        if (row.id !== item.id) return row;
-        return { id: row.id, title: row.title, playable: true, watched: true };
+        if (row.id !== item.id || row.sourceId !== item.sourceId) return row;
+        return server.markComplete(row);
       });
     }, server.fallbackUrls(item));
   }

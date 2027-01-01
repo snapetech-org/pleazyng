@@ -41,12 +41,16 @@ interface Source {
 }
 export interface Alternate { url: string; signal: string; }
 
+export function isSdrAlternate(copy: Alternate): boolean {
+  return copy.signal === 'sdr' || copy.signal === 'hevc' || copy.signal === 'encode';
+}
+
 export function nextAlternate(copies: Alternate[], current: string, pq: boolean, hlg: boolean): number {
   return copies.findIndex((copy: Alternate) => {
     if (copy.url === current) return false;
     if (copy.signal === 'plus' || copy.signal === 'pq') return pq;
     if (copy.signal === 'hlg') return hlg;
-    return copy.signal === 'sdr' || copy.signal === 'hevc' || copy.signal === 'encode';
+    return isSdrAlternate(copy);
   });
 }
 
@@ -153,7 +157,7 @@ interface PlexItem {
 }
 interface Container { Directory?: PlexItem[]; Metadata?: PlexItem[]; totalSize?: number; size?: number; }
 interface PlexReply { MediaContainer: Container; }
-export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; sourceId?: string; canTranscode?: boolean; }
+export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
 
 // Bind the last retry to the original single-part library version. Keep
 // authentication in the player's existing headers, including on a proxy.
@@ -199,8 +203,11 @@ export class Library {
   }
   private finished: Set<string> = new Set<string>();
 
-  markComplete(entry: Entry): void {
-    if (entry.playable) this.finished.add(entry.id);
+  markComplete(entry: Entry): Entry {
+    if (!entry.playable) return entry;
+    this.finished.add(entry.id);
+    return { id: entry.id, title: entry.title, playable: true, watched: true, sourceId: entry.sourceId,
+      canTranscode: entry.canTranscode, canDirectPlay: entry.canDirectPlay };
   }
 
   private device: string = util.generateRandomUUID();
@@ -367,6 +374,8 @@ export class Library {
         }
         const entry: Entry = { id: path, title: row.Name, playable: true, watched: this.finished.has(path) || userWatched(row) };
         const original = row.MediaSources?.[0]?.Id;
+        const direct = row.MediaSources?.[0]?.SupportsDirectPlay;
+        if (row.MediaType === 'Video' && direct !== undefined && direct !== null) entry.canDirectPlay = streamFlag(direct);
         const transcode = row.MediaSources?.[0]?.SupportsTranscoding;
         if (transcode !== undefined && transcode !== null) entry.canTranscode = streamFlag(transcode);
         if (row.MediaType === 'Video' && original && /^[\w-]+$/.test(original)) entry.sourceId = original;
@@ -399,7 +408,9 @@ export class Library {
     return !this.plex && entry.sourceId ? '&MediaSourceId=' + encodeURIComponent(entry.sourceId) : '';
   }
 
-  mediaUrl(entry: Entry): string { return this.routeUrl(entry.id + this.selectedSource(entry)); }
+  mediaUrl(entry: Entry): string {
+    return entry.canDirectPlay === false ? '' : this.routeUrl(entry.id + this.selectedSource(entry));
+  }
 
   private routeUrl(path: string): string {
     const address = new URL(this.base + path);

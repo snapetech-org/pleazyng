@@ -207,3 +207,26 @@ test("a conversion refusal keeps eligible direct copies and never borrows anothe
   assert.deepEqual(entries.map(row => client.fallbackUrls(row).map(choice => choice.signal)),
     [["sdr"], ["sdr"], ["sdr"], ["sdr","encode"], ["sdr","encode"]]);
 });
+
+test("a refused original is never opened, including after a completed playback", async t => {
+  const Items = [false, "0", 0, true].map((flag, i) => ({
+    Id: "film"+i, Name: "Movie", MediaType: "Video", MediaSources: [
+      {Id:"main", SupportsDirectPlay:flag, SupportsTranscoding:i===1, RunTimeTicks:900000000},
+      {Id:"alt", SupportsDirectPlay:i===0, Container:"mp4", RunTimeTicks:900000000,
+        MediaStreams:[{Type:"Video",Codec:"h264",VideoRangeType:"SDR"}]}
+    ]
+  }));
+
+  const client = new Library("https://host", false);
+  client.request = async () => JSON.stringify({Items});
+  const {entries} = await client.browse("shelf", 0);
+  for (const row of entries) {
+    const watched = client.markComplete(row);
+    assert.equal(watched.watched, true);
+    assert.equal(watched.sourceId, "main");
+    assert.equal(client.mediaUrl(watched), client.mediaUrl(row));
+    assert.deepEqual(client.fallbackUrls(watched), client.fallbackUrls(row));
+  }
+  assert.deepEqual(entries.map(row => client.fallbackUrls(row).map(c => c.signal)), [["sdr"],["encode"],[],[]]);
+  assert.deepEqual(entries.map(row => Boolean(client.mediaUrl(row))), [false,false,false,true]);
+});
