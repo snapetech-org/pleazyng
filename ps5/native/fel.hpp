@@ -208,6 +208,7 @@ static AVPacket *plz_el_from_packet(const AVPacket *base,int bytes){
         unit->pts=base->pts;
         unit->dts=base->dts;
         unit->flags|=base->flags&AV_PKT_FLAG_DISCARD;
+        if(base->pts==AV_NOPTS_VALUE)unit->flags|=AV_PKT_FLAG_DISCARD;
     }
     return unit;
 }
@@ -217,6 +218,11 @@ static void plz_fel_drain(plz_fel *f,int sent){
     for(;;){
         AVFrame *a=av_frame_alloc();
         if(!a || avcodec_receive_frame(f->ctx,a)<0){av_frame_free(&a);break;}
+        // Decode-only inputs may produce no output. Never retire a visible
+        // stamp for preroll, even if a later picture reuses its timestamp.
+        if(a->pts==AV_NOPTS_VALUE || (a->flags&AV_FRAME_FLAG_DISCARD)){
+            av_frame_free(&a);continue;
+        }
         // Retain undecoded input stamps across B-frame reordering. If
         // correspondence is lost, use synchronous decoding until reset.
         if(f->unresolved>=0){
@@ -225,7 +231,7 @@ static void plz_fel_drain(plz_fel *f,int sent){
             if(i==f->unresolved)f->unresolved=-1;
             else f->stamps[i]=f->stamps[--f->unresolved];
         }
-        if(a->pts==AV_NOPTS_VALUE || a->decode_error_flags || (a->flags&(AV_FRAME_FLAG_CORRUPT|AV_FRAME_FLAG_DISCARD))){
+        if(a->decode_error_flags || (a->flags&AV_FRAME_FLAG_CORRUPT)){
             av_frame_free(&a);continue;
         }
         if(f->count==16){
@@ -262,8 +268,8 @@ static void plz_fel_feed(plz_fel *f,const AVPacket *packet){
         }
     }
     if(!f->ctx)goto done;
-    if(el && f->unresolved>=0){
-        if(el->pts==AV_NOPTS_VALUE || f->unresolved==16)f->unresolved=-1;
+    if(el && !(el->flags&AV_PKT_FLAG_DISCARD) && f->unresolved>=0){
+        if(f->unresolved==16)f->unresolved=-1;
         else f->stamps[f->unresolved++]=el->pts;
     }
     // No lookahead on low-delay streams, previews or an EOS drain.

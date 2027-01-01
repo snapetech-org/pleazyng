@@ -424,10 +424,17 @@ int main(int argc,char **argv){
     plz_fel_feed(&f,&p);
     assert(!f.count && !f.pending && !f.unresolved);
     p.flags=AV_PKT_FLAG_DISCARD;
-    plz_fel_feed(&f,&p);plz_fel_feed(&f,NULL);
-    assert(!f.count);
-    plz_fel_reset(&f,0);
+    plz_fel_feed(&f,&p);
+    assert(!f.count && !f.unresolved);
     p.flags=0;
+    const int64_t saved_pts=p.pts;
+    p.pts=AV_NOPTS_VALUE;
+    plz_fel_feed(&f,&p);
+    assert(!f.count && !f.unresolved);
+    p.pts=saved_pts;
+    plz_fel_feed(&f,&p);plz_fel_feed(&f,NULL);
+    assert(f.count==1 && !f.unresolved && f.queue[0]->pts==saved_pts);
+    plz_fel_reset(&f,0);
     // A buffered picture allows the next EL send to overlap composition.
     // Exercise seek and close with the packet still owned by the worker.
     for(int trial=0;trial<10;trial++){

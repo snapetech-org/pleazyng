@@ -139,6 +139,13 @@ int main(void) {
     assert(p && p->pts==123 && p->dts==100 && p->flags==AV_PKT_FLAG_DISCARD);
     assert(p && p->size==7 && p->data[4]==2);
     av_packet_free(&p);
+    base.flags=AV_PKT_FLAG_KEY;
+    base.pts=AV_NOPTS_VALUE;
+    p=plz_el_from_packet(&base,4);
+    assert(p && p->pts==AV_NOPTS_VALUE && p->dts==100 && p->flags==AV_PKT_FLAG_DISCARD);
+    assert(base.flags==AV_PKT_FLAG_KEY);
+    av_packet_free(&p);
+    base.pts=123;
     base.flags=AV_PKT_FLAG_CORRUPT;
     assert(!plz_el_from_packet(&base,4));
     base.flags=0;

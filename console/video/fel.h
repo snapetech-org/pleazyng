@@ -41,7 +41,6 @@ static void plz_layers_send(PlzLayers *s, const AVPacket *base, AVRational timeb
     if (!s->enabled) return;
     AVPacket *unit = NULL;
     if (base) {
-        if (base->pts == AV_NOPTS_VALUE) return;
         unit = plz_el_from_packet(base, s->lengths);
         if (!unit) return;
         if (!s->decoder) {
@@ -68,11 +67,11 @@ static void plz_layers_send(PlzLayers *s, const AVPacket *base, AVRational timeb
         }
         // Decode-only pictures can be references during preroll. They
         // must not consume a presentation slot or advance the last PTS.
-        if (frame->flags & AV_FRAME_FLAG_DISCARD) {
+        if (frame->pts == AV_NOPTS_VALUE || (frame->flags & AV_FRAME_FLAG_DISCARD)) {
             av_frame_free(&frame);
             continue;
         }
-        if (s->count == 16 || frame->pts == AV_NOPTS_VALUE ||
+        if (s->count == 16 ||
             (s->last != AV_NOPTS_VALUE && frame->pts <= s->last)) {
             av_frame_free(&frame);
             goto fail;
