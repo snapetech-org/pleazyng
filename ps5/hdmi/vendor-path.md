@@ -1148,6 +1148,9 @@ an omitted picture must match its token and timestamp. After that selection,
 a redraw can repeat the same timestamp without a token. The hold increases
 `dvBridgeHeld` without advancing metadata, the picture timestamp or the FEL
 count. The 250 ms window stays anchored to the last displayed picture.
+At 60 fps the player retains all 15 eligible skipped timestamps and their
+tokens through that window. Decoding farther ahead of the latest packed
+picture cannot evict them with skips that already exceed the limit.
 A mismatched token, an older omitted timestamp, a rejected flip, a changed
 link or a missing display ends the run.
 `dvBridgeConsoleVsif` remains false. A downstream capture is necessary to

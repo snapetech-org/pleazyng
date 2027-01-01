@@ -44,12 +44,14 @@ struct BridgeSession {
     std::array<Slot,PLZ_DV_READY> slots{};
     unsigned capacity=PLZ_DV_BASE_READY;
     Slot current{};
-    std::array<std::pair<uint64_t,int64_t>,8> omitted{};
+    // Fifteen frames at 60 Hz, plus one entry for timestamp rounding.
+    static constexpr uint64_t holdUs=250000;
+    std::array<std::pair<uint64_t,int64_t>,16> omitted{};
     // The renderer may redraw a selected omission after consuming its
     // token. Remember only that selection, independently of decoder churn.
     std::pair<uint64_t,int64_t> heldSelection{};
     unsigned count=0,omit=0;
-    int64_t lastDecoded=INT64_MIN;
+    int64_t lastDecoded=INT64_MIN,lastPacked=INT64_MIN;
     uint64_t newest=0,pending=0;
     bool cut=false,held=false;
     StandardDvPacketState presented;
@@ -242,11 +244,16 @@ static uint64_t prepareBridge(const std::shared_ptr<BridgeSession>& run,const vo
     s.lastDecoded=pts;
     bridgeStats.profile=kind;
     if(full){
-        s.omitted[s.omit++%s.omitted.size()]={s.newest,pts};
+        // The newest packed picture is the latest possible hold origin,
+        // even if the renderer drained the queue while we parsed metadata.
+        // Ineligible lookahead must not evict selectable omissions.
+        if(uint64_t(pts)-uint64_t(s.lastPacked)<=BridgeSession::holdUs)
+            s.omitted[s.omit++%s.omitted.size()]={s.newest,pts};
         // Never replace an older picture that the player is about to show.
         s.cut|=slot.picture.metadata.scene_refresh;
         ++bridgeStats.skipped;
     }else{
+        s.lastPacked=pts;
         slot.token=s.newest;
         // The decoder uses zero only for a composed FEL picture. Explicit
         // profile 7 carries a single-layer picture through the same queue.
@@ -398,7 +405,7 @@ extern "C" int pleazyng_dv_bridge_copy(uint64_t marker,uint64_t token,int64_t pt
         // omissions must never extend it or move the selection backwards.
         const bool advance=token>s.current.token && pts>bridgeStats.pts &&
             (!s.heldSelection.first || pts>s.heldSelection.second) &&
-            uint64_t(pts)-uint64_t(bridgeStats.pts)<=250000 && (!s.count || token<s.slots[0].token) &&
+            uint64_t(pts)-uint64_t(bridgeStats.pts)<=BridgeSession::holdUs && (!s.count || token<s.slots[0].token) &&
             std::find(s.omitted.begin(),s.omitted.end(),selected)!=s.omitted.end();
         if(!s.current.token || !(redraw || repeat || advance)){
             endBridgeLocked(BridgeState::Missed);

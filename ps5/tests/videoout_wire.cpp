@@ -579,6 +579,25 @@ static void sequence_test(const StandardDvMetadata& m,const uint16_t *yuv){
     assert(bridgeReport().shown==26 && bridgeReport().pts==28 && bridgeReport().felShown==26);
     wire_compatibility(0,0,edid.data(),0);
     assert(bridgeReport().state==BridgeState::Stopped);
+    // At 60 fps all fifteen selections through 250 ms remain valid even
+    // when the decoder runs another quarter second ahead of the renderer.
+    assert(armBridge(live,mode));
+    queue(0);queue(1);
+    auto anchor=queue(2);
+    auto burstPts=[](int i){return 2+i*1000000/60;};
+    uint64_t burstTokens[31]{};
+    for(int i=1;i<=30;++i)burstTokens[i]=queue(i+2,burstPts(i));
+    wire_analyzer(anchor,2,edid.data(),0,nullptr);
+    const auto baseline=bridgeReport();
+    assert(baseline.skipped==32 && baseline.shown==1 && baseline.felShown==1);
+    for(int i=1;i<=15;++i){
+        wire_analyzer(burstTokens[i],burstPts(i),edid.data(),0,nullptr);
+        const auto r=bridgeReport();
+        assert(r.active() && r.held==unsigned(i) && r.pts==2 && r.skipped==32);
+        assert(r.shown==1 && r.felShown==1 && r.metadataCrc==baseline.metadataCrc);
+    }
+    wire_analyzer(burstTokens[16],burstPts(16),edid.data(),6,nullptr);
+    assert(bridgeReport().state==BridgeState::Missed);
     // Redraw is allowed only after the matching token selected the omitted
     // PTS. A skipped frame never becomes a new origin for the 250 ms limit.
     for(int fault=0;fault<5;++fault){
