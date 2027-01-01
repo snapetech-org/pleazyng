@@ -33,14 +33,19 @@ class JellyfinMultipart {
   final MediaPartTimeline timeline;
   JellyfinMultipart._(this.files, this.parts, this.timeline);
 
+  static int primaryIndex(List<Map<String, dynamic>> sources, String itemId) =>
+      sources.isEmpty ? -1 : jellyfinSourceIndex(sources, itemId, ifMissing: 0);
+
+  int sourceIndex(String id) => jellyfinSourceIndex([for (final file in files) file.source], id);
+
   /// AdditionalParts is attached to the primary video item, not every alternate cut.
   static JellyfinMultipart? fromItem(Map<String, dynamic> raw, int index, {List<Map<String, dynamic>>? sources}) {
     final count = flexibleInt(raw['PartCount']) ?? 1;
     if (count < 2) return null;
     final roots = sources ?? jellyfinSourceRows(raw['MediaSources']);
     if (index < 0 || index >= roots.length) return null;
-    final ownIndex = roots.indexWhere((s) => s['Id'] == raw['Id']);
-    if (index != (ownIndex < 0 ? 0 : ownIndex)) return null;
+    final rootId = raw['Id'];
+    if (rootId is! String || index != primaryIndex(roots, rootId)) return null;
     final children = raw[jellyfinAdditionalPartDetails];
     if (children is! List || children.length != count - 1) {
       throw const FormatException('Incomplete MediaBrowser video parts');
@@ -54,10 +59,10 @@ class JellyfinMultipart {
       if (id is! String || id.isEmpty || !ids.add(id) || sources is! List || sources.isEmpty) {
         throw const FormatException('Invalid MediaBrowser video part');
       }
-      final matches = sources.whereType<Map<String, dynamic>>();
-      final source = matches.where((row) => row['Id'] == id).firstOrNull ?? matches.firstOrNull;
-      if (source == null) throw const FormatException('Missing MediaBrowser part source');
-      files.add(JellyfinVideoPart(child, source));
+      final matches = jellyfinSourceRows(sources);
+      final selected = primaryIndex(matches, id);
+      if (selected < 0) throw const FormatException('Missing or ambiguous MediaBrowser part source');
+      files.add(JellyfinVideoPart(child, matches[selected]));
     }
     final parts = [for (final file in files) file.part];
     final timeline = MediaPartTimeline.fromParts(parts);

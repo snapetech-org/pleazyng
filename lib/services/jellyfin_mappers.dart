@@ -230,11 +230,11 @@ class JellyfinMappers {
     final versions = _mediaVersions(sources);
     JellyfinMultipart? multipart;
     if (versions != null && item[jellyfinAdditionalPartDetails] is List) {
-      for (var i = 0; i < versions.length; i++) {
+      final i = JellyfinMultipart.primaryIndex(sources, id);
+      if (i >= 0 && i < versions.length) {
         multipart = JellyfinMultipart.fromItem(item, i, sources: sources);
         if (multipart != null) {
           versions[i] = versions[i].copyWith(parts: multipart.parts);
-          break;
         }
       }
     }

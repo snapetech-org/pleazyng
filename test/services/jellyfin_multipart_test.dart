@@ -2,6 +2,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/services/jellyfin_multipart.dart';
 
 void main() {
+  test('the primary edition and each child use the same ID matching as playback', () {
+    Map<String, dynamic> source(String id) => {'Id': id, 'RunTimeTicks': 100000000};
+    final item = {
+      'Id': 'film',
+      'PartCount': 2,
+      'MediaSources': [source('alternate'), source('FILM')],
+      jellyfinAdditionalPartDetails: [
+        {
+          'Id': 'part',
+          'MediaSources': [null, source('extra'), source('PART')],
+        },
+      ],
+    };
+    expect(JellyfinMultipart.fromItem(item, 0), isNull);
+    final stack = JellyfinMultipart.fromItem(item, 1)!;
+    expect(stack.files.map((file) => file.sourceId), ['FILM', 'PART']);
+    expect(stack.sourceIndex('Part'), 1);
+    expect(stack.sourceIndex('unknown'), -1);
+    expect(JellyfinMultipart.primaryIndex([source('Film'), source('FILM')], 'film'), -1);
+    expect(JellyfinMultipart.primaryIndex([source('Film'), source('FILM')], 'FILM'), 1);
+    expect(JellyfinMultipart.primaryIndex([source('unrelated')], 'film'), 0);
+  });
+
   int resume(List<int?> offsets, {Set<int> played = const {}}) {
     Map<String, dynamic> file(int index) => {
       'Id': 'part$index',

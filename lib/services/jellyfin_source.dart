@@ -17,8 +17,9 @@ List<Map<String, dynamic>> jellyfinSourceRows(Object? raw) =>
     raw is List ? raw.whereType<Map<String, dynamic>>().toList(growable: false) : const [];
 
 /// Prefer an exact opaque ID. Some servers change case during negotiation.
-/// Never guess between multiple case variants.
-int jellyfinSourceIndex(List<Map<String, dynamic>> sources, String requested) {
+/// Never guess between multiple case variants. A primary file can have an
+/// unrelated source ID, so multipart callers can supply a missing-ID fallback.
+int jellyfinSourceIndex(List<Map<String, dynamic>> sources, String requested, {int ifMissing = -1}) {
   final id = requested.trim();
   if (id.isEmpty) return -1;
   final folded = id.toLowerCase();
@@ -33,7 +34,8 @@ int jellyfinSourceIndex(List<Map<String, dynamic>> sources, String requested) {
       match = i;
     }
   }
-  return ambiguous ? -1 : match;
+  if (ambiguous) return -1;
+  return match < 0 ? ifMissing : match;
 }
 
 List<MediaStream> jellyfinSourceStreams(Map<String, dynamic> source) {

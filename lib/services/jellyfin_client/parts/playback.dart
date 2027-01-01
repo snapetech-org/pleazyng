@@ -1434,14 +1434,12 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       }
       final sources = jellyfinSourceRows(raw?['MediaSources']);
       if (raw != null && raw[jellyfinAdditionalPartDetails] is List && sources.isNotEmpty) {
-        final own = sources.indexWhere((source) => source['Id'] == itemId);
-        stack = JellyfinMultipart.fromItem(raw, own < 0 ? 0 : own, sources: sources);
+        final own = JellyfinMultipart.primaryIndex(sources, itemId);
+        stack = JellyfinMultipart.fromItem(raw, own, sources: sources);
       }
     }
     if (stack == null) return (itemId: itemId, sourceId: sourceId, position: position);
-    final index = sourceId == null
-        ? stack.timeline.indexAt(position)
-        : stack.files.indexWhere((f) => f.sourceId == sourceId);
+    final index = sourceId == null ? stack.timeline.indexAt(position) : stack.sourceIndex(sourceId);
     if (index < 0) return (itemId: itemId, sourceId: sourceId, position: position);
     final file = stack.files[index];
     final span = stack.timeline.parts[index];

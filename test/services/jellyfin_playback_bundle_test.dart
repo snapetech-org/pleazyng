@@ -172,6 +172,12 @@ void main() {
         mediaSourceId: 'source-two',
         position: const Duration(seconds: 13),
       );
+      await client.reportPlaybackProgress(
+        itemId: 'one',
+        mediaSourceId: 'SOURCE-TWO',
+        position: const Duration(seconds: 16),
+        duration: const Duration(seconds: 30),
+      );
       await client.reportPlaybackStopped(
         itemId: 'one',
         mediaSourceId: 'source-one',
@@ -179,6 +185,7 @@ void main() {
       );
       expect(reports.map((r) => [r['ItemId'], r['MediaSourceId'], r['PositionTicks']]), [
         ['two', 'source-two', 30000000],
+        ['two', 'source-two', 60000000],
         ['one', 'source-one', 100000000],
       ]);
     });
