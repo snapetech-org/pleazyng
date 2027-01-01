@@ -3,6 +3,12 @@
 #include <string_view>
 
 namespace pleazyng {
+// Keep source order on ties. An external track cannot describe the bytes
+// in the static media URL, even if the server marks it as the default.
+constexpr unsigned videoPriority(bool external, bool selected, bool isDefault) {
+    return external ? 0 : selected ? 3 : isDefault ? 2 : 1;
+}
+
 // Prefer a whole number of refreshes per output picture. Preserve the
 // highest compatible mode when the stream rate is unknown or cannot fit.
 constexpr double displayCost(double hz,double fps) {

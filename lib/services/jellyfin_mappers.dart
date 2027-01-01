@@ -20,12 +20,18 @@ import 'jellyfin_display_metadata.dart';
 
 Map<String, dynamic>? jellyfinFirstVideoStream(Object? streams) {
   if (streams is! List) return null;
+  const reader = JellyfinFileInfoStreamReader();
+  Map<String, dynamic>? best;
+  var rank = 0;
   for (final stream in streams) {
-    if (stream is Map<String, dynamic> && (stream['Type'] as String?)?.toLowerCase() == 'video') {
-      return stream;
+    if (stream is! Map<String, dynamic> || reader.typeOf(stream) != FileInfoStreamType.video) continue;
+    final priority = reader.videoPriority(stream);
+    if (priority > rank) {
+      best = stream;
+      rank = priority;
     }
   }
-  return null;
+  return best;
 }
 
 MediaVersion jellyfinMediaSourceToVersion(
@@ -39,11 +45,12 @@ MediaVersion jellyfinMediaSourceToVersion(
   String? name,
 }) {
   final rawVideo = jellyfinFirstVideoStream(source['MediaStreams']);
+  final index = flexibleInt(rawVideo?['Index']);
   final parsedVideo = streams.firstWhere(
-    (stream) => stream.kind == MediaStreamKind.video,
+    (stream) => stream.kind == MediaStreamKind.video && (index == null || stream.index == index),
     orElse: () => const MediaStream(id: '', kind: MediaStreamKind.unknown),
   );
-  final hasParsedVideo = parsedVideo.kind == MediaStreamKind.video;
+  final hasParsedVideo = rawVideo != null && parsedVideo.kind == MediaStreamKind.video;
   final width = flexibleInt(source['Width']) ?? flexibleInt(rawVideo?['Width']);
   final height = flexibleInt(source['Height']) ?? flexibleInt(rawVideo?['Height']);
   final exposeDimensions = !requireParsedVideoStreamForDimensions || hasParsedVideo;
@@ -52,7 +59,7 @@ MediaVersion jellyfinMediaSourceToVersion(
     width: exposeDimensions ? width : null,
     height: exposeDimensions ? height : null,
     videoResolution: resolutionLabelFromDimensions(width, height),
-    videoCodec: hasParsedVideo ? parsedVideo.codec : rawVideo?['Codec'] as String?,
+    videoCodec: (rawVideo?['Codec'] as String?) ?? (hasParsedVideo && index != null ? parsedVideo.codec : null),
     bitrate: bitrateKbpsFromBps(flexibleInt(source['Bitrate'])),
     container: source['Container'] as String?,
     parts: [

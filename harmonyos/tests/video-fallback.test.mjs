@@ -17,6 +17,9 @@ test("Plex chooses one compatible copy per range without mixing cuts or retainin
     Part: [{key: path(id), Stream: [{streamType: 1, videoRangeType, ...extra}]}],
   });
   const Media = [copy(1, "DOVIWithHDR10"), copy(2, "HDR10", "hevc", {DOVIProfile: 7}),
+    {...copy(25, "HDR10"), Part: [{...copy(25, "HDR10").Part[0], Stream: [
+      {streamType: 1, videoRangeType: "HDR10", default: true},
+      {streamType: "1", selected: "1", DOVIProfile: 5}]}]},
     copy(11, "HDR10Plus", "hevc", {colorTrc: "arib-std-b67"}),
     copy(12, "HLG", "hevc", {colorTrc: "smpte2084"}),
     copy(13, "SDR", "hevc", {colorTrc: "smpte2084"}),
@@ -53,6 +56,11 @@ test("Jellyfin and Emby keep alternate sources and the final encode on the priva
   const copy = (Id, RunTimeTicks = 900000000) => ({Id, RunTimeTicks, Container: "mp4",
     MediaStreams: [{Type: "Video", Codec: "hevc", ColorTransfer: "smpte2084"}]});
   const MediaSources = [copy("first"), copy("short", 880000000), copy("bad&id"),
+    {...copy("external"), MediaStreams: [
+      {Type:"Video", IsDefault:true, IsExternal:"1", Codec:"hevc", VideoRangeType:"HDR10"}]},
+    {...copy("wrongAngle"), MediaStreams: [
+      {Type:"Video", Codec:"hevc", VideoRangeType:"HDR10"},
+      {Type:"Video", Codec:"hevc", IsDefault:true, DvProfile:5}]},
     ...[{VideoRange: "DoViWithHDR10"}, {VideoRangeType:"Dolby Vision"}, {DvRpuPresentFlag: true}, {DvElPresentFlag: true}, {CodecTag: "dav1.10.08"}, {DvBlSignalCompatibilityId: 1}, {RpuPresentFlag: true}, {ElPresentFlag: true},
       {DvVersionMajor: 1}, {VideoDoViTitle: "Dolby Vision Profile 8.1"}, {CodecTagString: "dvhe"},
       {VideoRangeType: "SDR", ColorTransfer: "smpte2084"}].map((extra, index) => ({

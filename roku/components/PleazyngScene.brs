@@ -778,14 +778,12 @@ sub OnResponse(event as object)
                         end if
                         if sameCut and RokuID(source.Id, 128) and source.Bitrate <> invalid and source.SupportsDirectPlay <> false
                             if (source.Container = "mp4" or source.Container = "mkv") and source.MediaStreams <> invalid
-                                for each track in source.MediaStreams
-                                    if track.Type = "Video" and track.IsExternal <> true
-                                        rank = VideoRank(track, track.Codec)
-                                        path = "/Videos/" + item.Id + "/stream." + source.Container + "?Static=true&MediaSourceId=" + source.Id
-                                        if rank > 0 and track.Codec <> invalid then row.copies.Push({path:path, format:source.Container, rank:rank, bitrate:Val(source.Bitrate.ToStr()), duration:duration})
-                                        exit for
-                                    end if
-                                end for
+                                track = PlaybackVideo(source.MediaStreams, false)
+                                if track <> invalid
+                                    rank = VideoRank(track, track.Codec)
+                                    path = "/Videos/" + item.Id + "/stream." + source.Container + "?Static=true&MediaSourceId=" + source.Id
+                                    if rank > 0 and track.Codec <> invalid then row.copies.Push({path:path, format:source.Container, rank:rank, bitrate:Val(source.Bitrate.ToStr()), duration:duration})
+                                end if
                             end if
                         end if
                     end for
@@ -844,6 +842,32 @@ function VideoFlag(value as dynamic) as dynamic
     if v = "true" or v = "1" then return true
     if v = "false" or v = "0" then return false
     return invalid
+end function
+
+function PlaybackVideo(streams as dynamic, plex as boolean) as dynamic
+    if streams = invalid then return invalid
+    best = invalid
+    rank = 0
+    for each candidate in streams
+        priority = 0
+        if candidate <> invalid
+            if plex
+                if candidate.streamType = 1 or candidate.streamType = "1"
+                    priority = 1
+                    if VideoFlag(candidate.default) = true then priority = 2
+                    if VideoFlag(candidate.selected) = true then priority = 3
+                end if
+            else if candidate.Type = "Video" and VideoFlag(candidate.IsExternal) <> true
+                priority = 1
+                if VideoFlag(candidate.IsDefault) = true then priority = 2
+            end if
+        end if
+        if priority > rank
+            best = candidate
+            rank = priority
+        end if
+    end for
+    return best
 end function
 
 function VideoDolbyTag(tag as dynamic) as boolean
@@ -1011,15 +1035,7 @@ function PlexVideoChoice(video as object) as dynamic
         if (media.container = "mp4" or media.container = "mkv") and media.Part <> invalid and media.Part.Count() = 1
             part = media.Part[0]
             if part.key <> invalid and CreateObject("roRegex", "^/library/parts/[A-Za-z0-9_./-]+[.]" + media.container + "$", "i").IsMatch(part.key) and Instr(1, part.key, "..") = 0
-                stream = invalid
-                if part.Stream <> invalid
-                    for each candidate in part.Stream
-                        if candidate.streamType = 1
-                            stream = candidate
-                            exit for
-                        end if
-                    end for
-                end if
+                stream = PlaybackVideo(part.Stream, true)
                 codec = media.videoCodec
                 if stream <> invalid and stream.codec <> invalid then codec = stream.codec
                 rank = VideoRank(stream, codec)

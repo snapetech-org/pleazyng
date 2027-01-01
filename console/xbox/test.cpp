@@ -1,6 +1,10 @@
 #include "routes.h"
 #include <cassert>
 using namespace pleazyng;
+static_assert(videoPriority(true,true,true)==0);
+static_assert(videoPriority(false,true,false)>videoPriority(false,false,true));
+static_assert(videoPriority(false,false,true)>videoPriority(false,false,false));
+static_assert(videoPriority(false,false,false)>0);
 constexpr bool routes_work() {
     Capabilities c{true,true,true,true,true};
     Source s{3840,2160,7,6,true,true,true,true};

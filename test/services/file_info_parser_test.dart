@@ -8,6 +8,32 @@ import 'package:plezy/services/file_info_parser.dart';
 ///      tracked, raw video stream retained once).
 ///   2. Each reader's mapping from raw JSON to the neutral track classes.
 void main() {
+  test('Plex video selection outranks default and keeps the first equal choice', () {
+    final streams = [
+      {'streamType': 1, 'default': 1},
+      {'streamType': '1', 'selected': '1', 'DOVIProfile': 7},
+      {'streamType': 1, 'selected': true},
+      {'streamType': 2, 'id': 7, 'selected': true},
+    ];
+    final result = walkStreams(streams, const PlexFileInfoStreamReader());
+    expect(result.videoStream, same(streams[1]));
+    expect(result.audioTracks, hasLength(1));
+  });
+
+  test('MediaBrowser ignores external video but keeps external subtitles', () {
+    final streams = [
+      {'Type': 'Video', 'IsExternal': '1', 'IsDefault': true},
+      {'Type': 'Video', 'Codec': 'h264'},
+      {'Type': 'Video', 'IsDefault': 'true', 'DvProfile': 8},
+      {'Type': 'Subtitle', 'IsExternal': true, 'Codec': 'srt'},
+    ];
+    const reader = JellyfinFileInfoStreamReader();
+    expect(walkStreams([streams.first], reader).videoStream, isNull);
+    final result = walkStreams(streams, reader);
+    expect(result.videoStream, same(streams[2]));
+    expect(result.subtitleTracks, hasLength(1));
+  });
+
   test('Plex absolute gain survives selection and ignores relative envelope fields', () {
     final stream = const PlexFileInfoStreamReader().toAudioTrack({
       'id': 1,

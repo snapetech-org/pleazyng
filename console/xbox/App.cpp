@@ -147,9 +147,20 @@ Source inspect(JsonObject const& media, bool plex) {
     auto number=[&](hstring a,hstring b){return static_cast<unsigned>(integer(media,plex?a:b));};
     s.width=number(L"width",L"Width"); s.height=number(L"height",L"Height");
     S codec=lower(str(media,L"videoCodec"));
+    JsonObject video{nullptr};
+    unsigned best=0;
     for (auto const& item:streams) {
-        auto video=item.GetObject();
-        if (plex?integer(video,L"streamType")!=1:str(video,L"Type")!=L"Video") continue;
+        if(item.ValueType()!=JsonValueType::Object)continue;
+        auto candidate=item.GetObject();
+        if(plex?integer(candidate,L"streamType")!=1:str(candidate,L"Type")!=L"Video")continue;
+        auto marked=[&](hstring const& key) {
+            return flag(candidate,key) || lower(str(candidate,key))==L"true";
+        };
+        unsigned rank=videoPriority(!plex && marked(L"IsExternal"),plex && marked(L"selected"),
+                                    marked(plex?L"default":L"IsDefault"));
+        if(rank>best){video=candidate;best=rank;}
+    }
+    if(video) {
         codec=lower(str(video,plex?L"codec":L"Codec"));
         s.width=static_cast<unsigned>(integer(video,plex?L"width":L"Width"));
         s.height=static_cast<unsigned>(integer(video,plex?L"height":L"Height"));
@@ -169,7 +180,6 @@ Source inspect(JsonObject const& media, bool plex) {
         if (curve==L"smpte2084" || range.find(L"hdr10")!=S::npos) s.transfer=Transfer::pq;
         else if (curve==L"arib-std-b67" || range.find(L"hlg")!=S::npos) s.transfer=Transfer::hlg;
         else if (curve==L"bt709") s.transfer=Transfer::sdr;
-        break;
     }
     s.hevc=codec==L"hevc" || codec==L"h265" || codec==L"dvhe" || codec==L"dvh1";
     return s;

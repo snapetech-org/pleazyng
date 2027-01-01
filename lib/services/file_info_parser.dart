@@ -76,6 +76,9 @@ abstract class FileInfoStreamReader {
   /// Classify a raw stream entry — return null to skip (unknown / irrelevant).
   FileInfoStreamType? typeOf(Map<String, dynamic> stream);
 
+  /// Higher ranks win. Zero excludes video outside the playable source.
+  int videoPriority(Map<String, dynamic> stream);
+
   /// Build a neutral [MediaAudioTrack] from a backend-specific audio entry.
   /// [autoIndex] is the 1-based ordinal of this track among audio entries
   /// in the streams array; backends that lack a stable per-stream `id` can
@@ -89,10 +92,8 @@ abstract class FileInfoStreamReader {
 
 typedef MalformedStreamHandler = void Function(Object error, StackTrace stackTrace, Map<String, dynamic> stream);
 
-/// Walk [streams] in a single pass. Captures the first video entry (later
-/// ones are ignored — both backends serve a single primary track per type),
-/// accumulates *all* audio / subtitle tracks for selection UIs, and keeps
-/// the raw video stream for display-metadata parsing.
+/// Keep the selected or default video for display metadata, preserving
+/// server order on ties. Retain all audio and subtitle choices.
 FileInfoStreams walkStreams(
   List<dynamic>? streams,
   FileInfoStreamReader reader, {
@@ -102,6 +103,7 @@ FileInfoStreams walkStreams(
   final audioTracks = <MediaAudioTrack>[];
   final subtitleTracks = <MediaSubtitleTrack>[];
   Map<String, dynamic>? videoStream;
+  var videoPriority = 0;
   var audioIndex = 0;
   var subtitleIndex = 0;
   for (final raw in streams) {
@@ -111,7 +113,11 @@ FileInfoStreams walkStreams(
       if (type == null) continue;
       switch (type) {
         case FileInfoStreamType.video:
-          videoStream ??= raw;
+          final priority = reader.videoPriority(raw);
+          if (priority > videoPriority) {
+            videoStream = raw;
+            videoPriority = priority;
+          }
         case FileInfoStreamType.audio:
           audioIndex++;
           audioTracks.add(reader.toAudioTrack(raw, audioIndex));
@@ -133,6 +139,12 @@ FileInfoStreams walkStreams(
 /// or 0/1 ints (handled by [flexibleBool]).
 class PlexFileInfoStreamReader implements FileInfoStreamReader {
   const PlexFileInfoStreamReader();
+
+  @override
+  int videoPriority(Map<String, dynamic> stream) {
+    if (flexibleBool(stream['selected'])) return 3;
+    return flexibleBool(stream['default']) ? 2 : 1;
+  }
 
   @override
   FileInfoStreamType? typeOf(Map<String, dynamic> stream) {
@@ -198,6 +210,12 @@ class PlexFileInfoStreamReader implements FileInfoStreamReader {
 /// the reader falls back to the walker's `autoIndex` for stable IDs.
 class JellyfinFileInfoStreamReader implements FileInfoStreamReader {
   const JellyfinFileInfoStreamReader();
+
+  @override
+  int videoPriority(Map<String, dynamic> stream) {
+    if (flexibleBool(stream['IsExternal'])) return 0;
+    return flexibleBool(stream['IsDefault']) ? 2 : 1;
+  }
 
   @override
   FileInfoStreamType? typeOf(Map<String, dynamic> stream) {

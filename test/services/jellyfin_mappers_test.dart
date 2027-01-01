@@ -11,6 +11,26 @@ import 'package:plezy/services/settings_service.dart' show EpisodePosterMode;
 const _serverId = 'jf-machine-1';
 
 void main() {
+  test('version codec and dimensions follow the default internal video', () {
+    final video = [
+      {'Type': 'Video', 'Index': 0, 'Codec': 'mjpeg', 'Width': 160, 'IsExternal': true, 'IsDefault': true},
+      {'Type': 'Video', 'Index': 1, 'Codec': 'h264', 'Width': 720},
+      {'Type': 'Video', 'Index': 2, 'Codec': 'hevc', 'Width': 3840, 'Height': 2160, 'IsDefault': true},
+    ];
+    final version = jellyfinMediaSourceToVersion(
+      {'MediaStreams': video},
+      versionId: 'a',
+      partId: 'b',
+      streams: const [
+        MediaStream(id: '0', index: 0, kind: MediaStreamKind.video, codec: 'mjpeg'),
+        MediaStream(id: '2', index: 2, kind: MediaStreamKind.video, codec: 'hevc'),
+      ],
+    );
+    expect(version.videoCodec, 'hevc');
+    expect(version.width, 3840);
+    expect(version.height, 2160);
+  });
+
   group('JellyfinMappers.mediaItem', () {
     test('maps a movie with watch state, ratings, genres, and people', () {
       final json = {

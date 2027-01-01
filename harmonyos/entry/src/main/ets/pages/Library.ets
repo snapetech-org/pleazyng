@@ -24,7 +24,9 @@ function validTvRow(row: TvRow): boolean {
 
 interface Playback { Played?: boolean; PlayCount?: number; PlaybackPositionTicks?: number; UnplayedItemCount?: number; }
 interface Stream {
-  streamType?: number; codec?: string; videoRangeType?: string; colorTrc?: string;
+  selected?: boolean | number | string; default?: boolean | number | string;
+  IsExternal?: boolean | number | string; IsDefault?: boolean | number | string;
+  streamType?: number | string; codec?: string; videoRangeType?: string; colorTrc?: string;
   Type?: string; Codec?: string; VideoRangeType?: string; ColorTransfer?: string;
   DOVIProfile?: number; DvProfile?: number; DOVIPresent?: boolean | number | string; DOVIRPUPresent?: boolean | number | string;
   DOVIELPresent?: boolean | number | string; DOVIBLCompatID?: number; DvBlSignalCompatibilityId?: number;
@@ -47,8 +49,24 @@ export function nextAlternate(copies: Alternate[], current: string, pq: boolean,
   });
 }
 
-function layerFlag(flag?: boolean | string | number): boolean {
+function streamFlag(flag?: boolean | string | number): boolean {
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(1|true)$/i.test(flag.trim()));
+}
+
+function playbackVideo(streams: Stream[] | undefined, plex: boolean): Stream | undefined {
+  let best: Stream | undefined = undefined;
+  let rank = 0;
+  if (!Array.isArray(streams)) return undefined;
+  for (const track of streams) {
+    if (!track) continue;
+    if (plex ? Number(track.streamType) !== 1 : track.Type !== 'Video' || streamFlag(track.IsExternal)) continue;
+    const priority = plex && streamFlag(track.selected) ? 3 : streamFlag(plex ? track.default : track.IsDefault) ? 2 : 1;
+    if (priority > rank) {
+      rank = priority;
+      best = track;
+    }
+  }
+  return best;
 }
 
 function videoRange(value?: string): string {
@@ -74,9 +92,9 @@ function alternateSignal(track?: Stream, codec?: string): string {
   // A partial Dolby record can survive even when the server omits the profile.
   if (track?.DOVIProfile != null || track?.DvProfile != null ||
     track?.DOVIBLCompatID != null || track?.DvBlSignalCompatibilityId != null ||
-    layerFlag(track?.DOVIPresent) || layerFlag(track?.DOVIRPUPresent) || layerFlag(track?.DOVIELPresent) ||
-    layerFlag(track?.DvRpuPresentFlag) || layerFlag(track?.DvElPresentFlag) ||
-    layerFlag(track?.RpuPresentFlag) || layerFlag(track?.ElPresentFlag) || (track?.DvVersionMajor ?? 0) > 0 ||
+    streamFlag(track?.DOVIPresent) || streamFlag(track?.DOVIRPUPresent) || streamFlag(track?.DOVIELPresent) ||
+    streamFlag(track?.DvRpuPresentFlag) || streamFlag(track?.DvElPresentFlag) ||
+    streamFlag(track?.RpuPresentFlag) || streamFlag(track?.ElPresentFlag) || (track?.DvVersionMajor ?? 0) > 0 ||
     dolbyRange(primary) || dolbyRange(secondary) ||
     /dolby[ -]?vision|dovi/i.test(track?.VideoDoViTitle ?? '') ||
     dolbyTag(track?.CodecTagString) || dolbyTag(track?.CodecTag) || dolbyTag(track?.codecID) ||
@@ -297,7 +315,7 @@ export class Library {
                   !(length > 0 && Math.abs(length - duration) <= 1000)) continue;
               const key = version.Part[0].key;
               if (!/^\/library\/parts\/\d+\/\d+\/[\w-]+\.mp4$/i.test(key)) continue;
-              const track = version.Part[0].Stream?.find((s: Stream) => s.streamType === 1);
+              const track = playbackVideo(version.Part[0].Stream, true);
               this.remember(part, key, alternateSignal(track, track?.codec ?? version.videoCodec));
             }
           }
@@ -325,7 +343,7 @@ export class Library {
             const length = copy.RunTimeTicks ?? 0;
             if (copy.SupportsDirectPlay === false || !copy.Id || !/^[\w-]+$/.test(copy.Id) || copy.Id === first.Id || copy.Container !== 'mp4' ||
                 !(duration > 0 && length > 0 && Math.abs(duration - length) <= 10000000)) continue;
-            const track = copy.MediaStreams?.find((s: Stream) => s.Type === 'Video');
+            const track = playbackVideo(copy.MediaStreams, false);
             this.remember(path, path + '&MediaSourceId=' + copy.Id, alternateSignal(track, track?.Codec));
           }
         }

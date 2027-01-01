@@ -1,5 +1,10 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    tracks = [{streamType:1, default:true}, {streamType:"1", selected:"1", id:2}, {streamType:1, selected:true, id:3}]
+    if PlaybackVideo(tracks, true).id <> 2 then FailVideo("selected Plex angle")
+    tracks = [{Type:"Video", IsDefault:true, IsExternal:"1"}, {Type:"Video", Index:1}, {Type:"Video", IsDefault:true, Index:2}]
+    if PlaybackVideo(tracks, false).Index <> 2 then FailVideo("default internal video")
+    if PlaybackVideo([tracks[0]], false) <> invalid then FailVideo("external video only")
     full = {DolbyVision:true, HDR10:true, Hdr10Plus:true, HLG:true}
     pq = {HDR10:true}
     sdr = {}
