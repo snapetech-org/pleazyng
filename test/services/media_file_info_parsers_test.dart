@@ -4,6 +4,60 @@ import 'package:plezy/services/jellyfin_client.dart';
 import 'package:plezy/services/plex_playback_mapper.dart';
 
 void main() {
+  test('alternate range fields preserve Dolby evidence without implying a profile', () {
+    final streams = [
+      ..._plexStreams([
+        {'streamType': 1, 'videoRange': 'DoViWithHLG'},
+      ]),
+      ..._jellyfinStreams([
+        {'Type': 'Video', 'VideoRange': 'DoViWithHLG'},
+      ]),
+    ];
+    for (final stream in streams) {
+      expect(stream.videoRange, MediaVideoRange.dolbyVisionHlg);
+      expect(stream.dolbyVision?.profile, isNull);
+    }
+  });
+
+  test('file details show the Dolby profile, level and base inferred from the selected codec tag', () {
+    final streams = [
+      ..._plexStreams([
+        {'streamType': 1, 'codec': 'hevc', 'codecTagString': 'dvh1.08.07/db4h'},
+      ]),
+      ..._jellyfinStreams([
+        {'Type': 'Video', 'Codec': 'hevc', 'CodecTagString': 'dvh1.08.07/db4h'},
+      ]),
+    ];
+    expect(streams, hasLength(2));
+    for (final stream in streams) {
+      expect(stream.codecTag, 'dvh1.08.07/db4h');
+      expect(stream.dolbyVision?.profileFormatted, 'Profile 8.4');
+      expect(stream.dolbyVision?.level, 7);
+      expect(stream.videoRange, MediaVideoRange.dolbyVisionHlg);
+    }
+  });
+
+  test('layer flags identify video only and false defaults do not label ordinary HDR as Dolby', () {
+    final plex = _plexStreams([
+      {'streamType': 1, 'DOVIRPUPresent': '1', 'colorTrc': 'smpte2084'},
+      {'streamType': 1, 'DOVIRPUPresent': false, 'colorTrc': 'smpte2084'},
+      {'streamType': 2, 'DOVIPresent': true},
+    ]);
+    final jelly = _jellyfinStreams([
+      {'Type': 'Video', 'DvRpuPresentFlag': true, 'DvBlPresentFlag': true, 'VideoRangeType': 'HDR10'},
+      {'Type': 'Video', 'RpuPresentFlag': false, 'ElPresentFlag': false, 'VideoRangeType': 'HDR10'},
+      {'Type': 'Audio', 'DvProfile': 5},
+    ]);
+    for (final streams in [plex, jelly]) {
+      expect(streams.first.dolbyVision?.rpuPresent, isTrue);
+      expect(streams.first.dolbyVision?.profile, isNull);
+      expect(streams.first.videoRange, MediaVideoRange.dolbyVision);
+      expect(streams[1].dolbyVision, isNull);
+      expect(streams[1].videoRange, MediaVideoRange.hdr10);
+      expect(streams.last.dolbyVision, isNull);
+    }
+    expect(jelly.first.dolbyVision?.blPresent, isTrue);
+  });
   group('parsePlexFileInfoFromJson', () {
     test('keeps every server-ordered media version with its own summary', () {
       final result = parsePlexFileInfoFromJson({
@@ -181,7 +235,7 @@ void main() {
       expect(stream.isHearingImpaired, isNull);
     });
 
-    test('maps Dolby Vision metadata only when DOVIPresent is true', () {
+    test('keeps reported Plex Dolby fields even without the summary flag', () {
       final streams = _plexStreams([
         {
           'streamType': 1,
@@ -206,7 +260,7 @@ void main() {
       expect(dolbyVision.elPresent, isFalse);
       expect(dolbyVision.rpuPresent, isTrue);
       expect(dolbyVision.profileFormatted, 'Profile 8.6');
-      expect(streams.last.dolbyVision, isNull);
+      expect(streams.last.dolbyVision!.profile, 5);
     });
 
     test('derives video range from Dolby Vision and transfer characteristics', () {

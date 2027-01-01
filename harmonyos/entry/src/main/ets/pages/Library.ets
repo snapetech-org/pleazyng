@@ -28,6 +28,7 @@ interface Stream {
   Type?: string; Codec?: string; VideoRangeType?: string; ColorTransfer?: string;
   DOVIProfile?: number; DvProfile?: number; DOVIPresent?: boolean | number | string; DOVIRPUPresent?: boolean | number | string;
   DOVIELPresent?: boolean | number | string; DOVIBLCompatID?: number; DvBlSignalCompatibilityId?: number;
+  VideoRange?: string; videoRange?: string;
   codecID?: string; codecTagString?: string; DvRpuPresentFlag?: boolean; DvElPresentFlag?: boolean;
   RpuPresentFlag?: boolean; ElPresentFlag?: boolean; DvVersionMajor?: number;
   VideoDoViTitle?: string; CodecTag?: string; CodecTagString?: string; codecTag?: string;
@@ -50,6 +51,10 @@ function layerFlag(flag?: boolean | string | number): boolean {
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(1|true)$/i.test(flag.trim()));
 }
 
+function dolbyRange(value?: string): boolean {
+  return typeof value === 'string' && /^(?:dovi|dolby[-_ ]?vision)/i.test(value.trim());
+}
+
 function dolbyTag(tag?: string): boolean {
   return typeof tag === 'string' && /^(?:(?:dvhe|dvh1|dvav|dva1|dav1)(?:[./]|$)|(?:dolby[-_ ]?vision|dovi)$)/i.test(tag.trim());
 }
@@ -63,7 +68,8 @@ function alternateSignal(track?: Stream, codec?: string): string {
     layerFlag(track?.DOVIPresent) || layerFlag(track?.DOVIRPUPresent) || layerFlag(track?.DOVIELPresent) ||
     layerFlag(track?.DvRpuPresentFlag) || layerFlag(track?.DvElPresentFlag) ||
     layerFlag(track?.RpuPresentFlag) || layerFlag(track?.ElPresentFlag) || (track?.DvVersionMajor ?? 0) > 0 ||
-    range.startsWith('dovi') || /dolby[ -]?vision|dovi/i.test(track?.VideoDoViTitle ?? '') ||
+    dolbyRange(range) || dolbyRange(track?.VideoRange) || dolbyRange(track?.videoRange) ||
+    /dolby[ -]?vision|dovi/i.test(track?.VideoDoViTitle ?? '') ||
     dolbyTag(track?.CodecTagString) || dolbyTag(track?.CodecTag) || dolbyTag(track?.codecID) ||
     dolbyTag(track?.codecTagString) || dolbyTag(track?.codecTag)) return '';
   // Reject disagreements before reserving the sole retry slot for a signal.

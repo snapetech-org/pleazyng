@@ -886,7 +886,7 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     if profile <> invalid then profile = Val(profile.ToStr())
     if compat <> invalid then compat = Val(compat.ToStr())
     kind = track.VideoRangeType
-    if kind <> invalid then kind = UCase(kind.ToStr())
+    if kind <> invalid then kind = UCase(kind.ToStr().Trim())
     transfer = track.colorTrc
     if transfer = invalid then transfer = track.ColorTransfer
     if transfer <> invalid then transfer = LCase(transfer.ToStr())
@@ -898,6 +898,13 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     if track.DvVersionMajor <> invalid and Val(track.DvVersionMajor.ToStr()) > 0 then dolby = true
     if track.VideoDoViTitle <> invalid and track.VideoDoViTitle <> "" then dolby = true
     if VideoDolbyTag(track.codecID) or VideoDolbyTag(track.CodecTag) or VideoDolbyTag(track.CodecTagString) then dolby = true
+    ' Some servers keep the Dolby marker only in the secondary range.
+    if VideoDolbyTag(kind) or VideoDolbyTag(track.VideoRange) then dolby = true
+    if track.VideoRange <> invalid
+        secondary = UCase(track.VideoRange.ToStr().Trim())
+        if Left(secondary, 4) = "DOVI" then dolby = true
+        if secondary = "DOVIINVALID" then return 0
+    end if
     if dolby or (kind <> invalid and Left(kind, 4) = "DOVI")
         if codec <> "hevc" or VideoFlag(track.DOVIBLPresent) = false or VideoFlag(track.DvBlPresentFlag) = false or VideoFlag(track.BlPresentFlag) = false then return 0
         if profile = 7

@@ -30,6 +30,19 @@ final dolbyVisionCodecTagPattern = RegExp(
   r'^(?:(?:dvhe|dvh1|dva1|dvav|dav1)(?:[./]|$)|(?:dolby[-_ ]?vision|dovi)$)',
   caseSensitive: false,
 );
+
+/// Structured range labels can survive when the numeric profile is missing.
+bool isDolbyVisionRange(Object? value) => const {
+  'dovi',
+  'doviinvalid',
+  'doviwithel',
+  'doviwithelhdr10plus',
+  'doviwithhdr10',
+  'doviwithhdr10plus',
+  'doviwithhlg',
+  'doviwithsdr',
+}.contains(value?.toString().trim().toLowerCase());
+
 final _dolbyVisionCodecProfile = RegExp(
   r'^(?:dvhe|dvh1|dva1|dvav|dav1)\.([0-9]{2})\.[0-9]{2}(?:[./]|$)',
   caseSensitive: false,

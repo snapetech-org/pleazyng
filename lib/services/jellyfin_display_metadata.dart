@@ -69,18 +69,7 @@ bool jellyfinVideoStreamIsDolbyVision(Map<String, dynamic> videoStream) {
   }
   if ((flexibleInt(videoStream['DvVersionMajor']) ?? 0) > 0) return true;
   if ((flexibleInt(videoStream['DvVersionMinor']) ?? 0) > 0) return true;
-  if (const {
-    'dovi',
-    'doviinvalid',
-    'doviwithel',
-    'doviwithelhdr10plus',
-    'doviwithhdr10',
-    'doviwithhdr10plus',
-    'doviwithhlg',
-    'doviwithsdr',
-  }.contains(videoStream['VideoRangeType']?.toString().trim().toLowerCase())) {
-    return true;
-  }
+  if (isDolbyVisionRange(videoStream['VideoRangeType']) || isDolbyVisionRange(videoStream['VideoRange'])) return true;
   if (_jellyfinDolbyCodecTags(videoStream).any((tag) => dolbyVisionCodecTagPattern.hasMatch(tag))) return true;
 
   final text = [

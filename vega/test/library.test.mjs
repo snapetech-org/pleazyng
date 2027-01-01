@@ -220,6 +220,8 @@ test("Plex retries one explicit non-Dolby encode per range and preserves the ser
     copy(17, "HDR10", "hevc", {codecID: " DVHE.05.06 "}),
     copy(18, "SDR", "h264", {codecTagString: "dvav.09.05"}),
     copy(19, "HLG", "hevc", {DOVIRPUPresent: "TRUE"}),
+    copy(20, "HLG", "hevc", {videoRange: " DoViWithHLG "}),
+    copy(21, "HDR10", "hevc", {videoRange: "Dolby Vision"}),
     copy(3,"SDR","h264"), copy(4,"hlg","hevc",{colorTrc:"ARIB-STD-B67", DOVIPresent: "0"}), copy(5,"HDR10"), copy(6,"HDR10Plus"),
     copy(7,"HDR10"), {...copy(8,"HDR10Plus"),duration:93001},
   ]}]}});
@@ -237,7 +239,7 @@ test("Jellyfin alternatives require the same cut and a local source ID", async t
     MediaStreams:[{Type:"Video",Codec:"hevc",VideoRangeType:"HDR10"}]});
   mockServer(t, login, {Items:[{Id:"film",MediaSources:[
     copy("first"),copy("short",800000000),copy("bad&device"),
-    ...[{DvRpuPresentFlag: true}, {DvElPresentFlag: true}, {CodecTag: "dav1.10.08"}, {DvBlSignalCompatibilityId: 1}, {RpuPresentFlag: true}, {ElPresentFlag: true},
+    ...[{VideoRange: "DoViWithHDR10"}, {VideoRangeType:"Dolby Vision"}, {DvRpuPresentFlag: true}, {DvElPresentFlag: true}, {CodecTag: "dav1.10.08"}, {DvBlSignalCompatibilityId: 1}, {RpuPresentFlag: true}, {ElPresentFlag: true},
       {DvVersionMajor: 1}, {VideoDoViTitle: "Dolby Vision Profile 8.1"}, {CodecTagString: "dvhe"},
       {VideoRangeType: "SDR", ColorTransfer: "smpte2084"}].map((extra, index) => ({
         ...copy("reject" + index), MediaStreams: [{Type: "Video", Codec: "hevc", VideoRangeType: "HDR10", ...extra}],

@@ -1,8 +1,11 @@
+import '../media/media_display_criteria.dart';
 import '../media/media_file_info.dart';
 import '../media/media_source_info.dart';
 import '../media/media_version.dart' show bitrateKbpsFromBps;
 import '../utils/json_utils.dart';
+import 'jellyfin_display_metadata.dart';
 import 'plex_constants.dart';
+import 'plex_display_metadata.dart';
 
 /// Backend-agnostic stream-array walker. Plex and Jellyfin both express the
 /// per-source stream list (video/audio/subtitle entries) as `List<dynamic>`
@@ -291,7 +294,9 @@ MediaStreamKind jellyfinStreamKind(Map<String, dynamic> s) => switch ((s['Type']
 /// among streams of the same kind.
 MediaStreamDetails plexStreamDetails(Map<String, dynamic> s, int ordinal) {
   final kind = plexStreamKind(s);
-  final dolbyVision = _plexDolbyVision(s);
+  final dolbyVision = kind == MediaStreamKind.video
+      ? _dolbyDetails(plexDisplayCriteriaFromStream(null, s), version: _text(s['DOVIVersion']))
+      : null;
   return MediaStreamDetails(
     kind: kind,
     ordinal: ordinal,
@@ -300,7 +305,7 @@ MediaStreamDetails plexStreamDetails(Map<String, dynamic> s, int ordinal) {
     title: _text(s['title']),
     displayTitle: _text(s['extendedDisplayTitle']) ?? _text(s['displayTitle']),
     codec: _text(s['codec']),
-    codecTag: _text(s['codecID']),
+    codecTag: _text(s['codecID']) ?? _text(s['codecTagString']) ?? _text(s['codecTag']),
     profile: _text(s['profile']),
     level: flexibleInt(s['level']),
     language: _text(s['language']),
@@ -353,6 +358,14 @@ MediaStreamDetails plexStreamDetails(Map<String, dynamic> s, int ordinal) {
 /// Project a Jellyfin `MediaSources[].MediaStreams[]` entry.
 MediaStreamDetails jellyfinStreamDetails(Map<String, dynamic> s, int ordinal) {
   final kind = jellyfinStreamKind(s);
+  final major = flexibleInt(s['DvVersionMajor']);
+  final dolbyVision = kind == MediaStreamKind.video
+      ? _dolbyDetails(
+          jellyfinDisplayCriteriaFromStream(const {}, s),
+          version: major == null ? null : '$major.${flexibleInt(s['DvVersionMinor']) ?? 0}',
+          title: _text(s['VideoDoViTitle']),
+        )
+      : null;
   final interlaced = flexibleBoolNullable(s['IsInterlaced']);
   return MediaStreamDetails(
     kind: kind,
@@ -361,7 +374,7 @@ MediaStreamDetails jellyfinStreamDetails(Map<String, dynamic> s, int ordinal) {
     title: _text(s['Title']),
     displayTitle: _text(s['DisplayTitle']),
     codec: _text(s['Codec']),
-    codecTag: _text(s['CodecTag']),
+    codecTag: _text(s['CodecTag']) ?? _text(s['CodecTagString']),
     profile: _text(s['Profile']),
     level: flexibleInt(s['Level']),
     language: _text(s['DisplayLanguage']) ?? _text(s['Language']),
@@ -385,9 +398,9 @@ MediaStreamDetails jellyfinStreamDetails(Map<String, dynamic> s, int ordinal) {
     colorTransfer: _text(s['ColorTransfer']),
     aspectRatio: _text(s['AspectRatio']),
     isAnamorphic: flexibleBoolNullable(s['IsAnamorphic']),
-    videoRange: kind == MediaStreamKind.video ? _jellyfinVideoRange(s) : MediaVideoRange.unknown,
+    videoRange: kind == MediaStreamKind.video ? _jellyfinVideoRange(s, dolbyVision) : MediaVideoRange.unknown,
     hasHdr10Plus: flexibleBoolNullable(s['Hdr10PlusPresentFlag']),
-    dolbyVision: _jellyfinDolbyVision(s),
+    dolbyVision: dolbyVision,
     isAvc: flexibleBoolNullable(s['IsAVC']),
     nalLengthSize: flexibleInt(s['NalLengthSize']),
     channels: flexibleInt(s['Channels']),
@@ -438,49 +451,37 @@ bool? _plexInterlaced(Map<String, dynamic> s) {
   return scanType == null ? null : scanType != 'progressive';
 }
 
-MediaDolbyVisionInfo? _plexDolbyVision(Map<String, dynamic> s) {
-  if (!flexibleBool(s['DOVIPresent'])) return null;
+MediaDolbyVisionInfo? _dolbyDetails(MediaDisplayCriteria? source, {String? version, String? title}) {
+  if (source == null || !source.hasDolbyVision) return null;
   return MediaDolbyVisionInfo(
-    profile: flexibleInt(s['DOVIProfile']),
-    level: flexibleInt(s['DOVILevel']),
-    version: _text(s['DOVIVersion']),
-    blCompatibilityId: flexibleInt(s['DOVIBLCompatID']),
-    blPresent: flexibleBoolNullable(s['DOVIBLPresent']),
-    elPresent: flexibleBoolNullable(s['DOVIELPresent']),
-    rpuPresent: flexibleBoolNullable(s['DOVIRPUPresent']),
+    profile: source.doviProfile,
+    level: source.doviLevel,
+    version: version,
+    blCompatibilityId: source.doviCompatibilityId,
+    blPresent: source.doviBaseLayerPresent,
+    elPresent: source.doviEnhancementLayerPresent,
+    rpuPresent: source.doviRpuPresent,
+    title: title,
   );
 }
 
-MediaDolbyVisionInfo? _jellyfinDolbyVision(Map<String, dynamic> s) {
-  final major = flexibleInt(s['DvVersionMajor']);
-  final minor = flexibleInt(s['DvVersionMinor']);
-  final info = MediaDolbyVisionInfo(
-    profile: flexibleInt(s['DvProfile']),
-    level: flexibleInt(s['DvLevel']),
-    version: major == null ? null : '$major.${minor ?? 0}',
-    blCompatibilityId: flexibleInt(s['DvBlSignalCompatibilityId']),
-    blPresent: flexibleBoolNullable(s['BlPresentFlag']),
-    elPresent: flexibleBoolNullable(s['ElPresentFlag']),
-    rpuPresent: flexibleBoolNullable(s['RpuPresentFlag']),
-    title: _text(s['VideoDoViTitle']),
-  );
-  return info.isEmpty ? null : info;
-}
-
-/// Plex reports no dynamic-range field, so classify from the Dolby Vision
-/// block first and fall back to the transfer characteristics.
-MediaVideoRange _plexVideoRange(Map<String, dynamic> s, MediaDolbyVisionInfo? dolbyVision) {
-  if (dolbyVision != null) {
-    // `dv_bl_signal_compatibility_id`: 1 = HDR10, 2 = SDR/BT.709, 4 = HLG,
-    // 6 = Blu-ray HDR10. Profile 7 always carries an HDR10 base layer, and
-    // profile 5 carries none (0), so it stays plain Dolby Vision.
-    final compatibility = dolbyVision.blCompatibilityId;
-    if (compatibility == 4) return MediaVideoRange.dolbyVisionHlg;
-    if (dolbyVision.profile == 7 || compatibility == 1 || compatibility == 6) {
+MediaVideoRange _dolbyRange(MediaDolbyVisionInfo info, Object? type, Object? range) {
+  final id = info.blCompatibilityId;
+  if (info.profile == 5) return MediaVideoRange.dolbyVision;
+  if (id == 4) return MediaVideoRange.dolbyVisionHlg;
+  if (info.profile == 7 || id == 1 || id == 6) return MediaVideoRange.dolbyVisionHdr10;
+  if (id == null) {
+    final label = _text(isDolbyVisionRange(type) ? type : range)?.toLowerCase();
+    if (label == 'doviwithhlg') return MediaVideoRange.dolbyVisionHlg;
+    if (const {'doviwithhdr10', 'doviwithhdr10plus', 'doviwithelhdr10plus'}.contains(label)) {
       return MediaVideoRange.dolbyVisionHdr10;
     }
-    return MediaVideoRange.dolbyVision;
   }
+  return MediaVideoRange.dolbyVision;
+}
+
+MediaVideoRange _plexVideoRange(Map<String, dynamic> s, MediaDolbyVisionInfo? dolbyVision) {
+  if (dolbyVision != null) return _dolbyRange(dolbyVision, s['videoRangeType'], s['videoRange']);
   return switch (_text(s['colorTrc'])?.toLowerCase()) {
     'smpte2084' => MediaVideoRange.hdr10,
     'arib-std-b67' => MediaVideoRange.hlg,
@@ -489,14 +490,10 @@ MediaVideoRange _plexVideoRange(Map<String, dynamic> s, MediaDolbyVisionInfo? do
   };
 }
 
-MediaVideoRange _jellyfinVideoRange(Map<String, dynamic> s) {
+MediaVideoRange _jellyfinVideoRange(Map<String, dynamic> s, MediaDolbyVisionInfo? info) {
+  if (info != null) return _dolbyRange(info, s['VideoRangeType'], s['VideoRange']);
   final type = _text(s['VideoRangeType'])?.toLowerCase();
   if (type != null && type != 'unknown') {
-    if (type.startsWith('dovi')) {
-      if (type.contains('hlg')) return MediaVideoRange.dolbyVisionHlg;
-      if (type.contains('hdr10')) return MediaVideoRange.dolbyVisionHdr10;
-      return MediaVideoRange.dolbyVision;
-    }
     return switch (type) {
       'sdr' => MediaVideoRange.sdr,
       'hdr10' => MediaVideoRange.hdr10,
