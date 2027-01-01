@@ -284,7 +284,7 @@ export class Library {
   private pendingProgress?: PendingReport;
   private accountVersion: number = 0;
 
-  private enqueueReport(path: string, body: string | undefined, progress: boolean): void {
+  private enqueueReport(path: string, body: string | undefined, progress: boolean, remove: boolean = false): void {
     if (progress && this.pendingProgress) {
       this.pendingProgress.path = path;
       this.pendingProgress.body = body;
@@ -296,7 +296,7 @@ export class Library {
     this.reportTail = this.reportTail.then(async (): Promise<void> => {
       if (task === this.pendingProgress) this.pendingProgress = undefined;
       if (version !== this.accountVersion) return;
-      try { await this.request(task.path, task.body); } catch (_) { /* Keep playback independent of reporting. */ }
+      try { await this.request(task.path, task.body, remove); } catch (_) { /* Keep playback independent of reporting. */ }
     });
   }
 
@@ -314,7 +314,7 @@ export class Library {
           usingProxy: { host: this.privateRoute.httpHost, port: this.privateRoute.httpPort } as connection.HttpProxy
         } : {})
       });
-      if (path.startsWith('/Sessions/Playing') && result.responseCode === 204) return '';
+      if ((path.startsWith('/Sessions/Playing') || remove) && result.responseCode === 204) return '';
       if (path.startsWith('/LiveTv/') && (remove || body !== undefined) &&
         (result.responseCode === 204 || result.responseCode === 201)) return '';
       if (result.responseCode !== 200 || typeof result.result !== 'string') throw new Error('Server request failed');
@@ -504,7 +504,9 @@ export class Library {
     const routes = new Map<string, ReportRoute>();
     const bind = (url: string, method: string): string => {
       if (!url || !id) return url;
-      const session = util.generateRandomUUID();
+      // Plex already assigned the session when constructing the fallback.
+      const matchSession = /[?&]session=([a-zA-Z0-9-]+)(?:&|$)/.exec(url);
+      const session = this.plex ? (matchSession ? matchSession[1] : '') : util.generateRandomUUID();
       const match = /[?&]MediaSourceId=([^&]+)/.exec(url);
       const source = match ? decodeURIComponent(match[1]) : undefined;
       const bound = this.plex ? url : url + '&PlaySessionId=' + session +
@@ -518,7 +520,7 @@ export class Library {
     let active = '';
     let last = 0;
     let paused = false;
-    const report = (address: string, state: string, time: number, duration: number): void => {
+    const update = (address: string, state: string, time: number, duration: number): void => {
       const route = routes.get(address);
       if (!route || !id || version !== this.accountVersion || !Number.isSafeInteger(time) || time < 0 ||
           !Number.isSafeInteger(duration) || duration <= 0 || !Number.isSafeInteger(duration * 10000)) return;
@@ -538,6 +540,24 @@ export class Library {
         const body = JSON.stringify({ ItemId: id, MediaSourceId: route.source, PlaySessionId: route.session,
           PositionTicks: position * 10000, IsPaused: paused, CanSeek: true, PlayMethod: route.method });
         this.enqueueReport('/Sessions/Playing' + (stop ? '/Stopped' : start ? '' : '/Progress'), body, !start && !stop);
+      }
+    };
+    const report = (address: string, state: string, time: number, duration: number): void => {
+      const route = routes.get(address);
+      if (!route || version !== this.accountVersion) return;
+      update(address, state, time, duration);
+      // Failed preparation can leave an encoder running without a duration
+      // or a playing event. Only the attempted conversion owns this cleanup.
+      if (route.method !== 'Transcode' || (state !== 'stopped' && state !== 'completed')) return;
+      routes.delete(address);
+      if (active === address) active = '';
+      if (!route.session) return;
+      if (this.plex) {
+        this.enqueueReport('/video/:/transcode/universal/stop?session=' + encodeURIComponent(route.session),
+          undefined, false);
+      } else {
+        this.enqueueReport('/Videos/ActiveEncodings?deviceId=' + encodeURIComponent(this.device) +
+          '&playSessionId=' + encodeURIComponent(route.session), undefined, false, true);
       }
     };
     return { url: url, fallback: fallback, report: report };

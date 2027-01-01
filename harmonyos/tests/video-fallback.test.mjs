@@ -305,7 +305,8 @@ test("library playback reports each private route in order and stops rejected co
   const client = new Library("https://host/media", false, {proxy});
   const rows = [];
   const id = "a+/b&x=1%2F";
-  client.request = async (path, body) => {
+  client.request = async (path, body, remove) => {
+    if (remove) { rows.push({path, remove}); return ""; }
     if (!body) return JSON.stringify({Items:[{Id:"movie", MediaType:"Video", Name:"Film", MediaSources:[
       {Id:id, RunTimeTicks:600000000},
       {Id:"alternate", Container:"mp4", RunTimeTicks:600000000, MediaStreams:[{Type:"Video",Codec:"h264",VideoRangeType:"SDR"}]},
@@ -331,6 +332,10 @@ test("library playback reports each private route in order and stops rejected co
     plan.report(url,"stopped",5000,60000);
   }
   await client.reportTail;
+  const release = rows.pop();
+  const encoded = new URL(urls[2]).searchParams;
+  assert.deepEqual(release, {remove:true, path:"/Videos/ActiveEncodings?deviceId=" + encoded.get("DeviceId") +
+    "&playSessionId=" + encoded.get("PlaySessionId")});
   assert.deepEqual(rows.map(r=>r.path),Array(3).fill(["/Sessions/Playing","/Sessions/Playing/Progress","/Sessions/Playing/Stopped"]).flat());
   assert.deepEqual(rows.filter(r=>r.IsPaused).map(r=>r.MediaSourceId),[id,"alternate",id]);
   assert.equal(rows.at(-1).PlayMethod,"Transcode");
@@ -355,4 +360,26 @@ test("Plex progress stays with the item and expires at account change", async ()
   assert.deepEqual(rows.map(row=>row.searchParams.get("state")),["playing","stopped"]);
   assert.equal(rows[1].searchParams.get("time"),"60000");
   assert.equal(rows[1].searchParams.get("key"),"/library/metadata/42");
+});
+
+test("failed Plex preparation releases the exact manifest session once and ignores stale callbacks", async () => {
+  const client = new Library("https://host", true);
+  const entry = {id:"/library/parts/1/1/movie.mp4", reportId:"42"};
+  client.fallbackUrls = () => [{url:"https://host/video/:/transcode/universal/start.m3u8?session=owned-42",signal:"encode"}];
+  const rows = [];
+  client.request = async (path, body, remove) => { rows.push([path,body,remove]); throw Error("offline"); };
+  const plan = client.playbackPlan(entry);
+  const address = plan.fallback[0].url;
+  plan.report(plan.url,"stopped",0,0);
+  plan.report(address + "x","stopped",0,0);
+  plan.report(address,"stopped",0,0);
+  plan.report(address,"playing",1,5000);
+  plan.report(address,"stopped",0,0);
+  await client.reportTail;
+  assert.deepEqual(rows,[["/video/:/transcode/universal/stop?session=owned-42",undefined,false]]);
+  const stale = client.playbackPlan(entry);
+  await client.login("","new");
+  stale.report(address,"stopped",0,0);
+  await client.reportTail;
+  assert.equal(rows.length,1);
 });

@@ -334,7 +334,10 @@ struct Player {
               state === 'playing' ? PiPWindow.PiPControlStatus.PLAY : PiPWindow.PiPControlStatus.PAUSE);
           }
         } catch (error) {
-          if (this.player === player && !retryFormat(error as BusinessError)) this.status = 'Playback could not start.';
+          if (this.player === player && !retryFormat(error as BusinessError)) {
+            this.stopReport?.();
+            this.status = 'Playback could not start.';
+          }
         }
       });
       player.on('videoSizeChange', (width: number, height: number) => {
