@@ -17,8 +17,12 @@ const output = document.querySelector("#output");
 const status = document.querySelector("#status");
 const strength = document.querySelector("#strength");
 let openSequence = 0;
-let objectURL = "", finishOffline;
+let objectURL = "", finishOffline, currentPlayback;
+window.addEventListener("pagehide", () => currentPlayback?.stop?.());
 function retireFile() {
+  currentPlayback?.stop?.();
+  currentPlayback = undefined;
+  video.onplaying = video.onpause = video.onseeked = null;
   finishOffline?.();
   finishOffline = undefined;
   if (objectURL) URL.revokeObjectURL(objectURL);
@@ -120,12 +124,13 @@ setupLibrary(playVideo, () => {
   video.load();
 }, privateRequest, privateStorage);
 
-function playVideo(mediaURL, onComplete, fallbackURL, resumeSeconds, onProgress) {
+function playVideo(mediaURL, onComplete, fallbackURL, resumeSeconds, onProgress, playback) {
   retireFile();
+  currentPlayback = playback;
   if (mediaURL.startsWith("blob:")) objectURL = mediaURL;
   const sequence = ++openSequence;
   return playWithRecovery({
-    mediaURL, fallbackURL, video, onComplete, resumeSeconds, onProgress,
+    mediaURL, fallbackURL, video, onComplete, resumeSeconds, onProgress, playback,
     current: () => sequence === openSequence,
     source: url => smoothing.setSource(url),
     start: () => { if (strength.value !== "off") smoothing.start().catch(() => {}); },

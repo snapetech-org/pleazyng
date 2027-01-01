@@ -1,4 +1,5 @@
 // Keep credentials in this WebView session. Never display authenticated URLs.
+import { libraryPlayback, reportQueue } from "./playback-session.js";
 import { createDvr, setupDvr } from "./dvr.js";
 import { parsePrivateProfile } from "./private-profile.js";
 export const demoServer = "https://demo.jellyfin.org/stable";
@@ -199,6 +200,8 @@ export async function connect(provider, address, username, password, privateProx
     return saved.seconds;
   }
   const recovery = new WeakMap();
+  const videoIds = new WeakMap();
+  const reports = reportQueue(request);
   const refused = new WeakSet();
   function remember(row, signal, path) {
     if (!signal) return;
@@ -386,8 +389,10 @@ export async function connect(provider, address, username, password, privateProx
         const duration = item.Media[0].duration ?? item.duration;
         if (item.Media[0].Part.length !== 1) continue;
         if (["movie", "episode", "clip"].includes(item.type) && typeof item.ratingKey === "string" &&
-            /^[1-9]\d{0,18}$/.test(item.ratingKey))
+            /^[1-9]\d{0,18}$/.test(item.ratingKey)) {
+          videoIds.set(row, item.ratingKey);
           remember(row, "encode", plexEncode(item.ratingKey, device));
+        }
         if (!(duration > 0)) continue;
         for (const m of item.Media.slice(1)) {
           const key = m?.Part?.[0]?.key;
@@ -409,13 +414,16 @@ export async function connect(provider, address, username, password, privateProx
       const data = item.UserData;
       const sources = Array.isArray(item.MediaSources) ? item.MediaSources : [];
       const original = sources[0]?.Id;
-      const selected = typeof original === "string" && /^[\w-]+$/.test(original) ? "&MediaSourceId=" + original : "";
+      const selected = typeof original === "string" && /^[\x21-\x7e]{1,128}$/.test(original)
+        ? "&MediaSourceId=" + encodeURIComponent(original) : "";
       items.push(video([item.SeriesName, item.Name].filter(Boolean).join(" · "),
         "/Videos/" + item.Id + "/stream?Static=true" + selected + "&api_key=",
         data?.Played ?? (data?.PlayCount > 0), data?.PlaybackPositionTicks, item.RunTimeTicks,
         (item.PartCount ?? 1) === 1, sources[0]?.RunTimeTicks));
+      if ((item.PartCount ?? 1) === 1) videoIds.set(items.at(-1), item.Id);
       const direct = sources[0]?.SupportsDirectPlay;
-      if (direct != null && !streamFlag(direct)) refused.add(items.at(-1));
+      const invalidSource = original != null && original !== "" && !selected;
+      if (invalidSource || (direct != null && !streamFlag(direct))) refused.add(items.at(-1));
       const duration = sources[0]?.RunTimeTicks ?? item.RunTimeTicks;
       for (const m of sources.slice(1)) {
         if (!sources[0] || item.PartCount > 1) break;
@@ -427,7 +435,7 @@ export async function connect(provider, address, username, password, privateProx
           "/Videos/" + item.Id + "/stream?Static=true&MediaSourceId=" + m.Id + "&api_key=");
       }
       const transcode = sources[0]?.SupportsTranscoding;
-      if (transcode != null && !streamFlag(transcode)) continue;
+      if (invalidSource || (transcode != null && !streamFlag(transcode))) continue;
       remember(items.at(-1), "encode", "/Videos/" + item.Id + "/master.m3u8?VideoCodec=h264&AudioCodec=aac" +
         "&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false&VideoBitrate=12000000&DeviceId=" + device + selected + "&api_key=");
     }
@@ -471,6 +479,10 @@ export async function connect(provider, address, username, password, privateProx
       delete item.resumeSeconds;
     },
     stream,
+    playbackSession(item, hdr = false) {
+      return libraryPlayback({urls: this.playbackUrls(item, hdr), id: videoIds.get(item), plex, device,
+        randomId, queue: reports, connected: () => !!token});
+    },
     playbackUrls(item, hdr = false) {
       const original = stream(item);
       const alternatives = fallbacks(item, hdr);
@@ -481,6 +493,7 @@ export async function connect(provider, address, username, password, privateProx
     async logout() {
       checkpoints.clear();
       token = "";
+      await reports.drained();
       if (provider === "Jellyfin" || provider === "Emby") await request("/Sessions/Logout", "POST").catch(() => {});
     },
   };
@@ -525,12 +538,14 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
     resetDvr();
     stopPairing();
     if (session) clear();
-    if (privateToken) privateRequest({op:"stop",token:privateToken}).catch(() => {});
+    // Keep the old tunnel available until its final report and logout drain.
+    const closing = session?.logout();
+    const token = privateToken;
+    if (token) Promise.resolve(closing).then(() => privateRequest({op:"stop",token})).catch(() => {});
     privateToken = undefined;
     privateProxy = "";
     privateRouteKey = "";
     privateRouteConfig = "";
-    session?.logout();
     session = page = undefined;
     playingMusic = false;
     musicQuery = "";
@@ -873,7 +888,8 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       byId("toggle").focus();
       return;
     }
-    const [first, ...remaining] = owner.playbackUrls(item, globalThis.matchMedia?.("(video-dynamic-range: high)")?.matches);
+    const playback = owner.playbackSession(item, globalThis.matchMedia?.("(video-dynamic-range: high)")?.matches);
+    const [first, ...remaining] = playback.urls;
     if (!first) {
       message.textContent = "No compatible video copy or server conversion is available.";
       return;
@@ -892,7 +908,7 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       const watched = item.watched;
       owner.progress(item, seconds, duration);
       if (watched !== item.watched) refreshLabel();
-    });
+    }, playback);
     byId("toggle").focus();
   };
 }
