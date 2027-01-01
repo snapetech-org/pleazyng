@@ -1418,6 +1418,14 @@ require(
     "iOS profile preflight must stay separate, approved tvOS repair retained, and package builds separated from versioned releases",
 )
 ios_store_preflight = job("preflight-ios-store-signing")
+ios_store_gate = ios_store_preflight.split("    runs-on:", 1)[0]
+require(
+    "needs.validate-trusted-ref.result == 'success'" in ios_store_gate
+    and "needs.validate-trusted-ref.outputs.include_apple_store_build == 'true'" in ios_store_gate
+    and "inputs.include_apple_store_build" not in ios_store_gate
+    and "(inputs.runner_pool == 'hybrid' || inputs.runner_pool == 'private' || inputs.runner_pool == 'public')" in ios_store_gate,
+    "iOS preflight must use the resolved signing decision and expose the requested pool to the broker",
+)
 ios_store_entitlements = named_step(ios_store_preflight, "Check actual iOS Store entitlements")
 require(
     "id: ios-store-preflight" in ios_store_entitlements
