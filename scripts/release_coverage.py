@@ -41,12 +41,20 @@ def missing_assets(names: set[str], *, published_tag: str = "") -> list[str]:
     # Apple-only recovery preserves immutable historical downloads. Never demand
     # a new PS5 binary from a release that shipped before this target existed.
     tag = re.fullmatch(r"v([0-9]+)\.([0-9]+)\.([0-9]+)", published_tag)
+    # Fire tablet and Automotive variants first shipped in v3.0.61. Preserve
+    # earlier immutable releases without requiring assets they never produced.
+    before_amazon_variants = tag is not None and tuple(map(int, tag.groups())) < (3, 0, 61)
     before_ps5 = tag is not None and tuple(map(int, tag.groups())) <= (3, 0, 61)
     before_new_consoles = tag is not None and tuple(map(int, tag.groups())) < (3, 0, 64)
     return [f"{platform}: {pattern}" for platform, patterns in REQUIRED.items()
             if platform != "PS5" or not before_ps5
             if platform not in ("Switch 2", "Xbox Series S/X") or not before_new_consoles
-            for pattern in patterns if not any(fnmatch.fnmatchcase(name, pattern) for name in names)]
+            for pattern in patterns
+            if not (platform == "Amazon Fire OS" and before_amazon_variants and pattern in {
+                "pleazyng-amazon-tablet.apk", "pleazyng-amazon-tablet-provenance.json",
+                "pleazyng-amazon-automotive.apk", "pleazyng-amazon-automotive-provenance.json",
+            })
+            if not any(fnmatch.fnmatchcase(name, pattern) for name in names)]
 
 
 def main() -> int:

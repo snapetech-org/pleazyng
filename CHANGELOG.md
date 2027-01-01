@@ -9,6 +9,8 @@
 
 - Premiumize torrent preparation now recovers interrupted direct-link requests from the saved info hash without creating a stored cloud transfer.
 
+- Google Play reconciliation respects when Fire tablet and Automotive packages first shipped and skips stale releases after a newer Production delivery, preserving immutable release coverage without attempting a Play rollback.
+
 - Karaoke catalog entries preserve media-server disc numbers through profile storage and CSV/XML songbook exports. Search supports disc numbers and a matching filter, and partial media-server search failures no longer discard results from healthy servers.
 
 - Roku music paging now uses library totals consistently, and its test toolchain replaces vulnerable archive and URI-decoding dependencies.

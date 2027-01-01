@@ -58,6 +58,10 @@ The controller requires all mandated platform assets, the signed Play bundle,
 checksum manifest, matching immutable pubspec version and ancestry on canonical
 main. Drafts, prereleases and incomplete releases are not delivered. An older
 incomplete release records its own error without blocking a later complete one.
+Once a later version has a successful Production receipt, older eligible tags
+that would otherwise be dispatched are recorded as superseded; reconciliation
+does not attempt to roll the Play track backward. Pending, cooldown,
+manual-review and unavailable-receipt states retain their existing handling.
 Successful completed-track runs are idempotent; successful draft uploads do not
 count as completed distribution. The controller applies a two-minute cooldown
 after a non-successful completed run, then checks the latest publisher receipt

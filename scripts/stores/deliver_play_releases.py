@@ -276,7 +276,13 @@ def main():
                 receipt['errors'].append({'tag': tag, 'error': str(error)})
         runs = pages(f"actions/workflows/{WORKFLOW}/runs?event=workflow_dispatch&per_page=100", "workflow_runs") if candidates else []
         now = dt.datetime.now(dt.timezone.utc)
-        for build, tag, release in sorted(candidates, key=lambda item: (item[0], item[1])):
+        ordered_candidates = sorted(candidates, key=lambda item: (item[0], item[1]))
+        highest_delivered_build = max(
+            (build for build, tag, _ in ordered_candidates
+             if delivery_state(runs, tag, now, track) == "delivered"),
+            default=None,
+        )
+        for build, tag, release in ordered_candidates:
             state = delivery_state(runs, tag, now, track)
             digest = release_bundle_sha256(release)
             if state == "dispatch":
@@ -285,11 +291,15 @@ def main():
                     state = "manual_review"
                 elif prior_run == "receipt_unavailable":
                     state = "receipt_unavailable"
+            if state == "dispatch" and highest_delivered_build is not None and build < highest_delivered_build:
+                state = "superseded"
             record = {"tag": tag, "version_code": build, "state": state}
             if state == "manual_review":
                 record["reason"] = "previous_upload_edit_unavailable"
             elif state == "receipt_unavailable":
                 record["reason"] = "prior_delivery_receipt_unavailable"
+            elif state == "superseded":
+                record["reason"] = "newer_version_already_delivered"
             receipt["releases"].append(record)
             if state == "dispatch" and args.dispatch:
                 gh("workflow", "run", WORKFLOW, "--repo", REPOSITORY, "--ref", "main",
