@@ -214,6 +214,8 @@ test("Plex retries one explicit non-Dolby encode per range and preserves the ser
     {...copy(25, "HDR10"), Part: [{...copy(25, "HDR10").Part[0], Stream: [
       {streamType: 1, videoRangeType: "HDR10", default: true},
       {streamType: "1", selected: "1", DOVIProfile: 5}]}]},
+    copy(26, "HDR", "hevc", {colorTrc: "bt709"}),
+    copy(27, "HDR10", "hevc", {colorTrc: " HLG "}),
     copy(11, "HDR10Plus", "hevc", {colorTrc: "arib-std-b67"}),
     copy(12, "HLG", "hevc", {colorTrc: "smpte2084"}),
     copy(13, "SDR", "hevc", {colorTrc: "smpte2084"}),
@@ -228,7 +230,7 @@ test("Plex retries one explicit non-Dolby encode per range and preserves the ser
     copy(22, "SDR", "h264", {videoRange: "HDR10"}),
     copy(23, "HDR10", "hevc", {videoRange: "HLG"}),
     copy(24, "Unknown", "hevc", {videoRange: "HLG", colorTrc: "smpte2084"}),
-    copy(3,"SDR","h264"), copy(4,"hlg","hevc",{colorTrc:"ARIB-STD-B67", DOVIPresent: "0"}), copy(5,"Unknown","hevc",{videoRange:" HDR 10 "}), copy(6,"","hevc",{videoRange:"HDR10+"}),
+    copy(3,"SDR","h264"), copy(4,"hlg","hevc",{colorTrc:" HLG ", DOVIPresent: "0"}), copy(5,"Unknown","hevc",{videoRange:" HDR 10 "}), copy(6,"","hevc",{videoRange:"HDR10+"}),
     copy(7,"HDR10"), {...copy(8,"HDR10Plus"),duration:93001},
   ]}]}});
   const client = await connect("Plex","https://host","","secret");

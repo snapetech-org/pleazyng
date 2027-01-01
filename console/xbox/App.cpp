@@ -169,17 +169,18 @@ Source inspect(JsonObject const& media, bool plex) {
         s.el=plex?flag(video,L"DOVIELPresent"):flag(video,L"ElPresentFlag") || flag(video,L"DvElPresentFlag");
         s.rpu=plex?flag(video,L"DOVIRPUPresent"):
             flag(video,video.HasKey(L"RpuPresentFlag")?L"RpuPresentFlag":L"DvRpuPresentFlag");
-        S range=lower(str(video,L"VideoRangeType")+str(video,L"VideoRange"));
-        if(plex)range+=lower(str(video,L"videoRangeType")+str(video,L"videoRange"));
+        S primary=lower(str(video,L"VideoRangeType"));
+        S secondary=lower(str(video,L"VideoRange"));
+        S plexType=plex?lower(str(video,L"videoRangeType")):S{};
+        S plexRange=plex?lower(str(video,L"videoRange")):S{};
+        S range=primary+L" "+secondary+L" "+plexType+L" "+plexRange;
         S curve=lower(str(video,plex?L"colorTrc":L"ColorTransfer"));
         s.dolby=flag(video,L"DOVIPresent") || s.el || s.rpu || s.compatibility ||
             dolbyTag(codec) || dolbyTag(lower(str(video,plex?L"codecTag":L"CodecTag"))) ||
             dolbyTag(lower(str(video,plex?L"codecTagString":L"CodecTagString"))) ||
             (plex && dolbyTag(lower(str(video,L"codecID")))) ||
             range.find(L"dovi")!=S::npos || range.find(L"dolby")!=S::npos;
-        if (curve==L"smpte2084" || range.find(L"hdr10")!=S::npos) s.transfer=Transfer::pq;
-        else if (curve==L"arib-std-b67" || range.find(L"hlg")!=S::npos) s.transfer=Transfer::hlg;
-        else if (curve==L"bt709") s.transfer=Transfer::sdr;
+        s.transfer=sourceTransfer({primary,secondary,plexType,plexRange,curve},s.dolby || s.profile!=0);
     }
     s.hevc=codec==L"hevc" || codec==L"h265" || codec==L"dvhe" || codec==L"dvh1";
     return s;

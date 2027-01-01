@@ -895,9 +895,9 @@ function VideoBaseSignal(kind as dynamic, transfer as dynamic) as integer
     if kind = "SDR" or kind = "DOVIWITHSDR" then rangeId = 2
     if kind = "HLG" or kind = "DOVIWITHHLG" then rangeId = 4
     transferId = 0
-    if transfer = "smpte2084" then transferId = 1
-    if transfer = "bt709" or transfer = "smpte170m" then transferId = 2
-    if transfer = "arib-std-b67" then transferId = 4
+    if transfer = "smpte2084" or transfer = "st2084" or transfer = "smpte-st-2084" or transfer = "pq" then transferId = 1
+    if transfer = "bt709" or transfer = "bt.709" or transfer = "smpte170m" then transferId = 2
+    if transfer = "arib-std-b67" or transfer = "hlg" then transferId = 4
     if rangeId = 0 then return transferId
     if transferId <> 0 and rangeId <> transferId then return -1
     return rangeId
@@ -929,7 +929,7 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     if secondaryId > 0 and (primaryId = 0 or Left(secondary, 4) = "DOVI") then kind = secondary
     transfer = track.colorTrc
     if transfer = invalid then transfer = track.ColorTransfer
-    if transfer <> invalid then transfer = LCase(transfer.ToStr())
+    if transfer <> invalid then transfer = LCase(transfer.ToStr().Trim())
     signal = VideoBaseSignal(kind, transfer)
     if signal < 0 then return 0
     el = VideoFlag(track.DOVIELPresent) = true or VideoFlag(track.DvElPresentFlag) = true or VideoFlag(track.ElPresentFlag) = true
@@ -965,6 +965,7 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
         if compat = 1 and display.HDR10 = true then return 3
         return 0
     end if
+    if (kind = "HDR" or secondary = "HDR") and (signal = 0 or signal = 2) then return 0
     if signal = 4
         if display.HLG = true then return 4
         return 0

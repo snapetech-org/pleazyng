@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include <initializer_list>
 #include <string_view>
 
 namespace pleazyng {
@@ -71,7 +72,31 @@ constexpr PanePath paneRecovery(PanePath attempted, bool needsReshape, bool serv
     if(server&&(attempted==PanePath::embedded||attempted==PanePath::original))return PanePath::convert;
     return PanePath::unavailable;
 }
-enum class Transfer { unknown, sdr, pq, hlg };
+enum class Transfer { unknown, sdr, pq, hlg, ambiguous };
+
+// Combine lowercased server labels independently. A generic HDR label
+// alone identifies neither PQ nor HLG. Dolby bases have their own IDs.
+constexpr Transfer sourceTransfer(std::initializer_list<std::wstring_view> tags, bool dolby) {
+    Transfer result=Transfer::unknown;
+    bool hdr=false;
+    for(auto tag : tags) {
+        auto first=tag.find_first_not_of(L" \t\r\n");
+        if(first==tag.npos)continue;
+        tag=tag.substr(first,tag.find_last_not_of(L" \t\r\n")-first+1);
+        Transfer next;
+        if(tag==L"hdr"){hdr=true;continue;}
+        if(tag==L"smpte2084" || tag==L"smpte-st-2084" || tag==L"st2084" || tag==L"pq" ||
+           tag.find(L"hdr10")!=tag.npos || tag.find(L"hdr 10")!=tag.npos)next=Transfer::pq;
+        else if(tag==L"arib-std-b67" || tag.find(L"hlg")!=tag.npos)next=Transfer::hlg;
+        else if(tag==L"bt709" || tag==L"bt.709" || tag==L"smpte170m" ||
+                tag==L"sdr" || tag==L"doviwithsdr")next=Transfer::sdr;
+        else continue;
+        if(result!=Transfer::unknown && next!=result)return Transfer::ambiguous;
+        result=next;
+    }
+    if(hdr && (result==Transfer::sdr || (!dolby && result==Transfer::unknown)))return Transfer::ambiguous;
+    return result;
+}
 struct Source {
     unsigned width{}, height{}, profile{}, compatibility{};
     bool hevc{}, dolby{}, el{}, rpu{}, audio{};
@@ -84,6 +109,7 @@ struct Capabilities {
 constexpr Path select(Source s, Capabilities c) {
     if (s.audio) return Path::original;
     const Path recover = c.server ? Path::convert : Path::unavailable;
+    if (s.transfer == Transfer::ambiguous) return recover;
     if (s.width > 3840 || s.height > 2160 ||
         ((s.width > 1920 || s.height > 1080) && !c.uhd) ||
         (s.hevc && !c.main10)) return recover;

@@ -67,7 +67,9 @@ function alternateSignal(track, codec) {
   const primary = videoRange(track?.VideoRangeType ?? track?.videoRangeType);
   const secondary = videoRange(track?.VideoRange ?? track?.videoRange);
   const range = !primary || (primary === "hdr" && secondary.length > 0) ? secondary : primary;
-  const transfer = String(track?.ColorTransfer ?? track?.colorTrc ?? "").toLowerCase();
+  const rawTransfer = String(track?.ColorTransfer ?? track?.colorTrc ?? "").trim().toLowerCase();
+  const transfer = /^(pq|st2084|smpte-st-2084)$/.test(rawTransfer) ? "smpte2084" :
+    rawTransfer === "hlg" ? "arib-std-b67" : rawTransfer === "bt.709" ? "bt709" : rawTransfer;
   // A partial Dolby record can survive even when the server omits the profile.
   if (track?.DOVIProfile != null || track?.DvProfile != null ||
     track?.DOVIBLCompatID != null || track?.DvBlSignalCompatibilityId != null ||
@@ -88,6 +90,7 @@ function alternateSignal(track, codec) {
   const hlg = range === "hlg";
   const sdr = range === "sdr";
   const standard = transfer === "bt709" || transfer === "smpte170m";
+  if (range === "hdr" && standard) return null;
   if ((pq || hlg || sdr) && transfer && transfer !== "unknown" && transfer !== "unspecified") {
     if ((pq && transfer !== "smpte2084") || (hlg && transfer !== "arib-std-b67") ||
       (sdr && !standard)) return null;

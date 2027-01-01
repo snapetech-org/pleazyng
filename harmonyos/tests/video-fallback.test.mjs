@@ -20,6 +20,8 @@ test("Plex chooses one compatible copy per range without mixing cuts or retainin
     {...copy(25, "HDR10"), Part: [{...copy(25, "HDR10").Part[0], Stream: [
       {streamType: 1, videoRangeType: "HDR10", default: true},
       {streamType: "1", selected: "1", DOVIProfile: 5}]}]},
+    copy(26, "HDR", "hevc", {colorTrc: "bt709"}),
+    copy(27, "HDR10", "hevc", {colorTrc: " HLG "}),
     copy(11, "HDR10Plus", "hevc", {colorTrc: "arib-std-b67"}),
     copy(12, "HLG", "hevc", {colorTrc: "smpte2084"}),
     copy(13, "SDR", "hevc", {colorTrc: "smpte2084"}),
@@ -35,7 +37,7 @@ test("Plex chooses one compatible copy per range without mixing cuts or retainin
     copy(23, "HDR10", "hevc", {videoRange: "HLG"}),
     copy(24, "Unknown", "hevc", {videoRange: "HLG", colorTrc: "smpte2084"}),
     {...copy(3, "HDR10"), duration: 91001}, copy(4, "Unknown", "hevc", {videoRange: " HLG "}), copy(5, "", "h264", {videoRange: "SDR"}),
-    copy(6, "hdr10", "hevc", {colorTrc: "SMPTE2084", DOVIPresent: "0"}), copy(7, "HDR10Plus"), copy(8, "HDR10"), copy(9, "SDR")];
+    copy(6, "hdr10", "hevc", {colorTrc: " SMPTE-ST-2084 ", DOVIPresent: "0"}), copy(7, "HDR10Plus"), copy(8, "HDR10"), copy(9, "SDR")];
   client.request = async () => JSON.stringify({MediaContainer: {Metadata: [{title: "Film", Media}]}});
   const {entries: [row]} = await client.browse("/library/sections/1/all", 0);
   const choices = client.fallbackUrls(row);

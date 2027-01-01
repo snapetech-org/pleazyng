@@ -8,6 +8,10 @@ sub Main()
     full = {DolbyVision:true, HDR10:true, Hdr10Plus:true, HLG:true}
     pq = {HDR10:true}
     sdr = {}
+    if VideoSignalRank({VideoRange:"HDR"}, "hevc", sdr) <> 0 then FailVideo("generic HDR on SDR")
+    if VideoSignalRank({VideoRange:"HDR", ColorTransfer:"bt709"}, "hevc", full) <> 0 then FailVideo("HDR with SDR transfer")
+    if VideoSignalRank({VideoRange:"HDR", ColorTransfer:" ST2084 "}, "hevc", pq) <> 5 then FailVideo("identified PQ")
+    if VideoSignalRank({VideoRange:"HDR10", ColorTransfer:"HLG"}, "hevc", full) <> 0 then FailVideo("conflicting transfer")
     if VideoSignalRank({VideoRange:" HLG "}, "hevc", pq) <> 0 then FailVideo("HLG on PQ only display")
     if VideoSignalRank({VideoRange:"HDR 10"}, "hevc", pq) <> 5 then FailVideo("Emby HDR 10")
     if VideoSignalRank({VideoRangeType:"Unknown", VideoRange:"HDR10+"}, "hevc", full) <> 6 then FailVideo("secondary HDR10+")
