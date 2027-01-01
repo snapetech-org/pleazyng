@@ -268,9 +268,13 @@ class KaraokeFormats {
     }
 
     final lines = <LyricLine>[];
-    for (final p in root.descendants.whereType<XmlElement>().where(
-      (e) => e.name.local == 'p' && e.name.namespaceUri == ttmlNamespace,
-    )) {
+    final bodies = root.children.whereType<XmlElement>().where(
+      (e) => e.name.local == 'body' && e.name.namespaceUri == ttmlNamespace,
+    );
+    final paragraphs = bodies
+        .expand((body) => body.descendants.whereType<XmlElement>())
+        .where((e) => e.name.local == 'p' && e.name.namespaceUri == ttmlNamespace);
+    for (final p in paragraphs) {
       final spans = <LyricSpan>[];
       void visit(XmlNode node, XmlElement owner) {
         if (node is XmlText) {
