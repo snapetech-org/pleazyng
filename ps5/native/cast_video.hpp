@@ -46,7 +46,7 @@
             for(auto s=sources->child;s;s=s->next){
                 if(!direct.source.empty() && direct.source!=str(s,"Id"))continue;
                 if(fits(intField(s,"Bitrate"),intField(s,"Width"),intField(s,"Height")))return direct;
-                if(cJSON_IsFalse(prop(s,"SupportsTranscoding")))continue;
+                if(!plz_can_transcode(s))continue;
                 out.source=safeId(str(s,"Id"));
                 if(!out.source.empty())break;
             }

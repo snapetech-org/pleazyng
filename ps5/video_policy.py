@@ -18,9 +18,12 @@ def wire(app, replace):
             server->plz_route[c]=(cand[c].score==200 || cand[c].score==10)?2:1;
         }""")
     ms = app / "addons/src/addon_emby.c"
+    replace(ms, '#include "cJSON.h"', '#include "cJSON.h"\n#include "pleazyng/media_capability.h"')
+    replace(ms, 'if (!strcmp(type, "Video") && !vs) vs = s;',
+            'if (!strcmp(type, "Video") && plz_video_priority(s)>plz_video_priority(vs)) vs = s;')
     replace(ms, "        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);",
             """        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);
-        ch->plz_no_transcode=cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(ms,"SupportsTranscoding"));""")
+        ch->plz_no_transcode=!plz_can_transcode(ms);""")
     replace(ms,"    if (n > 0) {\n        evo_stream_choice_t tc;",
             "    if (n > 0 && !ch[0].plz_no_transcode) {\n        evo_stream_choice_t tc;")
     launch = app / "core/src/screens/LaunchScreen.cpp"

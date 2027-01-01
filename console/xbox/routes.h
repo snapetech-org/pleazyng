@@ -17,6 +17,15 @@ constexpr bool pinSource(bool hasSource,std::wstring_view id) {
     return hasSource && id.find_first_not_of(L" \t\r\n")!=id.npos;
 }
 
+// Explicit string flags arrive as lowercase text. A missing
+// declaration preserves the existing server recovery route.
+constexpr bool conversionAllowed(std::wstring_view value) {
+    auto first=value.find_first_not_of(L" \t\r\n");
+    if(first==value.npos)return false;
+    value=value.substr(first,value.find_last_not_of(L" \t\r\n")-first+1);
+    return value==L"true" || value==L"1";
+}
+
 // Sparse stream metadata must not erase the source's decoder requirements.
 constexpr unsigned streamDimension(std::int64_t value,unsigned fallback) {
     if(value<=0)return fallback;

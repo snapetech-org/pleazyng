@@ -102,6 +102,9 @@ g++ -std=c++17 -pthread -I"$player/media/src" -I"$player/media/include" -I"$play
   ps5/tests/direct.cpp "${media[@]}" -o "$tmp/direct-test"
 (cd "$tmp" && ./direct-test)
 gcc -std=c11 -I"$player/addons/include" -c "$player/addons/src/cJSON.c" -o "$tmp/json.o"
+gcc -std=gnu11 -O1 -ffunction-sections -fdata-sections -Wl,--gc-sections "${flags[@]}" \
+    ps5/tests/media_capability.c "$player/addons/src/"{addon_emby,evo_provider_mgr}.c "$tmp/json.o" -lm -o "$tmp/media-capability"
+"$tmp/media-capability"
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -I"$player/addons/include" -I"$player/include" \
   ps5/tests/companion.cpp "$tmp/json.o" -lcrypto -pthread -o "$tmp/companion"
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -I"$player/addons/include" -I"$player/include" \

@@ -47,6 +47,7 @@ inline constexpr char plz_trakt_client[]="",plz_mal_client[]="",plz_simkl_client
 #include "evo_net.h"
 #include "evo_provider.h"
 #include "cJSON.h"
+#include "media_capability.h"
 #include "private_gateway.hpp"
 #include "companion_host.hpp"
 #include "cast.hpp"

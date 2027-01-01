@@ -1,6 +1,8 @@
 #include "routes.h"
 #include <cassert>
 using namespace pleazyng;
+static_assert(!conversionAllowed(L"") && conversionAllowed(L" true ") && conversionAllowed(L"1"));
+static_assert(!conversionAllowed(L"0") && !conversionAllowed(L" false ") && !conversionAllowed(L"trueX"));
 static_assert(!pinSource(false,L"item-id"));
 static_assert(!pinSource(true,L"  ") && !pinSource(true,L""));
 static_assert(pinSource(true,L"source-id"));
