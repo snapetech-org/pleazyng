@@ -48,8 +48,9 @@ export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 
         video.currentTime = resume;
     };
     source(url);
-    video.src = url;
+    playback?.begin?.(url);
     try {
+      video.src = url;
       await video.play();
     } catch (error) {
       return fail(error);

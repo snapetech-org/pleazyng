@@ -16,7 +16,7 @@ for (const provider of ["Jellyfin", "Emby"]) {
         MediaSources:[{Id:"main", RunTimeTicks:600000000}, {Id:"copy", Container:"mp4", RunTimeTicks:600000000,
           MediaStreams:[{Type:"Video",Codec:"h264",VideoRangeType:"SDR"}]}]}]});
       if (path.endsWith("Logout")) return Response.json({});
-      calls.push({url, path, method:options.method, body:JSON.parse(options.body)});
+      calls.push({url, path, method:options.method, body:options.body && JSON.parse(options.body)});
       return Response.json({});
     });
     const client = await connect(provider, "https://host/jf", "user", "pw", proxy);
@@ -49,6 +49,12 @@ for (const provider of ["Jellyfin", "Emby"]) {
     playback.stop();
     await client.logout();
     playback.update(mediaURL, 1, 60, "playing");
+    const release = calls.pop();
+    assert.equal(release.path, "/Videos/ActiveEncodings");
+    assert.equal(release.method, "DELETE");
+    assert.deepEqual(Object.fromEntries(new URL(release.url).searchParams), {
+      deviceId:new URL(playback.urls[2]).searchParams.get("DeviceId"), playSessionId:ids[2],
+    });
     assert.equal(calls.length, 7);
     assert.ok(calls.every(c => c.method === "POST" && !c.url.includes("secret") && c.body.ItemId === "film"));
     assert.deepEqual(calls.map(c => c.path.slice("/Sessions/Playing".length)), [
@@ -126,3 +132,29 @@ test("opaque source IDs round-trip once and malformed IDs cannot reopen an unpin
   }
   assert.deepEqual(invalid.map(plan => plan.urls), [[],[]]);
 });
+
+for (const plex of [false, true]) {
+  test("failed manifest releases only the attempted encoder before any frame, plex=" + plex, async () => {
+    const calls = [];
+    const queue = reportQueue(async (path, method = "GET") => {
+      calls.push([path, method]);
+      throw Error("unavailable");
+    });
+    const urls = ["https://host/media/master.m3u8", plex
+      ? "https://host/base/video/:/transcode/universal/start.m3u8?session=a%2Bb%26c"
+      : "https://host/base/Videos/id/master.m3u8"];
+    const playback = libraryPlayback({urls, id:"film", plex, device:"device", randomId:()=>"a+b&c",
+      queue, connected:()=>true});
+    playback.begin(playback.urls[0]);
+    playback.stop();
+    playback.begin("https://other/Videos/id/master.m3u8");
+    playback.stop();
+    const video = {play:async () => { throw Error("bad manifest"); }};
+    await playWithRecovery({video, mediaURL:playback.urls[1], current:()=>true, source(){}, message(){}, playback});
+    video.onerror();
+    playback.stop();
+    await queue.drained();
+    assert.deepEqual(calls, [plex ? ["/video/:/transcode/universal/stop?session=a%2Bb%26c", "GET"]
+      : ["/Videos/ActiveEncodings?deviceId=device&playSessionId=a%2Bb%26c", "DELETE"]]);
+  });
+}

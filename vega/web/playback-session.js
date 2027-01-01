@@ -30,9 +30,11 @@ export function libraryPlayback({urls, id, plex, device, randomId, queue, connec
       url.searchParams.set("PlaySessionId", session);
       url.searchParams.set("DeviceId", device);
     }
+    const converted = plex ? url.pathname.endsWith("/video/:/transcode/universal/start.m3u8")
+      : /\/Videos\/[^/]+\/master\.m3u8$/.test(url.pathname);
     routes.set(url.href, {
       session, source: url.searchParams.get("MediaSourceId"),
-      method: url.pathname.endsWith("/master.m3u8") ? "Transcode" : "DirectPlay",
+      method: converted ? "Transcode" : "DirectPlay",
     });
   }
   let route, position = 0, duration = 0, lastSent = 0, paused = false;
@@ -52,9 +54,25 @@ export function libraryPlayback({urls, id, plex, device, randomId, queue, connec
     };
     return queue.enqueue(heartbeat, "/Sessions/Playing" + (event ? "/" + event : ""), "POST", JSON.stringify(body));
   }
+  // A manifest can start an encoder before the first decoded frame. Track
+  // the attempted URL separately from the route that earned a start report.
+  let encoder;
+  function begin(url) {
+    const next = routes.get(url);
+    if (!next || !connected()) return;
+    if ((route && route !== next) || (encoder && encoder !== next)) stop();
+    if (next.method === "Transcode" && next.session) encoder = next;
+  }
   function stop() {
     if (route && connected()) send("Stopped");
     route = undefined;
+    if (encoder && connected()) {
+      const session = encoder.session;
+      if (plex) queue.enqueue(null, "/video/:/transcode/universal/stop?" + new URLSearchParams({session}));
+      else queue.enqueue(null, "/Videos/ActiveEncodings?" +
+        new URLSearchParams({deviceId:device, playSessionId:session}), "DELETE");
+    }
+    encoder = undefined;
   }
   function update(url, seconds, length, state) {
     const next = routes.get(url);
@@ -62,7 +80,7 @@ export function libraryPlayback({urls, id, plex, device, randomId, queue, connec
         length <= 0 || seconds < 0 || length > Number.MAX_SAFE_INTEGER / 10000000) return;
     if (route !== next) {
       if (state !== "playing") return;
-      stop();
+      begin(url);
     }
     position = Math.round(Math.min(seconds, length) * 1000);
     duration = Math.round(length * 1000);
@@ -79,5 +97,5 @@ export function libraryPlayback({urls, id, plex, device, randomId, queue, connec
       if (changed || state === "seek" || state === "pausedSeek" || now() - lastSent >= 10000) send("Progress");
     }
   }
-  return {urls: [...routes.keys()], update, stop};
+  return {urls: [...routes.keys()], begin, update, stop};
 }

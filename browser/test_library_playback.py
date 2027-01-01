@@ -9,10 +9,10 @@ def exercise_library_playback(browser, site, clip, until):
     origin = "https://library.example"
     selected = "edition/one+two&x=1"
     reports, stream_queries, errors = [], [], []
-    events = []
+    events, releases, attempts = [], [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     headers = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type",
-               "Access-Control-Allow-Methods": "GET, POST, OPTIONS"}
+               "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS"}
 
     def serve(route):
         request = route.request
@@ -25,10 +25,19 @@ def exercise_library_playback(browser, site, clip, until):
             route.fulfill(json={"AccessToken": "fixture", "User": {"Id": "viewer"}}, headers=headers)
         elif url.path == "/Items":
             route.fulfill(json={"Items": [{"Id": "film", "Name": "Session test", "RunTimeTicks": 120000000,
-                                          "MediaSources": [{"Id": selected}]}]}, headers=headers)
+                                          "MediaSources": [{"Id": selected}]},
+                                         {"Id": "convert", "Name": "Conversion test",
+                                          "MediaSources": [{"Id": "other", "SupportsDirectPlay": False}]}]}, headers=headers)
         elif url.path == "/Videos/film/stream":
             stream_queries.append(parse_qs(url.query))
             route.fulfill(path=clip, content_type="video/webm", headers=headers)
+        elif url.path == "/Videos/convert/master.m3u8":
+            attempts.append(parse_qs(url.query))
+            route.fulfill(status=415, headers=headers)
+        elif url.path == "/Videos/ActiveEncodings":
+            assert request.method == "DELETE" and "fixture" in request.headers["authorization"]
+            releases.append(parse_qs(url.query))
+            route.fulfill(status=204, headers=headers)
         elif url.path.startswith("/Sessions/Playing"):
             assert "fixture" in request.headers["authorization"] and not url.query
             reports.append((url.path, request.post_data_json))
@@ -52,10 +61,16 @@ def exercise_library_playback(browser, site, clip, until):
         until(page, "document.querySelector('video').currentTime > 0.25")
         with page.expect_request(origin + "/Sessions/Playing/Progress"):
             page.click("#toggle")
+        page.select_option("#videos", index=1)
+        with page.expect_response(origin + "/Videos/ActiveEncodings?*"):
+            page.click("#watch")
         with page.expect_response(origin + "/Sessions/Logout"):
             page.click("#logout")
         assert not errors, errors
         assert events.index("/Sessions/Playing/Stopped") < events.index("/Sessions/Logout")
+        assert attempts and releases == [{"deviceId": attempts[0]["DeviceId"],
+                                          "playSessionId": attempts[0]["PlaySessionId"]}]
+        assert events.index("/Sessions/Playing/Stopped") < events.index("/Videos/ActiveEncodings")
         assert stream_queries and reports[0][0] == "/Sessions/Playing"
         assert reports[-1][0] == "/Sessions/Playing/Stopped"
         assert sum(path.endswith("Stopped") for path, _ in reports) == 1
@@ -64,6 +79,6 @@ def exercise_library_playback(browser, site, clip, until):
         for _, body in reports:
             assert body["ItemId"] == "film" and body["MediaSourceId"] == selected
             assert [body["PlaySessionId"]] == stream_queries[0]["PlaySessionId"]
-        print("Browser library source, pause and ordered stop before logout passed")
+        print("Browser library source, pause, ordered stop and failed conversion cleanup passed")
     finally:
         page.close()
