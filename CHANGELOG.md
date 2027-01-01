@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Browser, Vega, HarmonyOS, Roku and Xbox now ask the server to release a video conversion when it
+  ends or fails to open. Reopening Xbox multiview gives each converted pane a fresh session.
+- The Flutter player now releases rejected Jellyfin and Emby Dolby Vision test conversions even
+  when the server refuses the playback stop report.
+
 - Browser, Vega, Roku and HarmonyOS now report library playback progress to the server as you play,
   pause and stop. Playback retries keep progress tied to the selected copy.
 - Fixed Jellyfin session tracking for mixed-case stream links in the Flutter app, rapid title changes

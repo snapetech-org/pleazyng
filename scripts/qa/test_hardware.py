@@ -41,6 +41,22 @@ class Reports(unittest.TestCase):
         for platform in ("android", "ios", "linux", "windows", "macos"):
             self.assertIn("mixed-case HLS", instructions(platform))
 
+    def test_encoder_release_scope_and_editions(self):
+        catalog = json.loads((hardware.HERE.parents[1] / "docs/product/capabilities.json").read_text())
+        for report in [*self.templates.values(), *dict(hardware.edition_reports(catalog, self.templates)).values()]:
+            platform = report["platform"]
+            if platform in ("ps5", "switch2"):
+                self.assertNotIn("encoderRelease", report["cases"])
+                continue
+            case = report["cases"]["encoderRelease"]
+            self.assertEqual(case["status"], "untested")
+            if platform in ("xboxSeriesS", "xboxSeriesX"):
+                self.assertIn("fresh sessions per converted pane", case["test"])
+            elif platform in ("browser", "vega", "roku", "harmonyos"):
+                self.assertIn("before the first frame", case["test"])
+            else:
+                self.assertIn("rejected probe", case["test"])
+
     def test_distribution_coverage(self):
         catalog = json.loads((hardware.HERE.parents[1] / "docs/product/capabilities.json").read_text())
         editions = dict(hardware.edition_reports(catalog, self.templates))

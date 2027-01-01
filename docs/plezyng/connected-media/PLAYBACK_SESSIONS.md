@@ -38,3 +38,24 @@ observations in evidence.
 Reports are best effort. A process kill or network outage can prevent a final
 stop from reaching the server. Record delivery failures separately from incorrect
 source selection. A local fixture run leaves physical device results untested.
+
+## Encoder release
+
+A timeline stop saves progress. A separate request asks the server to free a
+conversion job. The packaged Chromium test switches from a paused direct video
+to a conversion whose manifest returns HTTP 415. It checks for one authenticated
+release matching that manifest even though the video never started.
+
+For the encoderRelease hardware case, watch the server's job list alongside the
+client. On Jellyfin and Emby compare both device and play session on the DELETE
+to /Videos/ActiveEncodings. On Plex compare the session on the universal start
+and stop requests. Delay the first stop while starting a replacement for the
+same title. Check that the replacement and a second independent job continue
+advancing after the delayed request completes. Repeat with direct playback as
+a negative control. Use the same routing and private connection settings as
+playback. Record counts, timing and player behavior without raw requests.
+
+On Flutter clients this case covers a rejected Dolby Vision compatibility
+probe. On Xbox repeat with a reopened multiview layout. On Roku and HarmonyOS
+keep the account connected until the queue drains. Disconnecting, a network
+failure or a terminated app can leave cleanup to the server's idle timeout.

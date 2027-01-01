@@ -324,6 +324,22 @@ def reports(catalog):
                 cases["library"] += (
                     " Have a test server return mixed-case HLS query keys. Verify converted playback "
                     "and probe cleanup use the server's session and source.")
+        if platform in ("browser", "vega", "roku", "harmonyos", "xboxSeriesS", "xboxSeriesX"):
+            cases["encoderRelease"] = (
+                "Use a controlled Plex, Jellyfin or Emby server. Start two independent conversions. "
+                "Delay cleanup of the first while opening its replacement. Verify only the first job "
+                "ends and both remaining streams advance. Reject a manifest before the first frame "
+                "and check for one scoped release. Direct play must issue no encoder release. "
+                "Record job counts and timing only.")
+            if platform in ("xboxSeriesS", "xboxSeriesX"):
+                cases["encoderRelease"] += (
+                    " Close and reopen a saved multiview layout. Verify fresh sessions per converted pane "
+                    "and no disruption to adjacent panes when one ends.")
+        elif platform not in ("ps5", "switch2"):
+            cases["encoderRelease"] = (
+                "Reject a Jellyfin or Emby Dolby Vision compatibility manifest after conversion starts. "
+                "Fail the stop report and verify the rejected probe still releases its own encoder. "
+                "Check a concurrent job survives and accepted manifests continue playing. Record counts only.")
         yield platform, {"model": "", "firmware": "", "build": "", "distribution": "", "display": "",
                          "platform": platform, "catalog": catalog["revision"],
                          "cases": {k: {"test": v, "status": "untested", "evidence": ""} for k, v in cases.items()}}

@@ -158,3 +158,48 @@ for (const plex of [false, true]) {
       : ["/Videos/ActiveEncodings?deviceId=device&playSessionId=a%2Bb%26c", "DELETE"]]);
   });
 }
+
+test("delayed cleanup cannot cancel a replacement conversion on the same device", async () => {
+  const jobs = new Set();
+  const events = [];
+  let serial = 0;
+  const delayed = Promise.withResolvers();
+  const arrived = Promise.withResolvers();
+  const queue = reportQueue(async (path, method, body) => {
+    if (method === "DELETE") {
+      const query = new URL(path, "https://host").searchParams;
+      assert.equal(query.get("deviceId"), "same-device");
+      const id = query.get("playSessionId");
+      if (id === "1") {
+        arrived.resolve();
+        await delayed.promise;
+      }
+      jobs.delete(id);
+      events.push("release " + id);
+    } else {
+      events.push(path + " " + JSON.parse(body).PlaySessionId);
+    }
+  });
+  function open() {
+    const attempt = libraryPlayback({urls:["https://host/Videos/film/master.m3u8"], id:"film",
+      device:"same-device", randomId:()=>String(++serial), queue, connected:()=>true});
+    const url = attempt.urls[0];
+    jobs.add(new URL(url).searchParams.get("PlaySessionId"));
+    attempt.begin(url);
+    attempt.update(url, 0, 60, "playing");
+    return attempt;
+  }
+  const first = open();
+  first.stop();
+  await arrived.promise;
+  const second = open();
+  first.stop();
+  delayed.resolve();
+  await queue.drained();
+  assert.deepEqual([...jobs], ["2"]);
+  second.stop();
+  await queue.drained();
+  assert.equal(jobs.size, 0);
+  assert.deepEqual(events, ["1", "2"].flatMap(id =>
+    ["/Sessions/Playing " + id, "/Sessions/Playing/Stopped " + id, "release " + id]));
+});
