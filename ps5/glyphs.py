@@ -6,6 +6,7 @@ import subprocess
 from xml.etree import ElementTree
 
 TV = Path(__file__).resolve().parents[1] / "lib/ng/tv"
+MUSIC_ICONS = ("shuffle", "prev", "pause", "play", "next", "repeat", "lyrics", "queue", "more", "download")
 
 
 def settings_icons():
@@ -46,7 +47,10 @@ def commands(markup):
 def render(tool, folder):
     markup = (TV / "kit/ng_glyph_data.dart").read_text()
     glyphs = dict(re.findall(r"'([\w-]+)':\s*'([^']+)'", markup))
-    for name in settings_icons():
+    names = [*settings_icons(), *MUSIC_ICONS]
+    if any(name not in glyphs for name in names):
+        raise ValueError("A Settings or music glyph is missing from the Flutter TV glyph set")
+    for name in names:
         subprocess.run([tool, "-size", "192x192", "xc:none", "-draw", commands(glyphs[name]),
                         "-resize", "64x64", "-strip", "PNG32:" + str(folder / f"icon_ng_{name}.png")],
                        check=True)

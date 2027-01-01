@@ -28,6 +28,23 @@ class Package(unittest.TestCase):
         icons = source.split("icons[]={", 1)[1].split("};", 1)[0]
         self.assertEqual(re.findall(r'"ng_(\w+)"', icons), glyphs.settings_icons())
 
+    def test_music_glyph_assets_and_heading_font_are_required(self):
+        from ps5 import glyphs
+        import re
+
+        root = Path(__file__).resolve().parents[2]
+        source = (root / "lib/ng/tv/kit/ng_glyph_data.dart").read_text()
+        names = {name for name, _ in re.findall(r"'([\w-]+)':\s*'([^']+)'", source)}
+        self.assertTrue(set(glyphs.MUSIC_ICONS).issubset(names))
+        self.assertIn("assets/hui/fonts/inter-bold.huifont", release.REQUIRED)
+        self.assertTrue({
+            f"assets/icons/icon_ng_{name}.png" for name in glyphs.MUSIC_ICONS
+        }.issubset(release.REQUIRED))
+        self.assertTrue(callable(prepare.music_bold_font))
+        integration = (root / "ps5/integrate.py").read_text()
+        self.assertIn('hui/fonts/inter-bold.huifont', integration)
+        self.assertIn('icon_ng_shuffle.png', integration)
+
 
     def test_openagc_vm_lock_is_installed_linked_and_serializes_callers(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -60,7 +60,10 @@ static void panelFrame(const std::string& name,hui::gfx::DrawList& list,const hu
             {"Be at Peace with Yourself",{},"3:42"},{"Empires","Guest Singer","4:59"},{"Cosmic Concerto",{},"5:16"}};
         v.total=int(v.rows.size());
         v.albumArt[0]=std::make_shared<plztv::Poster>();v.albumArt[0]->width=200;v.albumArt[0]->height=300;
-        overlay::pleazyngCollection(list,fonts,v,{},cover,backdrop,image("../icons/icon_speaker.png"));
+        auto speaker=image("../icons/icon_speaker.png");
+        std::array<uint32_t,4> actions={image("../icons/icon_ng_play.png"),image("../icons/icon_ng_shuffle.png"),
+            image("../icons/icon_ng_download.png"),image("../icons/icon_ng_more.png")};
+        overlay::pleazyngCollection(list,fonts,v,{},cover,backdrop,speaker,actions);
     }else{
         assert(name=="downloads");
         v.title="Downloads";v.downloads=v.queue=true;

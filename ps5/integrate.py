@@ -417,6 +417,24 @@ def plex_home(app):
 
 
 def integrate(app):
+    ui = app.parents[1] / "third_party/ps5-homebrew-ui"
+    replace(ui / "src/ui/fonts.hpp",
+            "    FontRef semibold; // Inter SemiBold: titles, labels, buttons",
+            "    FontRef semibold; // Inter SemiBold: titles, labels, buttons\n"
+            "    FontRef bold;     // Inter Bold: heavy product headings")
+    kit = app / "ui_kit/src/evo_hui_app.cpp"
+    replace(kit, "hui::gfx::Font font_regular, font_semibold, font_display, font_mono;",
+            "hui::gfx::Font font_regular, font_semibold, font_bold, font_display, font_mono;")
+    replace(kit,
+            '!load_font("hui/fonts/inter-semibold.huifont", &font_semibold, &fonts.semibold) ||',
+            '!load_font("hui/fonts/inter-semibold.huifont", &font_semibold, &fonts.semibold) ||\n'
+            '            !load_font("hui/fonts/inter-bold.huifont", &font_bold, &fonts.bold) ||')
+    font_set = "{&font_regular, &font_semibold, &font_display, &font_mono}"
+    kit_source = kit.read_text()
+    if kit_source.count(font_set) != 2:
+        raise ValueError("Unsupported PS5 UI font fallback setup")
+    kit.write_text(kit_source.replace(
+        font_set, "{&font_regular, &font_semibold, &font_bold, &font_display, &font_mono}"))
     install_pause_audio(app)
     install_tempo(app)
     install_frame_step(app)
@@ -1262,7 +1280,12 @@ void PlayerScreen::setFolderQueue(''')
                     img->pixels.data(),img->width,img->height,img->generation);
             }
         }
-        plz_music_draw(list,ctx,art,artWidth,artHeight,title_,backdrop,covers);
+        const std::array<uint32_t,9> glyphs={ctx.textures.icon("../icons/icon_ng_shuffle.png"),
+            ctx.textures.icon("../icons/icon_ng_prev.png"),ctx.textures.icon("../icons/icon_ng_pause.png"),
+            ctx.textures.icon("../icons/icon_ng_play.png"),ctx.textures.icon("../icons/icon_ng_next.png"),
+            ctx.textures.icon("../icons/icon_ng_repeat.png"),ctx.textures.icon("../icons/icon_ng_lyrics.png"),
+            ctx.textures.icon("../icons/icon_ng_queue.png"),ctx.textures.icon("../icons/icon_ng_more.png")};
+        plz_music_draw(list,ctx,art,artWidth,artHeight,title_,backdrop,covers,glyphs);
         if(plztv::playbackTools.lyrics)return;
     }else if(raw_.music_mode)draw_music(list,ctx);''')
     replace(osd,'    const float chrome = chrome_.value;',

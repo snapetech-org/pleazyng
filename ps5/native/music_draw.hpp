@@ -3,7 +3,8 @@
 #include "visualizer_draw.hpp"
 #include "speakers_draw.hpp"
 static void plz_music_draw(DrawList& list,const Context& ctx,uint32_t cover,int width,int height,
-                           const std::string& fallback,uint32_t backdrop=0,const std::array<uint32_t,4>& covers={}){
+                           const std::string& fallback,uint32_t backdrop=0,const std::array<uint32_t,4>& covers={},
+                           const std::array<uint32_t,9>& glyphs={}){
     using namespace plztv;
     using M=MusicPanel;
     const auto& f=ctx.fonts;
@@ -20,6 +21,10 @@ static void plz_music_draw(DrawList& list,const Context& ctx,uint32_t cover,int 
     auto label=[&](const std::string& s,float x,float y,float size,float max,Color c,bool bold=true,Align align=Align::left){
         auto& face=bold?f.semibold:f.regular;
         ui::text(list,face,fit(face,s,size,max),x,y,size,c,align,-size*.02f);
+    };
+    auto heavyLabel=[&](const std::string& s,float x,float y,float size,float max,Color c){
+        const auto& face=ctx.fonts.bold;
+        ui::text(list,face,fit(face,s,size,max),x,y,size,c,Align::left,-size*.02f);
     };
     auto text=[](const char* key){return ui::pleazyngLocalizedText(key);};
     // Keep the clock width fixed as narrow and wide digits change.
@@ -72,7 +77,7 @@ static void plz_music_draw(DrawList& list,const Context& ctx,uint32_t cover,int 
         auto detail=m.artist+(m.artist.empty() || m.album.empty()?"":"  ·  ")+m.album;
         label(detail.empty()?m.metadata:detail,musicLeft,627,20.8f,485,body,false);
     }else{
-        label(title,musicTextLeft,320,large?42:51.2f,textWidth,fg);
+        heavyLabel(title,musicTextLeft,320,large?42:51.2f,textWidth,fg);
         label(m.artist.empty() && m.album.empty()?m.metadata:m.artist,musicTextLeft,360,25.6f,textWidth,secondary);
         label(m.album,musicTextLeft,m.artist.empty()?354.8f:390.4f,20,textWidth,muted,false);
     }
@@ -93,20 +98,34 @@ static void plz_music_draw(DrawList& list,const Context& ctx,uint32_t cover,int 
         list.bordered_rect(r,10,fill,1.5f,fg.with_alpha(focused?1:.1f));
         const float cx=r.cx(),cy=r.cy();
         if(name){
+            const uint32_t texture=kind==M::Words?glyphs[6]:kind==M::Queue?glyphs[7]:glyphs[8];
+            if(texture)list.image(texture,{r.x+24,cy-12,24,24},::hui::gfx::kFullUv,c);
             if(kind==M::More){
-                for(int i=0;i<3;i++)list.circle(r.x+32+i*7,cy,2.1f,c);
+                if(!texture)for(int i=0;i<3;i++)list.circle(r.x+32+i*7,cy,2.1f,c);
             }else if(kind==M::Queue || kind==M::Words){
-                for(int i=0;i<4;++i){
-                    float y=cy-6+4*i;
-                    list.line(r.x+28,y,r.x+28+(i==3?9:i==1?12:16),y,2,c);
-                }
-                if(kind==M::Queue){
-                    float a=r.x+40;
-                    float points[]={a,cy+1,a+6,cy+5,a,cy+9};list.polygon(points,3,c);
+                if(!texture){
+                    for(int i=0;i<4;++i){
+                        float y=cy-6+4*i;
+                        list.line(r.x+28,y,r.x+28+(i==3?9:i==1?12:16),y,2,c);
+                    }
+                    if(kind==M::Queue){
+                        float a=r.x+40;
+                        float points[]={a,cy+1,a+6,cy+5,a,cy+9};list.polygon(points,3,c);
+                    }
                 }
             }
             if(kind<0)label(text(name),cx,cy+7,18,r.w-18,c,true,Align::center);
             else label(text(name),r.x+59,cy+7,19,r.w-66,c);
+            return;
+        }
+        uint32_t texture=0;
+        if(kind==M::Shuffle)texture=glyphs[0];
+        else if(kind==M::Previous)texture=glyphs[1];
+        else if(kind==M::Play)texture=glyphs[m.paused?3:2];
+        else if(kind==M::Next)texture=glyphs[4];
+        else if(kind==M::Repeat)texture=glyphs[5];
+        if(texture){
+            list.image(texture,{cx-12,cy-12,24,24},::hui::gfx::kFullUv,c);
             return;
         }
         auto line=[&](float a,float b,float d,float e){list.line(cx+a,cy+b,cx+d,cy+e,2.6f,c);};

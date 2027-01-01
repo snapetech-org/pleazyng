@@ -45,9 +45,12 @@ REQUIRED = {
     "assets/pleazyng/pdfium.wasm", "assets/licenses/pleazyng/pdfium-LICENSE.md",
     "assets/licenses/pleazyng/pdfium-THIRD_PARTY_NOTICES.md", "assets/licenses/pleazyng/wasm3-LICENSE",
     "steam.bin", "moonlight.bin", "assets/fonts/inter-regular.huifont",
+    "assets/hui/fonts/inter-bold.huifont",
     "assets/licenses/pleazyng/moonlight/LICENSE", "assets/licenses/pleazyng/steam/LICENSE",
     "assets/licenses/pleazyng/moonlight/THIRD_PARTY_NOTICES.md",
     "assets/licenses/pleazyng/steam/THIRD_PARTY_NOTICES.md",
+    *{"assets/icons/icon_ng_" + name + ".png" for name in
+      ("shuffle", "prev", "pause", "play", "next", "repeat", "lyrics", "queue", "more", "download")},
     "eboot.bin", "sce_module/libc.prx", "sce_sys/param.json", "sce_sys/icon0.png",
     "sce_sys/pic0.png", "sce_sys/pic1.png", "assets/certs/cacert.pem",
     "assets/rml/launch.rml", "assets/rml/about.rml", "assets/icons/icon_logo.png",

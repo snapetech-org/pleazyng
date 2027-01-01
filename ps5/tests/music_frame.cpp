@@ -46,8 +46,10 @@ static void guideFrame(hui::gfx::DrawList& list,const hui::ui::Fonts& fonts){
 }
 
 int main(int argc,char** argv){
-    assert(argc==3 || argc==4);
-    std::string mode=argc==4?argv[3]:"";
+    assert(argc>=4 && argc<=6);
+    std::string last=argv[argc-1];
+    bool lyricInput=last.size()>=4 && last.substr(last.size()-4)==".lrc";
+    std::string mode=argc>=5 && !lyricInput?argv[4]:argc==6?argv[4]:"";
     bool onboarding=mode.rfind("onb-",0)==0;
     bool settings=mode.rfind("set-",0)==0;
     bool panel=onboarding || settings || mode=="album" || mode=="profiles" || mode=="downloads";
@@ -67,14 +69,31 @@ int main(int argc,char** argv){
     set_glsl_prefix("#version 450 core\n");
     GlBatch batch;
     assert(batch.init());
-    Font normal,bold;
-    load(normal,argv[1]);load(bold,argv[2]);
+    Font normal,bold,heavy;
+    load(normal,argv[1]);load(bold,argv[2]);load(heavy,argv[3]);
     overlay::Context ctx{};
     ctx.fonts.regular={&normal,batch.create_font_texture(normal)};
     ctx.fonts.semibold={&bold,batch.create_font_texture(bold)};
+    ctx.fonts.bold={&heavy,batch.create_font_texture(heavy)};
     ctx.fonts.display=ctx.fonts.semibold;
     std::vector<uint32_t> pixels(200*300);
     assert(fread(pixels.data(),4,pixels.size(),stdin)==pixels.size());
+    std::array<uint32_t,9> musicGlyphs{};
+    if(mode.empty() || lyricInput){
+        const char* paths[]={"../icons/icon_ng_shuffle.png","../icons/icon_ng_prev.png",
+            "../icons/icon_ng_pause.png","../icons/icon_ng_play.png","../icons/icon_ng_next.png",
+            "../icons/icon_ng_repeat.png","../icons/icon_ng_lyrics.png","../icons/icon_ng_queue.png",
+            "../icons/icon_ng_more.png"};
+        for(size_t i=0;i<musicGlyphs.size();i++){
+            char key[96]{};int width,height;
+            assert(fread(key,1,sizeof(key),stdin)==sizeof(key) && std::string(key)==paths[i]);
+            assert(fread(&width,4,1,stdin)==1 && fread(&height,4,1,stdin)==1);
+            assert(width>0 && height>0 && width<=1024 && height<=1024);
+            std::vector<uint8_t> bytes(width*height*4);
+            assert(fread(bytes.data(),1,bytes.size(),stdin)==bytes.size());
+            musicGlyphs[i]=batch.create_texture(width,height,bytes.data());
+        }
+    }
     auto& m=plztv::musicPanel;
     m.sample(pixels.data(),200,300,1);
     auto cover=batch.create_texture(200,300,reinterpret_cast<uint8_t*>(pixels.data()));
@@ -110,15 +129,15 @@ int main(int argc,char** argv){
         list.rounded_rect({0,0,1920,1080},0,Color::rgb(plztv::canvas));
         overlay::pleazyngHistory(list,ctx.fonts,v,plztv::Appearance{});
     }else{
-        if(argc==4){
-            std::ifstream input(argv[3]);
+        if(lyricInput){
+            std::ifstream input(argv[argc-1]);
             std::string lrc((std::istreambuf_iterator<char>(input)),{});
             auto& lyrics=plztv::playbackTools.lyrics;
             lyrics=std::make_shared<plztv::Lyrics>();lyrics->parseText(lrc);
             lyrics->update(m.seconds);assert(lyrics->active==3);
             m.focus=plztv::MusicPanel::Lines;
         }
-        overlay::plz_music_draw(list,ctx,cover,200,300,m.title,bg);
+        overlay::plz_music_draw(list,ctx,cover,200,300,m.title,bg,{},musicGlyphs);
     }
     batch.draw(list,fit_viewport(w,h),w,h);
     pixels.resize(w*h);

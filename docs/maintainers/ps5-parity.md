@@ -143,7 +143,7 @@ uses the Flutter test URL. Production pairing uses the server sign-in session.
 Settings and onboarding use 1920×1080. Music, the guide and downloads use 2400×1350.
 The guide uses the channels and local clock in the Flutter Live TV test.
 
-The strict comparison found **0 exact matches out of 35 tested**. The
+The initial strict comparison found **0 exact matches out of 35 tested**. The
 remaining 215 reference images, including component and layout variants,
 have no corresponding frame in this run. A changed pixel differs in at
 least one RGBA channel. Mean absolute RGB error is a fraction of full scale.
@@ -187,6 +187,23 @@ Companion transitions and authentication flows have separate controller tests.
 | set-28-system | 269,143 / 2,073,600 | 0.01736 |
 | set-31-help | 279,469 / 2,073,600 | 0.02633 |
 | set-34-about | 377,462 / 2,073,600 | 0.02528 |
+
+A January 1 focused rerender used the pinned Inter Bold face for heavy product
+headings and PNGs rasterized from Pleazyng's existing Ng music glyph paths for
+the Now Playing and album controls. The native host harness compiled and
+rendered seven selected frames; **0 of 7 matched exactly**. The table below
+records the changed frames and keeps this subset separate from the initial
+35-state results above.
+
+| Flutter reference | Changed pixels | Mean absolute RGB error |
+| --- | ---: | ---: |
+| mus-02-now-playing | 2,266,416 / 3,240,000 | 0.00633 |
+| mus-03-lyrics | 205,195 / 3,240,000 | 0.00416 |
+| mus-05-album | 2,306,575 / 3,240,000 | 0.00861 |
+
+The focused pass reduced the Now Playing error from 0.00699 to 0.00633 and the
+album error from 0.00874 to 0.00861. Lyrics changed from 0.00415 to 0.00416.
+These results are automated Mesa host renders, not PS5 console captures.
 
 The settings sidebar now uses the same 17 glyphs as Flutter. In matched
 host runs the playback frame's mean RGB error fell from 0.02349 to

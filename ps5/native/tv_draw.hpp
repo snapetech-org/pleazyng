@@ -583,7 +583,10 @@ static bool pleazyngPanel(DrawList &list,const Context &ctx){
                     backdrop=ctx.textures.pixels(colors.backdrop.data(),colors.backdropWidth,colors.backdropHeight,v.coverVersion);
                 }
             }
-            pleazyngCollection(list,f,v,a,cover,backdrop,ctx.textures.icon("../icons/icon_speaker.png"));
+            const std::array<uint32_t,4> actionGlyphs={ctx.textures.icon("../icons/icon_ng_play.png"),
+                ctx.textures.icon("../icons/icon_ng_shuffle.png"),ctx.textures.icon("../icons/icon_ng_download.png"),
+                ctx.textures.icon("../icons/icon_ng_more.png")};
+            pleazyngCollection(list,f,v,a,cover,backdrop,ctx.textures.icon("../icons/icon_speaker.png"),actionGlyphs);
         }
         pleazyngRail(list,ctx,true);return true;
     }

@@ -51,6 +51,7 @@ def main():
             "-lEGL", "-lGL", "-o", binary,
         ], check=True)
         fonts = [ui / f"assets/fonts/inter-{weight}.huifont" for weight in ("regular", "semibold")]
+        fonts.append(player / "assets/hui/fonts/inter-bold.huifont")
         fixture = (ROOT / "test/ng/b11/player_test.dart").read_text()
         lines = re.findall(r"LyricLine\(text: '(.*?)', startMs: (\d+)\)", fixture)
         assert len(lines) == 7
@@ -61,7 +62,10 @@ def main():
             assert art.size == (200, 300)
             pixels = art.convert("RGBA").tobytes()
         report = {}
-        cases = [("mus-02-now-playing-1200.png", [], []), ("mus-03-lyrics-1200.png", [lyrics], [])]
+        music_glyphs = ["ng_shuffle", "ng_prev", "ng_pause", "ng_play", "ng_next", "ng_repeat",
+                        "ng_lyrics", "ng_queue", "ng_more"]
+        cases = [("mus-02-now-playing-1200.png", [], music_glyphs),
+                 ("mus-03-lyrics-1200.png", [lyrics], music_glyphs)]
         cases.extend([("mus-07-speakers-1200.png", ["speakers"], []), ("mus-09-history-1200.png", ["history"], [])])
         if args.guide:
             cases.append(("liv-01-guide-1200.png", ["guide"], []))
@@ -71,7 +75,7 @@ def main():
             assert len(icons) == 17
             cases += [
                 ("set-01-root-profiles-1200.png", ["profiles"], icons),
-                ("mus-05-album-1200.png", ["album"], ["speaker"]),
+                ("mus-05-album-1200.png", ["album"], ["speaker", "ng_play", "ng_shuffle", "ng_download", "ng_more"]),
                 ("dl-01-queue-1200.png", ["downloads"], [
                     "kit-coco-2017-poster.jpg", "ted-s2e4.jpg", "ted-s2e4.jpg", "kit-coraline-2009-poster.jpg",
                 ]),

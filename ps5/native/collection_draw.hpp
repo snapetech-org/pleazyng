@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The left column keeps collection actions available while the tracks scroll.
 #include <cmath>
+#include <array>
 
 static void pleazyngCollection(DrawList& list,const ui::Fonts& f,const plztv::Panel& v,
-                               const plztv::Appearance& a,uint32_t cover,uint32_t background,uint32_t speaker){
+                               const plztv::Appearance& a,uint32_t cover,uint32_t background,uint32_t speaker,
+                               const std::array<uint32_t,4>& actionGlyphs={}){
     const auto white=Color::rgb(plztv::platinum),ink=Color::rgb(plztv::canvas);
     const auto muted=Color::rgb(plztv::textBody),secondary=Color::rgb(plztv::textSecondary);
     auto label=[&](const std::string& value,float x,float y,float size,float width,Color color,
-                   bool bold=true,Align align=Align::left){
-        const auto& face=bold?f.semibold:f.regular;
+                   bool bold=true,Align align=Align::left,bool heavy=false){
+        const auto& face=heavy?f.bold:bold?f.semibold:f.regular;
         ui::text(list,face,fit(face,value,size,width),x,y,size,color,align,-size*.02f);
     };
     auto tile=[&](Rect r,bool selected){
@@ -39,7 +41,7 @@ static void pleazyngCollection(DrawList& list,const ui::Fonts& f,const plztv::Pa
     }
     label(v.clock,right,66,20.8f,250,white,true,Align::right);
     const float top=art.y+edge+gutter;
-    label(v.title,x,top+44,41.6f,405,white);
+    label(v.title,x,top+44,41.6f,405,white,true,Align::left,true);
     auto countText=std::to_string(v.total)+" "+ui::pleazyngLocalizedText(v.total==1?"track":"tracks");
     if(!v.duration.empty())countText+="  ·  "+v.duration;
     auto facts=v.subtitle;
@@ -114,7 +116,10 @@ static void pleazyngCollection(DrawList& list,const ui::Fonts& f,const plztv::Pa
         float badge=r.badge.empty()?0:std::min(100.f,f.regular.measure(r.badge,19.2f)+14);
         if(v.actionGrid && !r.iconPath.empty()){
             auto tint=r.selected?ink:white;
-            actionIcon(r.iconPath,button.x+14,button.cy()-11,tint);
+            size_t glyph=r.iconPath=="@play"?0:r.iconPath=="@shuffle"?1:r.iconPath=="@download"?2:r.iconPath=="@more"?3:actionGlyphs.size();
+            if(glyph<actionGlyphs.size() && actionGlyphs[glyph])
+                list.image(actionGlyphs[glyph],{button.x+12,button.cy()-13,26,26},::hui::gfx::kFullUv,tint);
+            else actionIcon(r.iconPath,button.x+14,button.cy()-11,tint);
             label(r.title,button.x+43,button.cy()+7*factor,20,width-52-badge,tint);
             if(badge)label(r.badge,button.x+width-12,button.cy()+7*factor,19.2f,badge, r.selected?ink:muted,false,Align::right);
         }else if(v.actionGrid && !badge)

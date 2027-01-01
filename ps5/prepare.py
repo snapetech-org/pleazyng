@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 
 if __package__:
     from .glyphs import render as render_glyphs
@@ -104,6 +105,20 @@ def artwork(app):
         subprocess.run([tool, wordmark, "-resize", "960x240", "-gravity", "center",
                         "-background", "#071527", "-extent", "1920x1080", "-alpha", "remove",
                         "-strip", "PNG24:" + str(app / "sce_sys" / name)], check=True)
+
+
+def music_bold_font(app):
+    tree = app.parents[1]
+    baker_source = tree / "third_party/ps5-homebrew-ui/tools/font-baker/bake_font.cpp"
+    compiler = shutil.which("g++")
+    if not compiler or not baker_source.is_file():
+        raise RuntimeError("The pinned PS5 UI font baker and g++ are required")
+    target = app / "assets/hui/fonts/inter-bold.huifont"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="pleazyng-ps5-font-") as scratch:
+        baker = Path(scratch) / "bake_font"
+        subprocess.run([compiler, "-std=c++20", "-O2", "-w", str(baker_source), "-o", str(baker)], check=True)
+        subprocess.run([baker, ROOT / "assets/inter-bold.ttf", target, "56", "8", "1024"], check=True)
 
 
 def adapt(tree, version):
@@ -206,6 +221,7 @@ def adapt(tree, version):
         if source.is_file():
             shutil.copyfile(source, notices / ("UI-" + source.name))
     artwork(app)
+    music_bold_font(app)
 
 
 if __name__ == "__main__":
