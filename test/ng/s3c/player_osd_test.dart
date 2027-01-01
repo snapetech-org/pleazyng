@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/ng/core/player/ng_player_model.dart';
+import 'package:plezy/ng/tv/kit/ng_kit_theme.dart' show NgKit;
 import 'package:plezy/ng/tv/player/ng_player_osd.dart';
 
 import '../kit/kit_board.dart' show loadNgFonts;
@@ -342,6 +343,75 @@ void main() {
       await _key(tester, LogicalKeyboardKey.arrowRight, settle: const Duration(milliseconds: 100));
       await _key(tester, LogicalKeyboardKey.select);
       expect(commands.calls, contains('seekTo ${(from + const Duration(seconds: 20)).inSeconds}'));
+    });
+
+    NgTimelinePainter painter(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(
+          find.descendant(of: find.byKey(const ValueKey('timeline')), matching: find.byType(CustomPaint)),
+        )
+        .map((paint) => paint.painter)
+        .whereType<NgTimelinePainter>()
+        .single;
+    double lineOpacity(WidgetTester tester) => tester
+        .widget<Opacity>(
+          find.ancestor(of: find.byKey(const ValueKey('timeline')), matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+
+    testWidgets('a seek from hidden shows the line where the controls show theirs', (tester) async {
+      await _pumpOsd(tester, _osdState());
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pump(const Duration(milliseconds: 200));
+      final controls = tester.getRect(find.byKey(const ValueKey('timeline')));
+      final focused = painter(tester);
+      expect(focused.ring, isTrue, reason: 'Up from the buttons focuses the line');
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(find.byKey(const ValueKey('timeline')), findsNothing);
+
+      await _key(tester, LogicalKeyboardKey.arrowRight, settle: const Duration(milliseconds: 200));
+      expect(tester.getRect(find.byKey(const ValueKey('timeline'))), controls);
+      final seeking = painter(tester);
+      expect(
+        (seeking.lineHeight, seeking.knob, seeking.ring, seeking.accent),
+        (focused.lineHeight, focused.knob, focused.ring, focused.accent),
+      );
+    });
+
+    testWidgets('the line stays solid from the controls into a seek and back', (tester) async {
+      await _pumpOsd(tester, _osdState());
+      NgKit.debugFreezeMotion = false;
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(lineOpacity(tester), 1);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+      // Into the seek, through its commit 600 ms later, and back onto the controls.
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(lineOpacity(tester), 1, reason: 'frame $i');
+      }
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'ng-player-timeline');
+      // The controls still fade out with their line afterwards.
+      await _key(tester, LogicalKeyboardKey.escape, settle: const Duration(milliseconds: 60));
+      expect(lineOpacity(tester), lessThan(1));
+    });
+
+    testWidgets('the knob glides to a seek step instead of jumping', (tester) async {
+      final (_, state) = await _pumpOsd(tester, _osdState());
+      NgKit.debugFreezeMotion = false;
+      final total = state.value.duration.inMilliseconds;
+      await _key(tester, LogicalKeyboardKey.arrowRight, settle: const Duration(milliseconds: 200));
+      final first = painter(tester).played;
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final end = first + 10000 / total;
+      expect(painter(tester).played, allOf(greaterThan(first), lessThan(end)));
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(painter(tester).played, moreOrLessEquals(end, epsilon: 1e-9));
     });
 
     testWidgets('Back while seeking returns without seeking', (tester) async {

@@ -9,6 +9,7 @@ import 'app_logger.dart';
 import 'happy_eyeballs.dart';
 import 'managed_http_client.dart';
 import 'media_server_timeouts.dart';
+import 'worker_http_client.dart';
 
 final Set<String> _loggedPlatformClients = <String>{};
 
@@ -85,6 +86,14 @@ http.Client createPlatformClient({Duration connectTimeout = MediaServerTimeouts.
   }
   _logPlatformClient(Platform.operatingSystem, 'IOClient');
   return _createIoClient('IOClient', connectTimeout);
+}
+
+/// [createPlatformClient] for artwork. On Android the transfers run on an
+/// isolate of their own: the UI isolate shares the platform thread there, and
+/// a rail of posters is more socket work than a TV box can fit between frames.
+http.Client createArtworkPlatformClient() {
+  final client = createPlatformClient();
+  return Platform.isAndroid ? WorkerHttpClient(client) : client;
 }
 
 /// Decide per request so even clients created before enrollment cannot reuse

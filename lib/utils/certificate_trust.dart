@@ -53,6 +53,16 @@ abstract final class CertificateTrust {
 
   static SecurityContext? _userAuthorities;
 
+  /// The bundle behind [_userAuthorities], for a worker isolate to install
+  /// with [useAuthorities]: statics and contexts do not cross isolates.
+  static String? get userAuthoritiesPem => _userAuthoritiesPem;
+  static String? _userAuthoritiesPem;
+
+  static void useAuthorities(String pem) {
+    _userAuthorities = SecurityContext(withTrustedRoots: true)..setTrustedCertificatesBytes(utf8.encode(pem));
+    _userAuthoritiesPem = pem;
+  }
+
   /// Whether [host] is a fixed provider or an exact first-party service host.
   /// The user-configured relay remains owner-controlled and can use owner-
   /// installed authorities; the first-party broker keeps system-only trust.
@@ -96,8 +106,7 @@ abstract final class CertificateTrust {
     try {
       final pem = await channel.invokeMethod<String>('getUserAuthoritiesPem');
       if (pem == null || pem.isEmpty) return;
-      final context = SecurityContext(withTrustedRoots: true)..setTrustedCertificatesBytes(utf8.encode(pem));
-      _userAuthorities = context;
+      useAuthorities(pem);
       final count = '-----BEGIN CERTIFICATE-----'.allMatches(pem).length;
       appLogger.i('Trusting $count user-installed certificate authorities for user-entered hosts');
     } catch (e, st) {
@@ -110,7 +119,7 @@ abstract final class CertificateTrust {
   }
 
   @visibleForTesting
-  static void debugReset() => _userAuthorities = null;
+  static void debugReset() => _userAuthorities = _userAuthoritiesPem = null;
 
   @visibleForTesting
   static void debugSetUserAuthoritiesForTesting(SecurityContext context) => _userAuthorities = context;

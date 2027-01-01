@@ -191,6 +191,8 @@ void main() {
 
       expect(server.requestUris.single.path, '/:/websockets/notifications');
       expect(server.requestUris.single.queryParameters['X-Plex-Token'], 'token-1');
+      // Everything else a scan sends is left on the server.
+      expect(server.requestUris.single.queryParameters['filters'], 'timeline');
 
       // The measured state walk for one new item, plus unrelated session
       // noise: only the settled state-5 entries may schedule the event.

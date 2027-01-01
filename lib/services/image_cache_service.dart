@@ -15,11 +15,14 @@ import 'package:http/http.dart' as http;
 
 import '../utils/app_cache_directory.dart';
 import '../utils/media_server_http_client.dart';
+import '../utils/platform_http_client_stub.dart'
+    if (dart.library.io) '../utils/platform_http_client_io.dart'
+    as platform;
 import 'device_performance.dart';
 
 part 'artwork_cache.dart';
 
-final _artworkHttpClient = MediaServerHttpClient();
+final _artworkHttpClient = MediaServerHttpClient(client: platform.createArtworkPlatformClient());
 
 @visibleForTesting
 int artworkRequestConcurrencyForTier({required bool reduced}) => reduced ? 3 : 6;

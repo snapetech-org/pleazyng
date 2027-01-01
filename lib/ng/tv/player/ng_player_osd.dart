@@ -183,10 +183,7 @@ abstract final class NgPlayerLayout {
       ? 0
       : k.sign * (playWidth / 2 + transportGap + transportWidth / 2 + (k.abs() - 1) * (transportWidth + transportGap));
 
-  /// Seeking: line centre y 435, times top y 448, thumbnail y 260 to 368, its time pill y 380 to 410.
-  static const double seekLineHeight = 6;
-  static const double seekLineCentreUp = 105;
-  static const double seekTimesUp = 92;
+  /// Seeking: the thumbnail y 260 to 368, its time pill y 380 to 410. The line and its times are the controls' own.
   static const Size thumb = Size(192, 108);
   static const double thumbRadius = 12;
   static const double thumbRing = 2;
@@ -227,6 +224,9 @@ abstract final class NgPlayerLayout {
   static const Duration seekCommitAfter = Duration(milliseconds: 600);
   static const Duration feedbackTime = Duration(milliseconds: 1200);
   static const Duration fade = Duration(milliseconds: 150);
+
+  /// The knob glides this long to the next seek step, a little longer than the remote's repeat while a key is held.
+  static const Duration seekGlide = Duration(milliseconds: 120);
   static const Duration pillFade = Duration(milliseconds: 160);
 }
 
@@ -318,6 +318,9 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
   Duration _seekTarget = Duration.zero;
   bool _seekFromControls = false;
 
+  /// A seek that started on the controls just ended: the line it shared with them stays solid while they fade back.
+  bool _lineHeld = false;
+
   /// The time stamp of the key-down that started the current hold.
   Duration? _holdStamp;
 
@@ -338,6 +341,7 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
     widget.state.addListener(_onState);
     _fade.addStatusListener((status) {
       // The controls leave the tree once they have faded out.
+      if (status == AnimationStatus.completed) _lineHeld = false;
       if (status == AnimationStatus.dismissed && mounted) setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -605,6 +609,7 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
     _hideTimer?.cancel();
     if (_mode != _Mode.controls) return;
     _rootNode.requestFocus();
+    _lineHeld = false;
     setState(() => _mode = _Mode.hidden);
     _fade.duration = _fadeTime;
     _fade.reverse();
@@ -651,6 +656,7 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
     _commitTimer?.cancel();
     _holdStamp = null;
     if (_seekFromControls) {
+      _lineHeld = true;
       _showControls(focus: _timelineNode);
     } else {
       setState(() => _mode = _Mode.hidden);
@@ -689,6 +695,7 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
       _commitTimer?.cancel();
       _holdStamp = null;
       if (_seekFromControls) {
+        _lineHeld = true;
         _fade.duration = _fadeTime;
         _fade.forward();
       }
@@ -889,6 +896,8 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
                     children: [
                       // Paused: a gentle scrim, the title and a two-line synopsis (the controls add themselves on top).
                       Positioned.fill(key: const ValueKey('pause'), child: _pauseLayer(size, state, tokens)),
+                      if (controlsMounted || _mode == _Mode.seeking)
+                        Positioned.fill(key: const ValueKey('line'), child: _line(size, state, tokens)),
                       if (_mode == _Mode.seeking)
                         Positioned.fill(key: const ValueKey('seek'), child: _seek(size, state, tokens)),
                       if (controlsMounted)
@@ -1042,11 +1051,106 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
       ? const []
       : [for (final c in state.chapters) _fraction(c.start, state.duration)];
 
-  /// The controls: scrims, logo and facts, clock, chapter name, timeline and times, the button row.
+  /// The line with its times and the scrim under them. The controls and a seek share this one, so it neither moves
+  /// nor changes when one turns into the other.
+  Widget _line(Size size, NgPlayerState state, NgTokens tokens) {
+    final h = size.height;
+    final hours = state.duration.inHours > 0;
+    final seeking = _mode == _Mode.seeking;
+    final at = seeking ? _seekAt(state) : state.position;
+    final timeStyle = NgKit.text(
+      13.2,
+      18,
+      tokens.textPrimary,
+      weight: FontWeight.w600,
+      tabular: true,
+    ).copyWith(shadows: NgPlayerLayout.textShadow);
+    return AnimatedBuilder(
+      animation: _fade,
+      builder: (context, child) => Opacity(opacity: seeking || _lineHeld ? 1 : _fade.value, child: child),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: NgPlayerLayout.bottomScrim,
+            child: NgFadeScrim(strength: .88, fromTop: false),
+          ),
+          // The chapter strip draws its own timeline.
+          if (!(widget.sheetLayer != null && widget.sheetReplacesControls)) ...[
+            // A stop above the row; Left/Right on it seek.
+            Positioned(
+              key: const ValueKey('timeline'),
+              left: NgPlayerLayout.lineInset,
+              right: NgPlayerLayout.lineInset,
+              top: h - NgPlayerLayout.lineCentreUp - 10,
+              height: 20,
+              child: ExcludeFocus(
+                excluding: _mode != _Mode.controls,
+                child: NgPressable(
+                  focusNode: _timelineNode,
+                  enabled: state.duration > Duration.zero && !state.locked,
+                  onPressed: () {
+                    if (!_state.locked) widget.commands.playPause();
+                    _poke();
+                  },
+                  semanticLabel: NgPlayerStrings.timeline,
+                  builder: (context, part) {
+                    final held = part.ringed || seeking;
+                    return _glide(
+                      _fraction(at, state.duration),
+                      (context, played, _) => CustomPaint(
+                        size: Size.infinite,
+                        painter: NgTimelinePainter(
+                          played: played,
+                          origin: seeking ? _fraction(_seekFrom, state.duration) : null,
+                          marks: _marks(state),
+                          lineHeight: held ? NgPlayerLayout.focusedLineHeight : NgPlayerLayout.lineHeight,
+                          knob: held ? NgPlayerLayout.focusedKnob : NgPlayerLayout.knob,
+                          ring: held,
+                          accent: NgCapsule.focusFill,
+                          knobColor: tokens.textPrimary,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            Positioned(
+              key: const ValueKey('elapsed'),
+              left: NgPlayerLayout.lineInset,
+              top: h - NgPlayerLayout.timesUp,
+              child: Text(ngPlayerTime(at, hours: hours), style: timeStyle),
+            ),
+            Positioned(
+              key: const ValueKey('remaining'),
+              right: NgPlayerLayout.lineInset,
+              top: h - NgPlayerLayout.timesUp,
+              child: Text(NgPlayerStrings.remaining(ngPlayerTime(state.duration - at, hours: hours)), style: timeStyle),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Duration _seekAt(NgPlayerState state) => _seekTarget > state.duration ? state.duration : _seekTarget;
+
+  /// Moves to [fraction] of the line in one short glide while seeking, at once otherwise.
+  Widget _glide(double fraction, ValueWidgetBuilder<double> builder, {Widget? child}) => TweenAnimationBuilder<double>(
+    tween: Tween(end: fraction),
+    duration: _mode == _Mode.seeking && !NgKit.debugFreezeMotion ? NgPlayerLayout.seekGlide : Duration.zero,
+    builder: builder,
+    child: child,
+  );
+
+  /// The controls: top scrim, logo and facts, clock, chapter name, the button row. The line is [_line]'s.
   Widget _controls(Size size, NgPlayerState state, NgTokens tokens) {
     final h = size.height;
     final w = size.width;
-    final hours = state.duration.inHours > 0;
     final remaining = state.duration - state.position;
     final chapter = state.chapterAt(state.position);
     final now = widget.now();
@@ -1073,13 +1177,6 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
               top: 0,
               height: NgPlayerLayout.topScrim,
               child: NgFadeScrim(strength: .70, fromTop: true),
-            ),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: NgPlayerLayout.bottomScrim,
-              child: NgFadeScrim(strength: .88, fromTop: false),
             ),
             // Logo bottom-left in 220 x 40, else the title 30/36 (while paused the pause layer draws it).
             if (!_pausedLook(state)) ..._titleBlock(state, tokens, w),
@@ -1128,47 +1225,6 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
                     ).copyWith(shadows: NgPlayerLayout.textShadow),
                   ),
                 ),
-              // The timeline: a stop above the row; Left/Right on it seek.
-              Positioned(
-                key: const ValueKey('timeline'),
-                left: NgPlayerLayout.lineInset,
-                right: NgPlayerLayout.lineInset,
-                top: h - NgPlayerLayout.lineCentreUp - 10,
-                height: 20,
-                child: NgPressable(
-                  focusNode: _timelineNode,
-                  enabled: state.duration > Duration.zero && !state.locked,
-                  onPressed: () {
-                    if (!_state.locked) widget.commands.playPause();
-                    _poke();
-                  },
-                  semanticLabel: NgPlayerStrings.timeline,
-                  builder: (context, part) => CustomPaint(
-                    size: Size.infinite,
-                    painter: NgTimelinePainter(
-                      played: _fraction(state.position, state.duration),
-                      marks: _marks(state),
-                      lineHeight: part.ringed ? NgPlayerLayout.focusedLineHeight : NgPlayerLayout.lineHeight,
-                      knob: part.ringed ? NgPlayerLayout.focusedKnob : NgPlayerLayout.knob,
-                      ring: part.ringed,
-                      accent: NgCapsule.focusFill,
-                      knobColor: tokens.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                key: const ValueKey('elapsed'),
-                left: NgPlayerLayout.lineInset,
-                top: h - NgPlayerLayout.timesUp,
-                child: Text(ngPlayerTime(state.position, hours: hours), style: timeStyle),
-              ),
-              Positioned(
-                key: const ValueKey('remaining'),
-                right: NgPlayerLayout.lineInset,
-                top: h - NgPlayerLayout.timesUp,
-                child: Text(NgPlayerStrings.remaining(ngPlayerTime(remaining, hours: hours)), style: timeStyle),
-              ),
               // Left pills: they are actions and keep their words.
               Positioned(
                 key: const ValueKey('left-pills'),
@@ -1362,40 +1418,37 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
     );
   }
 
-  /// Seeking: only the 6 dp line, the thumbnail above the knob with its time, and the way back.
+  /// Seeking, over [_line]: the thumbnail above the knob with its time, and the way back.
   Widget _seek(Size size, NgPlayerState state, NgTokens tokens) {
     final h = size.height;
     final w = size.width;
     final hours = state.duration.inHours > 0;
-    final target = _seekTarget > state.duration ? state.duration : _seekTarget;
+    final target = _seekAt(state);
     final played = _fraction(target, state.duration);
     final lineWidth = w - 2 * NgPlayerLayout.lineInset;
-    final knobX = NgPlayerLayout.lineInset + lineWidth * played;
     final maxLeft = math.max(NgPlayerLayout.safeSide, w - NgPlayerLayout.safeSide - NgPlayerLayout.thumb.width);
-    final thumbLeft = (knobX - NgPlayerLayout.thumb.width / 2).clamp(NgPlayerLayout.safeSide, maxLeft).toDouble();
+    double thumbLeft(double played) => (NgPlayerLayout.lineInset + lineWidth * played - NgPlayerLayout.thumb.width / 2)
+        .clamp(NgPlayerLayout.safeSide, maxLeft)
+        .toDouble();
     final scrubFrame = widget.scrubFrameAt?.call(target);
     final provider = scrubFrame == null ? widget.commands.thumbnailAt(target) : null;
     final hasThumb = scrubFrame != null || provider != null;
     final chapter = state.chapterAt(target);
-    final timeStyle = NgKit.text(13.2, 18, tokens.textPrimary, weight: FontWeight.w600, tabular: true);
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: NgPlayerLayout.bottomScrim,
-          child: NgFadeScrim(strength: .88, fromTop: false),
-        ),
         // 192 x 108, radius 12, a 2 dp warm-white ring; hidden when the server has no scrub preview thumbnail.
         if (hasThumb)
-          Positioned(
-            key: const ValueKey('thumb'),
-            left: thumbLeft,
-            top: h - NgPlayerLayout.thumbUp,
-            width: NgPlayerLayout.thumb.width,
-            height: NgPlayerLayout.thumb.height,
+          _glide(
+            played,
+            (context, played, child) => Positioned(
+              key: const ValueKey('thumb'),
+              left: thumbLeft(played),
+              top: h - NgPlayerLayout.thumbUp,
+              width: NgPlayerLayout.thumb.width,
+              height: NgPlayerLayout.thumb.height,
+              child: child!,
+            ),
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: NgKit.playerSurface,
@@ -1413,12 +1466,16 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
             ),
           ),
         // Its time (and the chapter there) under it.
-        Positioned(
-          key: const ValueKey('thumb-time'),
-          left: thumbLeft,
-          width: NgPlayerLayout.thumb.width,
-          top: h - NgPlayerLayout.seekPillUp,
-          height: NgPlayerLayout.seekPillHeight,
+        _glide(
+          played,
+          (context, played, child) => Positioned(
+            key: const ValueKey('thumb-time'),
+            left: thumbLeft(played),
+            width: NgPlayerLayout.thumb.width,
+            top: h - NgPlayerLayout.seekPillUp,
+            height: NgPlayerLayout.seekPillHeight,
+            child: child!,
+          ),
           child: Center(
             child: NgBox(
               height: NgPlayerLayout.seekPillHeight,
@@ -1452,45 +1509,15 @@ class _NgPlayerOsdState extends State<NgPlayerOsd> with SingleTickerProviderStat
           ),
         ),
         Positioned(
-          key: const ValueKey('seek-line'),
-          left: NgPlayerLayout.lineInset,
-          right: NgPlayerLayout.lineInset,
-          top: h - NgPlayerLayout.seekLineCentreUp - 12,
-          height: 24,
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: NgTimelinePainter(
-              played: played,
-              origin: _fraction(_seekFrom, state.duration),
-              marks: _marks(state),
-              lineHeight: NgPlayerLayout.seekLineHeight,
-              knob: NgPlayerLayout.focusedKnob,
-              ring: true,
-              accent: NgCapsule.focusFill,
-              knobColor: tokens.textPrimary,
-            ),
-          ),
-        ),
-        Positioned(
-          left: NgPlayerLayout.lineInset,
-          top: h - NgPlayerLayout.seekTimesUp,
-          child: Text(ngPlayerTime(target, hours: hours), style: timeStyle),
-        ),
-        Positioned(
           left: 0,
           right: 0,
-          top: h - NgPlayerLayout.seekTimesUp,
+          top: h - NgPlayerLayout.timesUp,
           child: Center(
             child: Text(
               NgPlayerStrings.backReturnsTo(ngPlayerTime(_seekFrom, hours: hours)),
               style: NgKit.text(13, 18, tokens.textTertiary, weight: FontWeight.w500, tabular: true),
             ),
           ),
-        ),
-        Positioned(
-          right: NgPlayerLayout.lineInset,
-          top: h - NgPlayerLayout.seekTimesUp,
-          child: Text(NgPlayerStrings.remaining(ngPlayerTime(state.duration - target, hours: hours)), style: timeStyle),
         ),
       ],
     );

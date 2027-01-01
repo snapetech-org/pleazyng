@@ -18,6 +18,11 @@ import 'library_event_socket.dart';
 /// (measured; the kind field is replaced, there is no separate deleted state).
 /// Adds and metadata updates are indistinguishable at settle time, so both
 /// advisory flags are set for non-deletions.
+///
+/// The server is asked for `timeline` frames alone. Unfiltered, the owner's
+/// account also gets every `activity` and `progress` step of a scan: one pass
+/// over a large music library woke an Android TV's UI thread 340 to 410 times
+/// a second for four minutes and used a fifth of a core, all of it to discard.
 class PlexLibraryEventSocket extends LibraryEventSocket {
   PlexLibraryEventSocket({
     required super.serverId,
@@ -34,6 +39,9 @@ class PlexLibraryEventSocket extends LibraryEventSocket {
   final String Function() baseUrl;
   final String? Function() token;
 
+  /// The one notification type read here; also the `filters` value.
+  static const _timelineType = 'timeline';
+
   /// Only timeline entries from the library plugin describe library content;
   /// other identifiers carry playlist/butler/provider timelines.
   static const _libraryIdentifier = 'com.plexapp.plugins.library';
@@ -49,15 +57,21 @@ class PlexLibraryEventSocket extends LibraryEventSocket {
     // Keep any reverse-proxy path prefix from the base URL, like the
     // MediaBrowser socket does.
     final base = webSocketBase(baseUrl());
-    return base.replace(path: '${base.path}/:/websockets/notifications', queryParameters: {'X-Plex-Token': ?token()});
+    return base.replace(
+      path: '${base.path}/:/websockets/notifications',
+      queryParameters: {'filters': _timelineType, 'X-Plex-Token': ?token()},
+    );
   }
 
   @override
   void onFrame(dynamic frame) {
+    // A server that ignores the filter still sends the rest: leave those
+    // without the cost of decoding them.
+    if (frame is! String || !frame.contains('"$_timelineType"')) return;
     final decoded = tryDecodeJsonFrame(frame);
     final container = decoded?['NotificationContainer'];
     if (container is! Map) return;
-    if (container['type'] != 'timeline') return;
+    if (container['type'] != _timelineType) return;
     final entries = container['TimelineEntry'];
     if (entries is! List) return;
     for (final entry in entries) {

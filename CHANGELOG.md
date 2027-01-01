@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- TV: seeking uses the same timeline as the player controls, in the same place, and the knob and preview glide between steps.
+- TV: the app no longer slows down while Plex scans a library. It asks the server only for the change notices it uses.
+- Android: posters and backdrops download in the background, away from the thread that draws the screen.
+
 - PS5 uses the Flutter settings glyphs and adds title logos, quality badges and remaining episode counts when servers supply them. The Jellyfin and Emby guide adds direct Watch and Record controls, tabs, search and channel ordering. Help includes a server connection test.
 
 - PS5 supports phone approval for Simkl, MDBList, MyAnimeList and AniList, including a user-selected relay for AniList. Search and edit service watchlists, update Hardcover reading status and optionally remember renewable sign-ins per profile.
