@@ -1,16 +1,24 @@
-/// A server can return a stale conversion URL even on the correct
-/// PlaybackInfo row. Reject conflicting or repeated source parameters.
-/// Some servers bind the source to a session and omit the parameter.
-bool jellyfinPlaybackUrlMatchesSource(String url, String? sourceId) {
+/// The server may bind IDs to a session and omit them from its URL.
+/// A repeated or blank parameter is ambiguous even when casing differs.
+String? jellyfinQueryId(Uri uri, String key) {
+  final values = uri.queryParametersAll.entries
+      .where((entry) => entry.key.toLowerCase() == key.toLowerCase())
+      .expand((entry) => entry.value);
+  if (values.isEmpty) return null;
+  return values.length == 1 && values.single.trim().isNotEmpty ? values.single : '';
+}
+
+bool jellyfinPlaybackUrlMatchesSource(String url, String? sourceId, {String? liveStreamId, String? playSessionId}) {
   final uri = Uri.tryParse(url);
   if (uri == null) return false;
-  final ids = uri.queryParametersAll.entries
-      .where((entry) => entry.key.toLowerCase() == 'mediasourceid')
-      .expand((entry) => entry.value);
-  if (ids.isEmpty) return true;
-  if (ids.length != 1 || ids.single.trim().isEmpty) return false;
-  final expected = sourceId?.trim();
-  return expected == null || expected.isEmpty || ids.single == expected;
+  bool matches(String key, String? expected) {
+    final id = jellyfinQueryId(uri, key);
+    return id == null || (id.isNotEmpty && (expected == null || expected.trim().isEmpty || id == expected.trim()));
+  }
+
+  return matches('MediaSourceId', sourceId) &&
+      matches('LiveStreamId', liveStreamId) &&
+      matches('PlaySessionId', playSessionId);
 }
 
 /// [mediaSegment] selects the endpoint family: Jellyfin serves the identical

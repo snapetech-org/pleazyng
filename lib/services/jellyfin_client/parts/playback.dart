@@ -505,14 +505,8 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
 
     // PlaybackInfo is fresher than the browse record. Fall back to the
     // selected part's capabilities only when negotiation omits them.
-    bool? capability(String key) {
-      final value = chosenSource?[key] ?? bundle.selectedSource[key];
-      return switch (value?.toString().trim().toLowerCase()) {
-        'true' || '1' => true,
-        'false' || '0' => false,
-        _ => null,
-      };
-    }
+    bool? capability(String key) =>
+        jellyfinCapability(chosenSource?[key]) ?? jellyfinCapability(bundle.selectedSource[key]);
 
     final directPlay = capability('SupportsDirectPlay');
     if (chosenSource == null) {

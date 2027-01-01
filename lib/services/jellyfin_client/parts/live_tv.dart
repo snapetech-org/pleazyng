@@ -320,17 +320,28 @@ class _JellyfinLiveTvSupport implements LiveTvSupport {
           criteria?.width ?? flexibleInt(source['Width']),
           criteria?.height ?? flexibleInt(source['Height']),
         );
-    if (directFits && container != null && source['SupportsDirectPlay'] == true) {
+    if (directFits && container != null && jellyfinCapability(source['SupportsDirectPlay']) == true) {
       return directResolution(container, 'DirectPlay');
     }
 
     final rawUrl = nonEmptyString(source['TranscodingUrl']);
     final rawUri = rawUrl == null ? null : Uri.tryParse(rawUrl);
-    if (rawUrl != null && rawUri != null && rawUri.path.toLowerCase().endsWith('.m3u8')) {
+    if (rawUrl != null &&
+        rawUri != null &&
+        rawUri.path.toLowerCase().endsWith('.m3u8') &&
+        jellyfinPlaybackUrlMatchesSource(
+          rawUrl,
+          mediaSourceId,
+          liveStreamId: liveStreamId,
+          playSessionId: playSessionId,
+        ) &&
+        (jellyfinCapability(source['SupportsTranscoding']) != false ||
+            (wantsDirect &&
+                jellyfinCapability(source['SupportsDirectStream']) == true &&
+                mediaBrowserVideoOperation(rawUrl) == VideoOperation.copy))) {
       final url = _client._withApiKey(rawUrl);
-      final query = Uri.tryParse(url)?.queryParameters;
-      playSessionId ??= query?['PlaySessionId'];
-      mediaSourceId ??= query?['MediaSourceId'];
+      playSessionId ??= jellyfinQueryId(rawUri, 'PlaySessionId');
+      mediaSourceId ??= jellyfinQueryId(rawUri, 'MediaSourceId');
       return LiveTvStreamResolution(
         url: url,
         playSessionId: playSessionId,
@@ -340,7 +351,7 @@ class _JellyfinLiveTvSupport implements LiveTvSupport {
       );
     }
 
-    if (directFits && container != null && source['SupportsDirectStream'] == true) {
+    if (directFits && container != null && jellyfinCapability(source['SupportsDirectStream']) == true) {
       return directResolution(container, 'DirectStream');
     }
 
@@ -360,7 +371,8 @@ class _JellyfinLiveTvSupport implements LiveTvSupport {
     if (named is String && named.isNotEmpty) return named;
     final transcodingUrl = source['TranscodingUrl'];
     if (transcodingUrl is! String) return null;
-    final fromUrl = Uri.tryParse(transcodingUrl)?.queryParameters['LiveStreamId'];
+    final uri = Uri.tryParse(transcodingUrl);
+    final fromUrl = uri == null ? null : jellyfinQueryId(uri, 'LiveStreamId');
     return fromUrl == null || fromUrl.isEmpty ? null : fromUrl;
   }
 

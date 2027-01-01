@@ -3775,6 +3775,68 @@ void main() {
       expect(heartbeatBody['PlayMethod'], 'Transcode');
     });
 
+    test('live TV rejects stale or forbidden HLS and releases only the negotiated tuner', () async {
+      for (final query in [
+        'MediaSourceId=other',
+        'LiveStreamId=other',
+        'PlaySessionId=other',
+        'LiveStreamId=live&livestreamid=live',
+        'VideoCodec=h264',
+      ]) {
+        final closed = Completer<String?>();
+        final scoped = JellyfinClient.forTesting(
+          connection: _conn(),
+          httpClient: MockClient((request) async {
+            if (request.url.path.endsWith('/PlaybackInfo')) {
+              return jsonResponse({
+                'PlaySessionId': 'session',
+                'MediaSources': [
+                  {
+                    'Id': 'source',
+                    'LiveStreamId': 'live',
+                    'SupportsDirectPlay': '0',
+                    if (query == 'VideoCodec=h264') 'SupportsTranscoding': ' false ',
+                    'TranscodingUrl': '/Videos/channel-1/live.m3u8?$query',
+                  },
+                ],
+              });
+            }
+            expect(request.url.path, '/LiveStreams/Close');
+            closed.complete(request.url.queryParameters['liveStreamId']);
+            return http.Response('', 204);
+          }),
+        );
+        addTearDown(scoped.close);
+        expect(await scoped.liveTv.startPlayback('channel-1'), isNull, reason: query);
+        expect(await closed.future.timeout(const Duration(seconds: 3)), 'live');
+      }
+    });
+    test('live TV keeps an approved direct stream when conversion is refused', () async {
+      final scoped = JellyfinClient.forTesting(
+        connection: _conn(),
+        httpClient: MockClient((request) async {
+          if (request.url.path.endsWith('/PlaybackInfo')) {
+            return jsonResponse({
+              'MediaSources': [
+                {
+                  'Id': 'source',
+                  'LiveStreamId': 'live',
+                  'Container': 'ts',
+                  'SupportsDirectStream': ' 1 ',
+                  'SupportsTranscoding': 0,
+                  'TranscodingUrl': '/Videos/channel-1/live.m3u8?VideoCodec=h264',
+                },
+              ],
+            });
+          }
+          return http.Response('', 204);
+        }),
+      );
+      addTearDown(scoped.close);
+      final session = await scoped.liveTv.startPlayback('channel-1');
+      expect(Uri.parse((await session!.streamUrlAt())!).path, '/Videos/channel-1/stream.ts');
+    });
+
     test('live TV playback start rejects a non-HLS fallback URL', () async {
       final scoped = JellyfinClient.forTesting(
         connection: _conn(),

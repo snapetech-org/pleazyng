@@ -3,6 +3,14 @@ import '../utils/json_utils.dart';
 import 'file_info_parser.dart';
 import 'jellyfin_display_metadata.dart';
 
+/// Plugins can serialize a capability as a boolean, number or string.
+/// Missing or unrecognized values leave the decision to negotiation.
+bool? jellyfinCapability(Object? value) => switch (value?.toString().trim().toLowerCase()) {
+  'true' || '1' => true,
+  'false' || '0' => false,
+  _ => null,
+};
+
 /// Indexes in the picker, cache and multipart timeline refer to usable
 /// source records, never placeholders left by a server plugin.
 List<Map<String, dynamic>> jellyfinSourceRows(Object? raw) =>
