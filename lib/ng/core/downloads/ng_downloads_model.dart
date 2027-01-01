@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../media/media_item.dart';
+import '../../../models/download_command.dart';
 
 /// Where a queue row stands (`dl-01`).
 enum NgDlState { downloading, queued, paused, failed }
@@ -114,6 +115,7 @@ class NgDlAlbum {
 @immutable
 class NgDownloadsSnapshot {
   const NgDownloadsSnapshot({
+    this.transferGeneration = 0,
     this.queue = const [],
     this.movies = const [],
     this.shows = const [],
@@ -130,6 +132,7 @@ class NgDownloadsSnapshot {
     this.ruleCount = 0,
   });
 
+  final int transferGeneration;
   final List<NgDlQueueRow> queue;
   final List<NgDlLeaf> movies;
   final List<NgDlShow> shows;
@@ -161,11 +164,7 @@ class NgDownloadsSnapshot {
 abstract class NgDownloadsSource implements Listenable {
   NgDownloadsSnapshot get snapshot;
 
-  void pause(String key);
-
-  void resume(String key);
-
-  void retry(List<String> keys);
+  Future<DownloadCommandResult> transfer(DownloadCommand command, List<String> keys);
 
   Future<void> cancel(String key);
 

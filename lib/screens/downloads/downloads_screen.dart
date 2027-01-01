@@ -16,7 +16,8 @@ import '../../focus/focusable_wrapper.dart';
 import '../../media/media_item.dart';
 import '../../media/media_item_types.dart';
 import '../../media/media_kind.dart';
-import '../../media/media_server_client.dart';
+import '../../models/download_command.dart';
+import '../../utils/download_command_feedback.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/offline_mode_provider.dart';
@@ -126,30 +127,17 @@ class DownloadsScreenState extends State<DownloadsScreen>
     };
   }
 
-  /// The live client of the server a download (`serverId:ratingKey`) came
-  /// from. Backend-neutral: Jellyfin and Emby downloads resume and retry
-  /// through the same [MediaServerClient] path as Plex.
-  MediaServerClient? _clientForDownload(String globalKey) {
-    final serverId = parseGlobalKey(globalKey)?.serverId ?? globalKey;
-    return context.read<MultiServerProvider>().serverManager.getClient(ServerId(serverId));
+  Future<void> _command(DownloadCommand command, List<String> keys) async {
+    final downloads = context.read<DownloadProvider>();
+    final servers = command == DownloadCommand.pause ? null : context.read<MultiServerProvider>().serverManager;
+    final result = await downloads.runDownloadCommand(command, keys, (key) {
+      final serverId = parseGlobalKey(key)?.serverId;
+      return serverId == null ? null : servers?.getClient(serverId);
+    });
+    if (mounted) showDownloadCommandFeedback(context, result);
   }
 
-  void _retryDownloads(List<String> globalKeys) {
-    final clients = <String, MediaServerClient>{};
-    var unavailable = false;
-    for (final globalKey in globalKeys) {
-      final client = _clientForDownload(globalKey);
-      if (client == null) {
-        unavailable = true;
-      } else {
-        clients[globalKey] = client;
-      }
-    }
-    if (clients.isNotEmpty) {
-      unawaited(context.read<DownloadProvider>().retryDownloads(clients.keys, (key) => clients[key]));
-    }
-    if (unavailable) showErrorSnackBar(context, t.errors.connectionFailed);
-  }
+  void _retryDownloads(List<String> keys) => unawaited(_command(DownloadCommand.retry, keys));
 
   Future<void> _removeDownload(Future<void> operation) async {
     try {
@@ -398,13 +386,10 @@ class DownloadsScreenState extends State<DownloadsScreen>
                               metadata: downloadProvider.metadata,
                               downloadSizes: downloadProvider.downloadSizes,
                               onMissingMetadata: downloadProvider.prioritizeDownloadMetadata,
-                              onPause: downloadProvider.pauseDownload,
-                              onResume: (globalKey) {
-                                final client = _clientForDownload(globalKey);
-                                if (client != null) {
-                                  downloadProvider.resumeDownload(globalKey, client);
-                                }
-                              },
+                              onPause: (key) => _command(DownloadCommand.pause, [key]),
+                              onResume: (key) => _command(DownloadCommand.resume, [key]),
+                              onPauseAll: (keys) => _command(DownloadCommand.pause, keys),
+                              onResumeAll: (keys) => _command(DownloadCommand.resume, keys),
                               onRetry: (globalKey) => _retryDownloads([globalKey]),
                               onRetryAll: _retryDownloads,
                               onCancel: (key) => _removeDownload(downloadProvider.cancelDownload(key)),

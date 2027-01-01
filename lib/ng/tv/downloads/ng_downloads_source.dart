@@ -6,9 +6,9 @@ import 'package:flutter/foundation.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../media/ids.dart';
 import '../../../media/media_item.dart';
+import '../../../models/download_command.dart';
 import '../../../media/media_item_types.dart';
 import '../../../media/media_kind.dart';
-import '../../../media/media_server_client.dart';
 import '../../../models/download_models.dart';
 import '../../../providers/download_provider.dart';
 import '../../../providers/multi_server_provider.dart';
@@ -41,6 +41,14 @@ class AppNgDownloadsSource extends ChangeNotifier implements NgDownloadsSource {
   NgDownloadsSnapshot get snapshot => _snapshot;
 
   void _onChanged() {
+    // Account changes invalidate open menus immediately, even if a progress
+    // tick for the previous profile is still waiting.
+    if (_snapshot.transferGeneration != downloads.transferGeneration) {
+      _throttle?.cancel();
+      _snapshot = _build();
+      notifyListeners();
+      return;
+    }
     // Progress ticks arrive many times a second: rebuild at most four times a second.
     if (_throttle?.isActive ?? false) return;
     _throttle = Timer(const Duration(milliseconds: 250), () {
@@ -72,29 +80,12 @@ class AppNgDownloadsSource extends ChangeNotifier implements NgDownloadsSource {
     super.dispose();
   }
 
-  MediaServerClient? _client(String globalKey) {
-    final serverId = parseGlobalKey(globalKey)?.serverId ?? ServerId(globalKey);
-    return servers.serverManager.getClient(serverId);
-  }
-
   @override
-  void pause(String key) => unawaited(downloads.pauseDownload(key));
-
-  @override
-  void resume(String key) {
-    final client = _client(key);
-    if (client != null) unawaited(downloads.resumeDownload(key, client));
-  }
-
-  @override
-  void retry(List<String> keys) {
-    final clients = <String, MediaServerClient>{};
-    for (final key in keys) {
-      final client = _client(key);
-      if (client != null) clients[key] = client;
-    }
-    if (clients.isNotEmpty) unawaited(downloads.retryDownloads(clients.keys, (key) => clients[key]));
-  }
+  Future<DownloadCommandResult> transfer(DownloadCommand command, List<String> keys) =>
+      downloads.runDownloadCommand(command, keys, (key) {
+        final serverId = parseGlobalKey(key)?.serverId;
+        return serverId == null ? null : servers.serverManager.getClient(serverId);
+      });
 
   @override
   Future<void> cancel(String key) => downloads.cancelDownload(key);
@@ -143,7 +134,7 @@ class AppNgDownloadsSource extends ChangeNotifier implements NgDownloadsSource {
     // Queue: everything not finished, running first, then waiting, paused and failed.
     final pending = [
       for (final e in all.entries)
-        if (e.value.status != DownloadStatus.completed && e.value.status != DownloadStatus.cancelled) e,
+        if (DownloadCommand.values.any((command) => command.accepts(e.value.status))) e,
     ];
     int rank(DownloadStatus s) => switch (s) {
       DownloadStatus.downloading => 0,
@@ -152,7 +143,8 @@ class AppNgDownloadsSource extends ChangeNotifier implements NgDownloadsSource {
       DownloadStatus.failed => 3,
       _ => 4,
     };
-    pending.sort((a, b) => rank(a.value.status).compareTo(rank(b.value.status)));
+    // Keep the provider's order within a state, including long queues.
+    mergeSort(pending, compare: (a, b) => rank(a.value.status).compareTo(rank(b.value.status)));
     var seenQueued = false;
     final queue = <NgDlQueueRow>[];
     for (final e in pending) {
@@ -261,6 +253,7 @@ class AppNgDownloadsSource extends ChangeNotifier implements NgDownloadsSource {
     );
     final isOffline = offline?.isOffline ?? false;
     return NgDownloadsSnapshot(
+      transferGeneration: downloads.transferGeneration,
       queue: queue,
       movies: movies,
       shows: shows,

@@ -227,7 +227,7 @@ void main() {
     });
   });
 
-  group('container Retry all', () {
+  group('container transfer actions', () {
     // Inserted out of order so the tree's own season/episode order shows.
     final episodes = {
       'srv:s2e1': _seasonEpisode(id: 's2e1', season: 2, episode: 1),
@@ -242,6 +242,8 @@ void main() {
     Future<ValueNotifier<Map<String, DownloadProgress>>> pumpTree(
       WidgetTester tester,
       Map<String, DownloadStatus> initial, {
+      void Function(List<String> globalKeys)? onPauseAll,
+      void Function(List<String> globalKeys)? onResumeAll,
       void Function(List<String> globalKeys)? onRetryAll,
     }) async {
       final downloads = ValueNotifier(statuses(initial));
@@ -256,6 +258,9 @@ void main() {
                   downloads: value,
                   metadata: episodes,
                   onPause: (_) {},
+                  onResume: (_) {},
+                  onPauseAll: onPauseAll,
+                  onResumeAll: onResumeAll,
                   onRetry: (_) {},
                   onRetryAll: onRetryAll,
                   onDelete: (_) {},
@@ -268,6 +273,39 @@ void main() {
       await tester.pumpAndSettle();
       return downloads;
     }
+
+    testWidgets('a narrow mixed folder keeps all transfer actions below the title', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(260, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pumpTree(tester, {
+        'srv:s2e1': DownloadStatus.failed,
+        'srv:s1e2': DownloadStatus.paused,
+        'srv:s1e1': DownloadStatus.downloading,
+      }, onRetryAll: (_) {});
+      for (final label in ['Pause all', 'Resume all', 'Retry all']) {
+        expect(find.byTooltip(label), findsOneWidget);
+      }
+      expect(find.byType(Wrap), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('mixed folders expose ordered pause and resume selections together', (tester) async {
+      final paused = <List<String>>[], resumed = <List<String>>[];
+      await pumpTree(
+        tester,
+        {'srv:s2e1': DownloadStatus.queued, 'srv:s1e2': DownloadStatus.paused, 'srv:s1e1': DownloadStatus.downloading},
+        onPauseAll: paused.add,
+        onResumeAll: resumed.add,
+      );
+      await tester.tap(find.byTooltip('Pause all'));
+      await tester.tap(find.byTooltip('Resume all'));
+      expect(paused, [
+        ['srv:s1e1', 'srv:s2e1'],
+      ]);
+      expect(resumed, [
+        ['srv:s1e2'],
+      ]);
+    });
 
     testWidgets('retries a show\'s failed episodes in episode order while another still downloads', (tester) async {
       final retried = <List<String>>[];

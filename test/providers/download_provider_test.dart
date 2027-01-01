@@ -29,6 +29,7 @@ import 'package:plezy/media/media_item_types.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_server_client.dart';
 import 'package:plezy/models/download_models.dart';
+import 'package:plezy/models/download_command.dart';
 import 'package:plezy/profiles/profile.dart';
 import 'package:plezy/providers/download_provider.dart';
 import 'package:plezy/services/download_manager_service.dart';
@@ -241,6 +242,23 @@ class _RecordingRetryManager extends DownloadManagerService {
         clientResolver: (serverId, {clientScopeId}) => null,
       ) {
     recoveryFuture = Future<void>.value();
+  }
+
+  final paused = <String>[];
+  final resumed = <String>[];
+  final connections = <MediaServerClient>[];
+
+  @override
+  Future<void> pauseDownload(String key) async {
+    paused.add(key);
+    await gate?.future;
+  }
+
+  @override
+  Future<void> resumeDownload(String key, MediaServerClient client) async {
+    resumed.add(key);
+    connections.add(client);
+    await gate?.future;
   }
 
   final retried = <String>[];
@@ -4328,6 +4346,80 @@ void main() {
     tearDown(() {
       provider.dispose();
       manager.dispose();
+    });
+
+    void seed(DownloadStatus status, int count) {
+      provider.debugSeedState(downloads: {for (var i = 1; i <= count; i++) 'srv:$i': progress('srv:$i', status)});
+    }
+
+    test('pause snapshots and reserves all distinct keys without resolving a client', () async {
+      seed(DownloadStatus.queued, 3);
+      final gate = manager.gate = Completer<void>();
+      final keys = ['srv:2', 'srv:1', 'srv:2'];
+      final first = provider.runDownloadCommand(DownloadCommand.pause, keys, (_) => throw StateError('offline'));
+      keys.clear();
+      expect(manager.paused, ['srv:2']);
+      await provider.pauseDownload('srv:1');
+      final overlap = await provider.runDownloadCommand(DownloadCommand.pause, ['srv:1', 'srv:2'], (_) => null);
+      expect(overlap.skipped, 2);
+      expect(manager.paused, ['srv:2']);
+      gate.complete();
+      expect((await first).submitted, 2);
+      expect(manager.paused, ['srv:2', 'srv:1']);
+    });
+
+    test('a changed status skips a reserved item and releases it afterwards', () async {
+      seed(DownloadStatus.downloading, 2);
+      final gate = manager.gate = Completer<void>();
+      final first = provider.runDownloadCommand(DownloadCommand.pause, ['srv:1', 'srv:2'], (_) => null);
+      provider.debugSeedState(downloads: {'srv:2': progress('srv:2', DownloadStatus.paused)});
+      gate.complete();
+      expect((await first).skipped, 1);
+      expect(manager.paused, ['srv:1']);
+      await provider.resumeDownload('srv:2', client);
+      expect(manager.resumed, ['srv:2']);
+    });
+
+    test('resume resolves each connection when its turn arrives', () async {
+      seed(DownloadStatus.paused, 2);
+      final gate = manager.gate = Completer<void>();
+      var current = client;
+      final batch = provider.runDownloadCommand(DownloadCommand.resume, ['srv:1', 'srv:2'], (_) => current);
+      current = _ThrowingClient();
+      gate.complete();
+      expect((await batch).submitted, 2);
+      expect(manager.connections, [client, current]);
+    });
+
+    test('lookup failure, missing server and manager failure do not block later retries', () async {
+      seed(DownloadStatus.failed, 4);
+      manager.failing.add('srv:3');
+      final result = await provider.retryDownloads(['srv:1', 'srv:2', 'srv:3', 'srv:4', 'srv:4', 'absent'], (key) {
+        if (key == 'srv:1') throw StateError('lookup');
+        if (key == 'srv:2') return null;
+        return client;
+      });
+      expect(manager.retried, ['srv:3', 'srv:4']);
+      expect(result.failed, 2);
+      expect(result.unavailable, 1);
+      expect(result.skipped, 1);
+      expect(result.submitted, 1);
+      manager.failing.clear();
+      await provider.retryDownload('srv:3', client);
+      expect(manager.retried.last, 'srv:3');
+    });
+
+    test('a profile change retires pending keys and the completion notice', () async {
+      seed(DownloadStatus.failed, 2);
+      final gate = manager.gate = Completer<void>();
+      final batch = provider.retryDownloads(['srv:1', 'srv:2'], (_) => client);
+      provider.setActiveProfileId('another');
+      gate.complete();
+      final result = await batch;
+      expect(result.retired, isTrue);
+      expect(result.skipped, 1);
+      expect(manager.retried, ['srv:1']);
+      await provider.debugWaitForProfileScopedReload();
     });
 
     test('retries owned failures in the given order and skips everything else', () async {

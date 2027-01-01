@@ -12,6 +12,7 @@ import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../media/media_kind.dart';
 import '../models/download_models.dart';
+import '../models/download_command.dart';
 import '../utils/download_deletion_confirmation.dart';
 import '../utils/formatters.dart';
 import '../utils/global_key_utils.dart';
@@ -67,7 +68,9 @@ class DownloadTreeView extends StatefulWidget {
   final void Function(String globalKey)? onResume;
   final void Function(String globalKey)? onRetry;
 
-  /// Retries the failed leaves of a container row, in tree order.
+  /// Transfer actions receive eligible leaves in tree order.
+  final void Function(List<String> globalKeys)? onPauseAll;
+  final void Function(List<String> globalKeys)? onResumeAll;
   final void Function(List<String> globalKeys)? onRetryAll;
   final void Function(String globalKey)? onCancel;
   final void Function(String globalKey)? onDelete;
@@ -84,6 +87,8 @@ class DownloadTreeView extends StatefulWidget {
     this.onPause,
     this.onResume,
     this.onRetry,
+    this.onPauseAll,
+    this.onResumeAll,
     this.onRetryAll,
     this.onCancel,
     this.onDelete,
@@ -430,6 +435,10 @@ class _DownloadTreeViewState extends State<DownloadTreeView> with UnsuppressFocu
       node,
       where: (leaf) => leaf.status == DownloadStatus.downloading || leaf.status == DownloadStatus.queued,
     );
+    if (widget.onPauseAll != null) {
+      widget.onPauseAll!(keys);
+      return;
+    }
     for (final key in keys) {
       widget.onPause?.call(key);
     }
@@ -437,6 +446,10 @@ class _DownloadTreeViewState extends State<DownloadTreeView> with UnsuppressFocu
 
   void _resumeAllChildren(DownloadTreeNode node) {
     final keys = _leafKeys(node, where: (leaf) => leaf.status == DownloadStatus.paused);
+    if (widget.onResumeAll != null) {
+      widget.onResumeAll!(keys);
+      return;
+    }
     for (final key in keys) {
       widget.onResume?.call(key);
     }
@@ -579,10 +592,9 @@ String? _firstLeafKey(DownloadTreeNode node) {
   return null;
 }
 
-/// Whether any leaf below a container node failed. The container's aggregate
-/// status hides a failure next to an active or paused sibling.
-bool _hasFailedLeaf(DownloadTreeNode node) =>
-    node.children.any((child) => child.hasChildren ? _hasFailedLeaf(child) : child.status == DownloadStatus.failed);
+/// Aggregate status hides paused or failed siblings next to active transfers.
+bool _hasTransfer(DownloadTreeNode node, DownloadCommand command) =>
+    node.children.any((child) => child.hasChildren ? _hasTransfer(child, command) : command.accepts(child.status));
 
 class _FlatNode {
   final DownloadTreeNode node;
@@ -735,16 +747,30 @@ class _DownloadTreeItemState extends State<_DownloadTreeItem> {
           onTap: canExpand ? widget.onToggleExpansion : null,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(child: _buildRowContent(theme, canExpand)),
-
-                if (actions.isNotEmpty)
-                  Row(
-                    mainAxisSize: .min,
-                    children: [for (int i = 0; i < actions.length; i++) _buildActionButton(actions[i], i)],
-                  ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final content = _buildRowContent(theme, canExpand);
+                if (actions.isEmpty) return content;
+                final buttons = [for (int i = 0; i < actions.length; i++) _buildActionButton(actions[i], i)];
+                // A transfer button is 20 logical pixels plus 8 padding per
+                // side. Leave room for the status icons and a readable title.
+                if (constraints.maxWidth < 180 + 36 * actions.length) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      content,
+                      Wrap(alignment: WrapAlignment.end, children: buttons),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: content),
+                    ...buttons,
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -866,7 +892,7 @@ class _DownloadTreeItemState extends State<_DownloadTreeItem> {
 
     if (isContainer) {
       // Pause all button
-      if ((status == DownloadStatus.downloading || status == DownloadStatus.queued) && widget.onPause != null) {
+      if (widget.onPause != null && _hasTransfer(widget.node, DownloadCommand.pause)) {
         actions.add((
           icon: Symbols.pause_rounded,
           tooltip: t.downloads.pauseAll,
@@ -875,7 +901,7 @@ class _DownloadTreeItemState extends State<_DownloadTreeItem> {
       }
 
       // Resume all button
-      if (status == DownloadStatus.paused && widget.onResume != null) {
+      if (widget.onResume != null && _hasTransfer(widget.node, DownloadCommand.resume)) {
         actions.add((
           icon: Symbols.play_arrow_rounded,
           tooltip: t.downloads.resumeAll,
@@ -885,7 +911,7 @@ class _DownloadTreeItemState extends State<_DownloadTreeItem> {
 
       // Retry all button; a failed leaf can sit under an active container
       final retryAllChildren = widget.retryAllChildren;
-      if (retryAllChildren != null && _hasFailedLeaf(widget.node)) {
+      if (retryAllChildren != null && _hasTransfer(widget.node, DownloadCommand.retry)) {
         actions.add((
           icon: Symbols.refresh_rounded,
           tooltip: t.downloads.retryAll,
@@ -909,8 +935,8 @@ class _DownloadTreeItemState extends State<_DownloadTreeItem> {
 
     final globalKey = widget.node.key;
 
-    // Pause button for downloading items
-    if (status == DownloadStatus.downloading && widget.onPause != null) {
+    // Pause a running or queued item
+    if (DownloadCommand.pause.accepts(status) && widget.onPause != null) {
       actions.add((icon: Symbols.pause_rounded, tooltip: t.common.pause, onPressed: () => widget.onPause!(globalKey)));
     }
 

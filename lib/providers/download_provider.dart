@@ -15,6 +15,7 @@ import '../media/media_item_sort.dart';
 import '../media/media_item_types.dart';
 import '../media/media_kind.dart';
 import '../models/download_models.dart';
+import '../models/download_command.dart';
 import '../models/transcode_quality_preset.dart';
 import '../utils/download_version_utils.dart';
 import '../database/app_database.dart';
@@ -144,8 +145,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   // Track items currently being deleted with progress
   final Map<String, DeletionProgress> _deletionProgress = {};
 
-  /// Global keys whose [retryDownload] is still in flight.
-  final Set<String> _retryingKeys = {};
+  // Reserve the entire selection before the first await. A second command
+  // cannot overtake an item still waiting behind a slower server.
+  final Set<String> _transferCommands = {};
 
   // Persistent sync rules keyed by profile-scoped globalKey
   // (profileId|serverId:ratingKey). Downloads remain public/shared.
@@ -165,6 +167,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
 
   String? _activeProfileId;
   int _profileGeneration = 0;
+
+  /// Invalidates deferred transfer menus even after an A → B → A switch.
+  int get transferGeneration => _profileGeneration;
   Future<void>? _profileScopedReloadFuture;
   Future<void>? _metadataRefresh;
   int? _metadataRefreshGeneration;
@@ -2259,54 +2264,80 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     return count;
   }
 
-  /// Forwards [action] to the manager when the active profile owns
-  /// [globalKey] and its download is in one of [statuses].
-  Future<void> _whenOwnedIn(String globalKey, Set<DownloadStatus> statuses, Future<void> Function() action) async {
-    if (!_ownsDownloadKey(globalKey)) return;
-    final progress = _downloads[globalKey];
-    if (progress != null && statuses.contains(progress.status)) await action();
-  }
-
-  /// Pause a download (works for both downloading and queued items)
-  Future<void> pauseDownload(String globalKey) => _whenOwnedIn(globalKey, const {
-    DownloadStatus.downloading,
-    DownloadStatus.queued,
-  }, () => _downloadManager.pauseDownload(globalKey));
+  Future<void> pauseDownload(String globalKey) => _singleCommand(DownloadCommand.pause, globalKey, null);
 
   Future<void> resumeDownload(String globalKey, MediaServerClient client) =>
-      _whenOwnedIn(globalKey, const {DownloadStatus.paused}, () => _downloadManager.resumeDownload(globalKey, client));
+      _singleCommand(DownloadCommand.resume, globalKey, client);
 
-  /// Retry a failed download. A retry still requeueing [globalKey] makes a
-  /// repeat call a no-op, so a second press cannot restart the same item.
-  Future<void> retryDownload(String globalKey, MediaServerClient client) async {
-    if (!_retryingKeys.add(globalKey)) return;
+  Future<void> retryDownload(String globalKey, MediaServerClient client) =>
+      _singleCommand(DownloadCommand.retry, globalKey, client);
+
+  Future<void> _singleCommand(DownloadCommand command, String key, MediaServerClient? client) async {
+    if (isDisposed || !_eligible(command, key) || !_transferCommands.add(key)) return;
     try {
-      await _whenOwnedIn(globalKey, const {
-        DownloadStatus.failed,
-      }, () => _downloadManager.retryDownload(globalKey, client));
+      await _submitCommand(command, key, client);
     } finally {
-      _retryingKeys.remove(globalKey);
+      _transferCommands.remove(key);
     }
   }
 
-  /// Retry the failed downloads among [globalKeys] one at a time, so the
-  /// queue downloads them in the given order. [clientFor] resolves each key's
-  /// server; a key whose server is unavailable stays failed. One key's error
-  /// does not stop the rest; a profile switch does.
-  Future<void> retryDownloads(
+  bool _eligible(DownloadCommand command, String key) =>
+      _ownsDownloadKey(key) && command.accepts(_downloads[key]?.status);
+
+  Future<void> _submitCommand(DownloadCommand command, String key, MediaServerClient? client) => switch (command) {
+    DownloadCommand.pause => _downloadManager.pauseDownload(key),
+    DownloadCommand.resume => _downloadManager.resumeDownload(key, client!),
+    DownloadCommand.retry => _downloadManager.retryDownload(key, client!),
+  };
+
+  Future<DownloadCommandResult> retryDownloads(
+    Iterable<String> globalKeys,
+    MediaServerClient? Function(String globalKey) clientFor,
+  ) => runDownloadCommand(DownloadCommand.retry, globalKeys, clientFor);
+
+  /// Snapshot the selection, not the server connections. Resolve each client
+  /// immediately before dispatch and recheck ownership after every await.
+  Future<DownloadCommandResult> runDownloadCommand(
+    DownloadCommand command,
     Iterable<String> globalKeys,
     MediaServerClient? Function(String globalKey) clientFor,
   ) async {
-    final profileGeneration = _profileGeneration;
-    for (final globalKey in globalKeys.toList(growable: false)) {
-      if (isDisposed || profileGeneration != _profileGeneration) return;
-      final client = clientFor(globalKey);
-      if (client == null) continue;
-      try {
-        await retryDownload(globalKey, client);
-      } catch (e, st) {
-        appLogger.e('Failed to retry download $globalKey', error: e, stackTrace: st);
+    final generation = _profileGeneration;
+    bool retired() => isDisposed || generation != _profileGeneration;
+    final selected = globalKeys.toSet();
+    final reserved = <String>[];
+    var submitted = 0, unavailable = 0, failed = 0;
+    try {
+      for (final key in selected) {
+        if (retired()) break;
+        if (_eligible(command, key) && _transferCommands.add(key)) reserved.add(key);
       }
+      for (final key in reserved) {
+        if (retired()) break;
+        if (!_eligible(command, key)) continue;
+        try {
+          final client = command == DownloadCommand.pause ? null : clientFor(key);
+          if (retired()) break;
+          if (command != DownloadCommand.pause && client == null) {
+            unavailable++;
+            continue;
+          }
+          await _submitCommand(command, key, client);
+          submitted++;
+        } on Object catch (error) {
+          failed++;
+          appLogger.w('Download ${command.name} failed (${error.runtimeType})');
+        }
+      }
+      return DownloadCommandResult(
+        submitted: submitted,
+        unavailable: unavailable,
+        failed: failed,
+        skipped: selected.length - submitted - unavailable - failed,
+        retired: retired(),
+      );
+    } finally {
+      _transferCommands.removeAll(reserved);
     }
   }
 

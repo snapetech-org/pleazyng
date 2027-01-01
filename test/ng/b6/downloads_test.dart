@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
+import 'package:plezy/models/download_command.dart';
 import 'package:plezy/ng/core/downloads/ng_downloads_model.dart';
 import 'package:plezy/ng/tv/downloads/ng_auto_downloads.dart';
 import 'package:plezy/ng/tv/downloads/ng_downloads_screen.dart';
@@ -29,13 +30,10 @@ class FakeSource extends ChangeNotifier implements NgDownloadsSource {
   }
 
   @override
-  void pause(String key) => calls.add('pause:$key');
-
-  @override
-  void resume(String key) => calls.add('resume:$key');
-
-  @override
-  void retry(List<String> keys) => calls.add('retry:${keys.join(',')}');
+  Future<DownloadCommandResult> transfer(DownloadCommand command, List<String> keys) async {
+    calls.add('${command.name}:${keys.join(',')}');
+    return DownloadCommandResult(submitted: keys.length);
+  }
 
   @override
   Future<void> cancel(String key) async => calls.add('cancel:$key');
@@ -309,6 +307,43 @@ void main() {
     await tester.tap(find.text('Sunday morning'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(actions.calls.last, 'album:s1:album');
+  });
+
+  testWidgets('More pauses active and waiting transfers and resumes only paused ones', (tester) async {
+    final source = FakeSource(
+      const NgDownloadsSnapshot(
+        queue: [
+          NgDlQueueRow(key: 'a', title: 'Active', meta: '', state: NgDlState.downloading),
+          NgDlQueueRow(key: 'b', title: 'Episode two', meta: '', state: NgDlState.queued),
+          NgDlQueueRow(key: 'c', title: 'Held', meta: '', state: NgDlState.paused),
+        ],
+      ),
+    );
+    await pump(tester, source, FakeActions());
+    await tester.tap(find.text('Episode two'));
+    await tester.pump(const Duration(milliseconds: 400));
+    for (final label in ['Pause all', 'Resume all']) {
+      await tester.tap(find.text('More'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(find.text(label));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+    expect(source.calls, ['pause:b', 'pause:a,b', 'resume:c']);
+  });
+
+  testWidgets('an open transfer sheet cannot act after a profile change', (tester) async {
+    final source = FakeSource(snapshot());
+    await pump(tester, source, FakeActions());
+    await tester.tap(find.text('More'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
+    source.snapshot = NgDownloadsSnapshot(transferGeneration: 2, queue: snapshot().queue);
+    await tester.pump();
+    await tester.tap(find.text('Pause all'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(source.calls, isEmpty);
   });
 
   testWidgets('More lists every way into the rest of Keith\'s downloads', (tester) async {

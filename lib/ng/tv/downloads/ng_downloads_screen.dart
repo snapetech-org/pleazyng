@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../../i18n/strings.g.dart';
 import '../../../media/media_item.dart';
+import '../../../models/download_command.dart';
 import '../../../mixins/refreshable.dart';
 import '../../../navigation/main_screen_scope.dart';
 import '../../../providers/download_provider.dart';
@@ -18,6 +19,7 @@ import '../../../screens/downloads/downloads_screen.dart' show DownloadsScreen;
 import '../../../services/music/music_playback_service.dart';
 import '../../../services/background_work_diagnostics_service.dart';
 import '../../../utils/download_deletion_confirmation.dart';
+import '../../../utils/download_command_feedback.dart';
 import '../../../utils/error_message_utils.dart';
 import '../../../utils/media_navigation_helper.dart';
 import '../../../utils/music_navigation.dart';
@@ -366,24 +368,30 @@ class NgDownloadsScreenState extends State<NgDownloadsScreen> with FocusableTab 
 
   // ---- Commands ----
 
+  Future<void> _transfer(DownloadCommand command, List<String> keys) async {
+    final result = await _source.transfer(command, keys);
+    if (mounted) showDownloadCommandFeedback(context, result);
+  }
+
   Future<void> _queueMenu(NgDlQueueRow row) async {
+    final generation = _snap.transferGeneration;
     final d = t.ng.b6.downloads;
     final options = <(String, String)>[
-      if (row.state == NgDlState.downloading) ('pause', d.menuPause),
+      if (row.state == NgDlState.downloading || row.state == NgDlState.queued) ('pause', d.menuPause),
       if (row.state == NgDlState.paused) ('resume', d.menuResume),
       if (row.state == NgDlState.failed) ('retry', d.menuRetry),
       if (row.state == NgDlState.failed) ('remove', d.menuRemove) else ('cancel', d.menuCancel),
       if (row.item != null) ('details', d.menuDetails),
     ];
     final pick = await showNgChoiceDialog<String>(context, title: row.title, options: options);
-    if (!mounted || pick == null) return;
+    if (!mounted || pick == null || generation != _snap.transferGeneration) return;
     switch (pick) {
       case 'pause':
-        _source.pause(row.key);
+        await _transfer(DownloadCommand.pause, [row.key]);
       case 'resume':
-        _source.resume(row.key);
+        await _transfer(DownloadCommand.resume, [row.key]);
       case 'retry':
-        _source.retry([row.key]);
+        await _transfer(DownloadCommand.retry, [row.key]);
       case 'cancel':
         final sure = await showNgConfirm(
           context,
@@ -393,31 +401,41 @@ class NgDownloadsScreenState extends State<NgDownloadsScreen> with FocusableTab 
           keepLabel: d.cancelKeep,
           destructive: true,
         );
-        if (sure && mounted) await _source.cancel(row.key);
+        if (sure && mounted && generation == _snap.transferGeneration) await _source.cancel(row.key);
       case 'remove':
-        if (await widget.actions.confirmDelete(context, title: row.title) && mounted) await _source.delete(row.key);
+        if (await widget.actions.confirmDelete(context, title: row.title) &&
+            mounted &&
+            generation == _snap.transferGeneration) {
+          await _source.delete(row.key);
+        }
       case 'details':
         if (row.item != null) widget.actions.open(context, row.item!);
     }
   }
 
   void _queueSelect(NgDlQueueRow row) {
-    switch (row.state) {
-      case NgDlState.downloading:
-        _source.pause(row.key);
-      case NgDlState.paused:
-        _source.resume(row.key);
-      case NgDlState.failed:
-        _source.retry([row.key]);
-      case NgDlState.queued:
-        break;
-    }
+    final command = switch (row.state) {
+      NgDlState.downloading || NgDlState.queued => DownloadCommand.pause,
+      NgDlState.paused => DownloadCommand.resume,
+      NgDlState.failed => DownloadCommand.retry,
+    };
+    unawaited(_transfer(command, [row.key]));
   }
 
   Future<void> _more() async {
     final snap = _snap;
+    final active = [
+      for (final row in snap.queue)
+        if (row.state == NgDlState.downloading || row.state == NgDlState.queued) row.key,
+    ];
+    final paused = [
+      for (final row in snap.queue)
+        if (row.state == NgDlState.paused) row.key,
+    ];
     final d = t.ng.b6.downloads;
     final options = <(String, String)>[
+      if (active.isNotEmpty) ('pause', t.downloads.pauseAll),
+      if (paused.isNotEmpty) ('resume', t.downloads.resumeAll),
       if (snap.failedKeys.isNotEmpty) ('retry', t.downloads.retryFailed),
       if (snap.canSyncNow) ('sync', t.downloads.syncNow),
       if (snap.canReviewOrphans) ('orphans', t.downloads.reviewOrphanFiles),
@@ -425,10 +443,14 @@ class NgDownloadsScreenState extends State<NgDownloadsScreen> with FocusableTab 
       ('classic', d.classicView),
     ];
     final pick = await showNgChoiceSheet<String>(context, title: d.more, options: options);
-    if (!mounted || pick == null) return;
+    if (!mounted || pick == null || snap.transferGeneration != _snap.transferGeneration) return;
     switch (pick) {
+      case 'pause':
+        await _transfer(DownloadCommand.pause, active);
+      case 'resume':
+        await _transfer(DownloadCommand.resume, paused);
       case 'retry':
-        _source.retry(snap.failedKeys);
+        await _transfer(DownloadCommand.retry, snap.failedKeys);
       case 'sync':
         await widget.actions.syncNow(context);
       case 'orphans':
