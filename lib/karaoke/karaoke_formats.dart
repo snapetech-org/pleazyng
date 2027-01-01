@@ -20,6 +20,20 @@ class KaraokeFormats {
   // retains millisecond precision on every supported Dart target.
   static const int _maxPreciseTimeMs = (1 << 43) * 1000 - 1;
 
+  static int _milliseconds(double value) {
+    if (!value.isFinite || value < 0 || value > _maxPreciseTimeMs) {
+      throw const FormatException('Time exceeds the supported precise millisecond range');
+    }
+    return value.round();
+  }
+
+  static int _addTime(int start, int offset) {
+    if (start < 0 || offset < 0 || start > _maxPreciseTimeMs - offset) {
+      throw const FormatException('Time exceeds the supported precise millisecond range');
+    }
+    return start + offset;
+  }
+
   static KaraokeTextImport parse(String text, String extension) {
     if (text.length > 8 * 1024 * 1024) {
       throw const FormatException('Lyrics exceed 8 MiB');
@@ -40,14 +54,15 @@ class KaraokeFormats {
     final v = value.trim();
     final offset = RegExp(r'^(\d+(?:\.\d+)?)(ms|s|m|h)$').firstMatch(v);
     if (offset != null) {
-      return (double.parse(offset[1]!) *
-              switch (offset[2]) {
-                'ms' => 1,
-                's' => 1000,
-                'm' => 60000,
-                _ => 3600000,
-              })
-          .round();
+      return _milliseconds(
+        double.parse(offset[1]!) *
+            switch (offset[2]) {
+              'ms' => 1,
+              's' => 1000,
+              'm' => 60000,
+              _ => 3600000,
+            },
+      );
     }
     if (!RegExp(r'^(\d+:)?\d{2}:\d{2}(\.\d{1,3})?$').hasMatch(v)) {
       throw FormatException('Unsupported time expression: $v');
@@ -56,7 +71,7 @@ class KaraokeFormats {
     for (final part in v.split(':')) {
       seconds = seconds * 60 + double.parse(part);
     }
-    return (seconds * 1000).round();
+    return _milliseconds(seconds * 1000);
   }
 
   static String _entities(String text) => text
@@ -251,8 +266,10 @@ class KaraokeFormats {
 
     int begin(XmlElement e) {
       final parent = e.parent;
-      return (parent is XmlElement ? begin(parent) : 0) +
-          (e.getAttribute('begin') == null ? 0 : _time(e.getAttribute('begin')!));
+      return _addTime(
+        parent is XmlElement ? begin(parent) : 0,
+        e.getAttribute('begin') == null ? 0 : _time(e.getAttribute('begin')!),
+      );
     }
 
     int? end(XmlElement e) {
@@ -261,8 +278,8 @@ class KaraokeFormats {
       final parentEnd = parent is XmlElement ? end(parent) : null;
       final values = <int>[
         ?parentEnd,
-        if (e.getAttribute('end') != null) parentStart + _time(e.getAttribute('end')!),
-        if (e.getAttribute('dur') != null) begin(e) + _time(e.getAttribute('dur')!),
+        if (e.getAttribute('end') != null) _addTime(parentStart, _time(e.getAttribute('end')!)),
+        if (e.getAttribute('dur') != null) _addTime(begin(e), _time(e.getAttribute('dur')!)),
       ];
       return values.isEmpty ? null : values.reduce(math.min);
     }
