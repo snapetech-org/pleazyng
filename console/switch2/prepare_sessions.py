@@ -129,3 +129,47 @@ void jfSyncEndConversion(const char *location);
     addJob(&job);
 }
 """, "")
+
+    # A second PlaybackInfo request can replace the first plan or fail after
+    # clearing its destination. Keep the old IDs until ownership is known.
+    edit("main.c", '''    if ((sound >= 0 || picture >= 0) &&
+        !jfSyncResolve(app->playing_path, bitrate, sound >= 0 ? sound : audio_index, picture >= 0 ? picture : subtitle,
+                       plan, error, sizeof(app->open_error), cancel))
+        return false;''', '''    if (sound >= 0 || picture >= 0) {
+        char prior_session[PLZ_SESSION_CAP] = {0}, prior_live[JF_LIVE_STREAM_MAX];
+        if (!plan->direct) strcpy(prior_session, plan->play_session);
+        strcpy(prior_live, plan->live_stream_id);
+        memset(plan, 0, sizeof(*plan));
+        bool resolved = jfSyncResolve(app->playing_path, bitrate, sound >= 0 ? sound : audio_index,
+                                      picture >= 0 ? picture : subtitle, plan, error, sizeof(app->open_error), cancel);
+        jfSyncReleaseReplaced(app->playing_path, prior_session, prior_live, plan);
+        if (!resolved) return false;
+    }''')
+    declaration = "void jfSyncEndConversionOf(const char *location, const char *play_session);"
+    edit("jfsync.h", declaration, declaration + '''
+void jfSyncReleaseReplaced(const char *location, const char *session, const char *live, const JfPlan *next);''')
+    edit("jfsync.c", "// --- For jfrequest.c ---", '''void jfSyncReleaseReplaced(const char *location, const char *session, const char *live, const JfPlan *next)
+{
+    if (*session && (next->direct || strcmp(session, next->play_session)))
+        jfSyncEndConversionOf(location, session);
+    if (*live && strcmp(live, next->live_stream_id))
+        jfSyncCloseLiveStream(location, live);
+}
+
+// --- For jfrequest.c ---''')
+    edit("jfsync.c", '''    if (!live_stream_id[0])''',
+         '''    if (!live_stream_id || !live_stream_id[0] || strlen(live_stream_id) >= JF_LIVE_STREAM_MAX)''')
+    # A start queued behind its stop can leave a ghost playback session.
+    edit("jfsync.c", '''    if (!progress && !g.stop && ++job.tries < REPORT_TRIES && g.job_count < REPORTS_MAX)
+        g.jobs[g.job_count++] = job;''',
+         '''    if (!progress && !g.stop && ++job.tries < REPORT_TRIES && g.job_count < REPORTS_MAX) {
+        if (job.type == JOB_REPORT) {
+            memmove(g.jobs + 1, g.jobs, (size_t)g.job_count * sizeof(Job));
+            g.jobs[0] = job;
+            ++g.job_count;
+        } else {
+            g.jobs[g.job_count++] = job;
+        }
+    }''')
+    edit("jfsync.c", "// A report that didn't get through goes to the back of the line, a few times.",
+         "// Keep timeline retries ahead of later events. Other work retries at the back.")
