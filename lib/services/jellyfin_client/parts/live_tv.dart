@@ -169,23 +169,6 @@ mixin _JellyfinLiveTvMethods on _JellyfinClientInternals {
     }
   }
 
-  /// Kill the transcode a never-adopted live session may already have
-  /// started, leaving its live stream to [_closeLiveStream]. The server's
-  /// `KillTranscodingJobs` does not touch the stream, whereas a job left to
-  /// its idle timer closes the stream on its own — a second release once the
-  /// caller closes it too. Best-effort, like the close.
-  Future<void> _stopActiveEncodings(String playSessionId) async {
-    try {
-      final response = await _http.delete(
-        '/Videos/ActiveEncodings',
-        queryParameters: {'deviceId': connection.deviceId, 'playSessionId': playSessionId},
-      );
-      throwIfHttpError(response);
-    } catch (error, stackTrace) {
-      appLogger.w('Failed to stop a ${dialect.productName} live transcode', error: error, stackTrace: stackTrace);
-    }
-  }
-
   @override
   LiveTvSupport get liveTv => _JellyfinLiveTvSupport(this as JellyfinClient);
 }

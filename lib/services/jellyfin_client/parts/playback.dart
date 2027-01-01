@@ -716,6 +716,12 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
           stackTrace: stopStackTrace,
         );
       }
+      // The manifest request can start an encoder even if the player never
+      // opens it. A copy refusal above made no request. Never use a synthetic
+      // reporting ID to stop server jobs.
+      if (operation != VideoOperation.copy && playSessionId != null) {
+        await _stopActiveEncodings(playSessionId);
+      }
       Error.throwWithStackTrace(error, stackTrace);
     }
   }

@@ -6593,6 +6593,8 @@ void main() {
   for (final emby in [false, true]) {
     test('${emby ? 'Emby' : 'Jellyfin'} requests a full server encode for a DV server retry', () async {
       late Uri playbackInfoUri;
+      var rejectManifest = false;
+      final cleanup = <http.Request>[];
       late Map<String, dynamic> playbackInfoBody;
       final connection = emby
           ? testEmbyConnection(accessToken: 'tok-abc', baseUrl: 'https://emby.example.com')
@@ -6644,7 +6646,12 @@ void main() {
               ],
             });
           }
+          if (request.url.path == '/Sessions/Playing/Stopped' || request.url.path == '/Videos/ActiveEncodings') {
+            cleanup.add(request);
+            return http.Response('{}', 400);
+          }
           if (request.url.path == '/Videos/item-1/master.m3u8') {
+            if (rejectManifest) return http.Response('#EXTM3U', 200);
             return http.Response(
               '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,VIDEO-RANGE=SDR,CODECS="avc1.640028,mp4a.40.2"\nstream.m3u8\n',
               200,
@@ -6656,19 +6663,18 @@ void main() {
       );
       addTearDown(client.close);
 
-      final result = await client.getPlaybackInitialization(
-        PlaybackInitializationOptions(
-          metadata: testMediaItem(
-            id: 'item-1',
-            backend: emby ? MediaBackend.emby : MediaBackend.jellyfin,
-            kind: MediaKind.movie,
-            serverId: 'srv-1',
-          ),
-          selectedMediaIndex: 0,
-          requestCompatibleDolbyVisionRendition: true,
-          forceServerPlayback: true,
+      final options = PlaybackInitializationOptions(
+        metadata: testMediaItem(
+          id: 'item-1',
+          backend: emby ? MediaBackend.emby : MediaBackend.jellyfin,
+          kind: MediaKind.movie,
+          serverId: 'srv-1',
         ),
+        selectedMediaIndex: 0,
+        requestCompatibleDolbyVisionRendition: true,
+        forceServerPlayback: true,
       );
+      final result = await client.getPlaybackInitialization(options);
 
       expect(playbackInfoUri.queryParameters['EnableDirectPlay'], 'false');
       expect(playbackInfoUri.queryParameters['EnableDirectStream'], 'false');
@@ -6695,6 +6701,12 @@ void main() {
       expect(result.isTranscoding, isTrue);
       expect(result.playMethod, 'Transcode');
       expect(result.videoUrl, contains('/master.m3u8'));
+      expect(cleanup, isEmpty);
+      rejectManifest = true;
+      await expectLater(client.getPlaybackInitialization(options), throwsA(isA<DolbyVisionCompatibilityException>()));
+      expect(cleanup.map((request) => request.url.path), ['/Sessions/Playing/Stopped', '/Videos/ActiveEncodings']);
+      expect(cleanup.last.method, 'DELETE');
+      expect(cleanup.last.url.queryParameters, {'deviceId': connection.deviceId, 'playSessionId': 'ps-compatible'});
     });
   }
 

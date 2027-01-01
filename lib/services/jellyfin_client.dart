@@ -123,6 +123,21 @@ part 'jellyfin_client/parts/metadata_edit.dart';
 /// declared exactly once here instead of being re-declared per file. Members
 /// used by a single part stay declared in that part.
 mixin _JellyfinClientInternals on MediaServerCacheMixin {
+  /// Release only the encoder owned by an abandoned attempt. Live stream
+  /// closure is separate, since the encoder's idle timeout can also close it.
+  Future<void> _stopActiveEncodings(String playSessionId) async {
+    if (playSessionId.trim().isEmpty || connection.deviceId.trim().isEmpty) return;
+    try {
+      final response = await _http.delete(
+        '/Videos/ActiveEncodings',
+        queryParameters: {'deviceId': connection.deviceId, 'playSessionId': playSessionId},
+      );
+      throwIfHttpError(response);
+    } catch (error, stackTrace) {
+      appLogger.w('Failed to stop a ${dialect.productName} transcode', error: error, stackTrace: stackTrace);
+    }
+  }
+
   JellyfinConnection get connection;
   MediaBrowserDialect get dialect;
   MediaBrowserPaths get paths;
