@@ -191,3 +191,19 @@ test("short clips and multipart items retain the original encode when an alterna
   assert.deepEqual(entries.map(row => client.fallbackUrls(row).map(c => c.signal)),
     [["encode"],["sdr","encode"],["encode"]]);
 });
+
+test("a conversion refusal keeps eligible direct copies and never borrows another source's permission", async t => {
+  const Items = [false, 0, " false ", true, undefined].map((flag, index) => ({
+    Id:"item"+index, Name:"Movie", MediaType:"Video", MediaSources:[
+      {Id:"original", RunTimeTicks:900000000, SupportsTranscoding:flag},
+      {Id:"other", RunTimeTicks:900000000, SupportsTranscoding:true, Container:"mp4",
+        MediaStreams:[{Type:"Video", Codec:"h264", VideoRangeType:"SDR"}]}
+    ]
+  }));
+
+  const client = new Library("https://host", false);
+  client.request = async () => JSON.stringify({Items});
+  const {entries} = await client.browse("shelf", 0);
+  assert.deepEqual(entries.map(row => client.fallbackUrls(row).map(choice => choice.signal)),
+    [["sdr"], ["sdr"], ["sdr"], ["sdr","encode"], ["sdr","encode"]]);
+});

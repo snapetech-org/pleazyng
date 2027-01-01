@@ -37,6 +37,7 @@ interface Stream {
 }
 interface Source {
   Id: string; Container?: string; RunTimeTicks?: number; MediaStreams?: Stream[]; SupportsDirectPlay?: boolean | string | number;
+  SupportsTranscoding?: boolean | string | number;
 }
 export interface Alternate { url: string; signal: string; }
 
@@ -152,7 +153,7 @@ interface PlexItem {
 }
 interface Container { Directory?: PlexItem[]; Metadata?: PlexItem[]; totalSize?: number; size?: number; }
 interface PlexReply { MediaContainer: Container; }
-export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; sourceId?: string; }
+export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; sourceId?: string; canTranscode?: boolean; }
 
 // Bind the last retry to the original single-part library version. Keep
 // authentication in the player's existing headers, including on a proxy.
@@ -366,6 +367,8 @@ export class Library {
         }
         const entry: Entry = { id: path, title: row.Name, playable: true, watched: this.finished.has(path) || userWatched(row) };
         const original = row.MediaSources?.[0]?.Id;
+        const transcode = row.MediaSources?.[0]?.SupportsTranscoding;
+        if (transcode !== undefined && transcode !== null) entry.canTranscode = streamFlag(transcode);
         if (row.MediaType === 'Video' && original && /^[\w-]+$/.test(original)) entry.sourceId = original;
         entries.push(entry);
       }
@@ -384,7 +387,7 @@ export class Library {
       const encode = choices.find((item: Alternate) => item.signal === 'encode');
       if (encode) result.push({ url: this.routeUrl(encode.url + '&session=' + util.generateRandomUUID()), signal: 'encode' });
     }
-    if (!this.plex && /^\/Videos\/[\w-]+\/stream\?static=true$/.test(entry.id)) {
+    if (!this.plex && entry.canTranscode !== false && /^\/Videos\/[\w-]+\/stream\?static=true$/.test(entry.id)) {
       const path = entry.id.split('/stream?')[0] + '/master.m3u8?VideoCodec=h264&AudioCodec=aac' +
         '&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false&VideoBitrate=12000000&DeviceId=' + this.device + this.selectedSource(entry);
       result.push({ url: this.routeUrl(path), signal: 'encode' });

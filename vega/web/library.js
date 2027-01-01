@@ -392,6 +392,8 @@ export async function connect(provider, address, username, password, privateProx
         remember(items.at(-1), alternateSignal(track, track?.Codec),
           "/Videos/" + item.Id + "/stream?Static=true&MediaSourceId=" + m.Id + "&api_key=");
       }
+      const transcode = sources[0]?.SupportsTranscoding;
+      if (transcode != null && !streamFlag(transcode)) continue;
       remember(items.at(-1), "encode", "/Videos/" + item.Id + "/master.m3u8?VideoCodec=h264&AudioCodec=aac" +
         "&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false&VideoBitrate=12000000&DeviceId=" + device + selected + "&api_key=");
     }

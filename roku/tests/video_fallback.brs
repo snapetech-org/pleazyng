@@ -1,5 +1,12 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    entry = {id:"movie",sourceId:"original",copies:[],canTranscode:false}
+    if LibraryVideoChoice(entry, "8000000") <> invalid then FailVideo("refused encode")
+    entry.copies.Push({path:"direct",rank:1,bitrate:1000,format:"mp4"})
+    direct = LibraryVideoChoice(entry, "8000000")
+    if direct.path <> "direct" or direct.backup <> invalid then FailVideo("direct only")
+    entry.Delete("canTranscode")
+    if Instr(1, LibraryVideoChoice(entry, "8000000").backup.path, "MediaSourceId=original") = 0 then FailVideo("default encode")
     original = {Id:"one", Bitrate:100, RunTimeTicks:900000000}
     alternate = {Id:"two", Bitrate:100, RunTimeTicks:900000000}
     if not DirectVideoCopy(original, original, 900000000, 2) then FailVideo("retain original")

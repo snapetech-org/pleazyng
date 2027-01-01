@@ -348,10 +348,11 @@ sub OnMenuSelection(event as object)
     else if action = "play"
         bitrate = "8000000"
         if m.highBitrate then bitrate = "24000000"
-        resource = "/Videos/" + entry.id
-        encode = resource + "/master.m3u8?VideoCodec=h264&AudioCodec=aac&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false&VideoBitrate=" + bitrate
-        if entry.sourceId <> invalid then encode = encode + "&MediaSourceId=" + entry.sourceId
-        best = VideoAlternates(entry.copies, Val(bitrate), 10000000, {path:encode, format:"hls"})
+        best = LibraryVideoChoice(entry, bitrate)
+        if best = invalid
+            m.status.text = "No compatible copy fits the bitrate limit. Server conversion is unavailable."
+            return
+        end if
         PlayVideo(m.server + best.path, best.format, m.mediaToken, index, best.backup)
     else if action = "signin" or action = "register"
         m.accountAction = action
@@ -778,6 +779,7 @@ sub OnResponse(event as object)
                 if item.MediaSources <> invalid and item.MediaSources.Count() > 0 and item.MediaSources[0] <> invalid
                     first = item.MediaSources[0]
                     if RokuID(first.Id, 128) then row.sourceId = first.Id
+                    if first.SupportsTranscoding <> invalid then row.canTranscode = (VideoFlag(first.SupportsTranscoding) = true)
                     duration = first.RunTimeTicks
                     if duration = invalid then duration = item.RunTimeTicks
                     for each source in item.MediaSources
@@ -990,6 +992,17 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     end if
     if codec = "hevc" then return 2
     return 1
+end function
+
+function LibraryVideoChoice(entry as object, bitrate as string) as dynamic
+    backup = invalid
+    if entry.canTranscode <> false
+        resource = "/Videos/" + entry.id
+        encode = resource + "/master.m3u8?VideoCodec=h264&AudioCodec=aac&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false&VideoBitrate=" + bitrate
+        if entry.sourceId <> invalid then encode = encode + "&MediaSourceId=" + entry.sourceId
+        backup = {path:encode, format:"hls"}
+    end if
+    return VideoAlternates(entry.copies, Val(bitrate), 10000000, backup)
 end function
 
 function DirectVideoCopy(first as dynamic, source as dynamic, duration as dynamic, parts as dynamic) as boolean

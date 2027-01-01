@@ -344,3 +344,19 @@ test("short clips and multipart items retain the original encode when an alterna
   assert.deepEqual(items.map(row => client.fallbacks(row).map(url => new URL(url).searchParams.get("MediaSourceId"))),
     [["original"],["alt","original"],["original"]]);
 });
+
+test("a conversion refusal keeps eligible direct copies and never borrows another source's permission", async t => {
+  const Items = [false, 0, " false ", true, undefined].map((flag, index) => ({
+    Id:"item"+index, Name:"Movie", MediaType:"Video", MediaSources:[
+      {Id:"original", RunTimeTicks:900000000, SupportsTranscoding:flag},
+      {Id:"other", RunTimeTicks:900000000, SupportsTranscoding:true, Container:"mp4",
+        MediaStreams:[{Type:"Video", Codec:"h264", VideoRangeType:"SDR"}]}
+    ]
+  }));
+
+  mockServer(t, login, {Items});
+  const client = await connect("Jellyfin","https://host","user","pass");
+  const {items} = await client.videos();
+  assert.deepEqual(items.map(row => client.fallbacks(row).map(url => new URL(url).searchParams.get("MediaSourceId"))),
+    [["other"], ["other"], ["other"], ["other","original"], ["other","original"]]);
+});
