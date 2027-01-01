@@ -176,7 +176,7 @@ gcc -std=c11 -I"$player/ui/include" -c "$player/ui/src/qrcodegen.c" -o "$tmp/qrc
 # prepared player fixture.
 mkdir -p "$tmp/current"
 cp -a ps5/native "$tmp/current/pleazyng"
-cp console/common/{game_shelf,record_ts,record_hls,record_window}.h "$tmp/current/pleazyng/"
+cp console/common/{game_shelf,record_ts,record_hls,record_window,resume_ticks}.h "$tmp/current/pleazyng/"
 cp "$player/include/pleazyng/tabs.hpp" "$player/include/pleazyng/tv_tokens.hpp" \
    "$player/include/pleazyng/localization.hpp" "$tmp/current/pleazyng/"
 ui_root="$player/../../third_party/ps5-homebrew-ui"

@@ -217,8 +217,10 @@
                     t->video=true;t->rating=str(row,"OfficialRating");
                     t->facts=when;t->summary=str(row,"Overview");
                     auto *ticks=prop(prop(row,"UserData"),"PlaybackPositionTicks");
-                    if(cJSON_IsNumber(ticks) && ticks->valuedouble>0 && ticks->valuedouble<1e15)
-                        t->resume=int64_t(ticks->valuedouble/1e7);
+                    auto *length=prop(row,"RunTimeTicks");
+                    if(cJSON_IsNumber(ticks))
+                        t->resume=pleazyng::resumeTicks(ticks->valuedouble,
+                            cJSON_IsNumber(length)?length->valuedouble:0)/10000000;
                     add(name,when,str(row,"EpisodeTitle"),[this,t]{titleScreen(t);},"",t,"Recording");
                 }else{
                     string ch=channels?id:tvId(row,"ChannelId");

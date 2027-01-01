@@ -41,6 +41,7 @@
 #include <charconv>
 #include <ctime>
 #include "../common/game_shelf.h"
+#include "../common/resume_ticks.h"
 #include "../direct/client.h"
 #include "../common/game_wire.h"
 #include "../common/soak.h"
@@ -87,6 +88,24 @@ S str(JsonObject const& obj, hstring const& key) {
 }
 int64_t integer(JsonObject const& obj, hstring const& key) {
     return _wtoi64(str(obj,key).c_str());
+}
+double mediaTime(JsonObject const& obj, hstring const& key) {
+    if(!obj || !obj.HasKey(key))return 0;
+    auto value=obj.Lookup(key);
+    if(value.ValueType()==JsonValueType::Number)return value.GetNumber();
+    if(value.ValueType()!=JsonValueType::String)return 0;
+    auto digits=value.GetString();
+    if(digits.size()>16)return 0;
+    double n=0;
+    for(auto c:digits) {
+        if(c<L'0' || c>L'9')return 0;
+        n=n*10+(c-L'0');
+    }
+    return n;
+}
+int64_t mediaResume(JsonObject const& row,JsonObject const& state,bool plex=false) {
+    return resumeTicks(plex?mediaTime(row,L"viewOffset"):mediaTime(state,L"PlaybackPositionTicks"),
+                       mediaTime(row,plex?L"duration":L"RunTimeTicks"),plex);
 }
 bool flag(JsonObject const& obj, hstring const& key) {
     return obj && (obj.GetNamedBoolean(key,false) || integer(obj,key)==1);
@@ -735,7 +754,7 @@ struct App : ApplicationT<App> {
                 e.folder=top || (plex?(e.type==L"show" || e.type==L"season" || e.type==L"artist" || e.type==L"album" || e.type==L"collection"):flag(row,L"IsFolder"));
                 if(top && plex) e.id=L"section:"+e.id;
                 auto state=row.GetNamedObject(L"UserData",nullptr);
-                e.ticks=plex?integer(row,L"viewOffset")*10000:integer(state,L"PlaybackPositionTicks");
+                e.ticks=mediaResume(row,state,plex);
                 bool watched=plex?integer(row,L"viewCount")>0:flag(state,L"Played");
                 S parent=str(row,plex?L"grandparentTitle":L"SeriesName");
                 if(!parent.empty() && e.type==L"episode")e.title=parent+L"   /   "+e.title;

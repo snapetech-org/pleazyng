@@ -119,7 +119,7 @@
                 if(timers) {
                     button(labelText+L"   "+str(row,L"Status"),[this,key,name,series]{confirmTimer(name,L"",L"",key,series);});
                 } else if(recordings) {
-                    Entry e{key,name,L"recording",integer(row.GetNamedObject(L"UserData",nullptr),L"PlaybackPositionTicks")};
+                    Entry e{key,name,L"recording",mediaResume(row,row.GetNamedObject(L"UserData",nullptr))};
                     button(labelText,[this,e]{open(e,picking);});
                 } else {
                     if(!str(row,L"TimerId").empty())labelText+=L"   •   Scheduled";

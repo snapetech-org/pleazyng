@@ -465,7 +465,7 @@ def integrate(app):
             raise ValueError("Check "+key)
         clients.append(f'inline constexpr char plz_{service}_client[]="{client}";')
     (app / "include/pleazyng/trakt_client.h").write_text("\n".join(clients)+"\n")
-    for shared in ("game_shelf.h", "record_ts.h", "record_hls.h", "record_window.h"):
+    for shared in ("game_shelf.h", "record_ts.h", "record_hls.h", "record_window.h", "resume_ticks.h"):
         shutil.copyfile(Path(__file__).resolve().parents[1] / "console/common" / shared, app / "include/pleazyng" / shared)
     if __package__:
         from .profile_credentials import wire as wire_profile_credentials

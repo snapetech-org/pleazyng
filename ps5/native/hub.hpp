@@ -16,6 +16,7 @@
 #include "console_video.hpp"
 #include "direct.hpp"
 #include "game_shelf.h"
+#include "resume_ticks.h"
 #include "settings_backup.hpp"
 #include "subtitle_store.hpp"
 #include "playlist_edit.hpp"

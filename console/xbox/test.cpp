@@ -1,6 +1,13 @@
 #include "routes.h"
+#include "../common/resume_ticks.h"
 #include <cassert>
 using namespace pleazyng;
+static_assert(resumeTicks(12500,60000,true)==125000000);
+static_assert(resumeTicks(36000000000.,72000000000.)==36000000000LL);
+static_assert(resumeTicks(125000000,0)==125000000);
+static_assert(resumeTicks(60000,60000,true)==0 && resumeTicks(600000001,600000000)==0);
+static_assert(resumeTicks(-1,0)==0 && resumeTicks(12.5,60)==0);
+static_assert(resumeTicks(1e30,0,true)==0 && resumeTicks(1e15,0)==0);
 static_assert(!capabilityEnabled(L"") && capabilityEnabled(L" true ") && capabilityEnabled(L"1"));
 static_assert(!capabilityEnabled(L"0") && !capabilityEnabled(L" false ") && !capabilityEnabled(L"trueX"));
 static_assert(!pinSource(false,L"item-id"));
