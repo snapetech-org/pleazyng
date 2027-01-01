@@ -51,7 +51,7 @@ int main(){
     assert(!std::strcmp(local.headers,choices[0].headers));
     for(auto provider:{"jellyfin","emby"}){
         evo_stream_choice_t src{};
-        std::strcpy(src.url,"https://host.local/emby/Videos/ab-1/stream?Static=true&MediaSourceId=m%2F1&PlaySessionId=s&api_key=temp");
+        std::strcpy(src.url,"https://host.local/emby/Videos/ab-1/stream?Static=true&MediaSourceId=m%2F1&DeviceId=ps5-1&PlaySessionId=s&api_key=temp");
         auto info=edition(provider,"i:ab-1",src);
         assert(info && !edition(provider,"i:ab-2",src) && !edition(provider,"tv:ab-1",src));
         src.plz_no_transcode=1;
@@ -72,6 +72,7 @@ int main(){
         assert(preferred(provider,"i:ab-1",candidates,2,remembered)==0);
         assert(cap(src,info,policy));
         assert(param(src.url,"MediaSourceId")=="m%2F1" && param(src.url,"PlaySessionId")=="s");
+        assert(param(src.url,"DeviceId")=="ps5-1");
         assert(param(src.url,"VideoBitrate")=="20000000" && param(src.url,"MaxHeight")=="1080");
         assert(param(src.url,"api_key")=="temp" && !edition(provider,"i:ab-1",src));
     }

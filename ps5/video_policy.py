@@ -25,9 +25,14 @@ def wire(app, replace):
     # reporting. Each byte can occupy three characters on the wire.
     for field, width in (("play_session", 64), ("chosen_session", 64), ("chosen_source", 96)):
         replace(ms, f"char {field}[{width}];", f"char {field}[128];")
-    replace(ms, "char base[200], src[200], ses[128];", "char base[200], src[384], ses[384];")
+    replace(ms, "char base[200], src[200], ses[128];", "char base[200], src[384], ses[384], device[144];")
+    replace(ms, '    snprintf(out, cap, "%s/Videos/%s/stream?Static=true&MediaSourceId=%s%s%s&api_key=%s",',
+            """    if (evo_provider_url_escape(c->cfg.device_id[0] ? c->cfg.device_id : MS_DEVICE_ID,
+                                device, sizeof device) < 0) device[0] = 0;
+    snprintf(out, cap, "%s/Videos/%s/stream?Static=true&MediaSourceId=%s&DeviceId=%s%s%s&api_key=%s",""")
+    replace(ms, 'base, item, src, ses[0] ?', 'base, item, src, device, ses[0] ?')
     replace(ms, "char base[200], msid[200], ses[128], srcesc[200], dev[96];",
-            "char base[200], msid[128], ses[128], srcesc[384], sessionesc[384], dev[96];")
+            "char base[200], msid[128], ses[128], srcesc[384], sessionesc[384], dev[144];")
     replace(ms, '    url_param(src->url, "PlaySessionId", ses, sizeof ses);',
             '''    url_param(src->url, "PlaySessionId", ses, sizeof ses);
     if (evo_provider_url_escape(ses, sessionesc, sizeof sessionesc) < 0) sessionesc[0] = 0;''')
@@ -140,3 +145,40 @@ static bool g_limited=false;""")
             '"chosen stream %d failed - back to the list", g_pending.active_choice')
     replace(host, '"stream choice %d failed, falling back to choice %d: %s",\n                       g_pending.active_choice - 1, g_pending.active_choice,\n                       g_pending.choices[g_pending.active_choice].url',
             '"stream choice %d failed, falling back to choice %d",\n                       g_pending.active_choice - 1, g_pending.active_choice')
+
+    # Capture only choices made by this provider host. Grid, live, local
+    # and cast sources do not inherit the foreground encoder.
+    interface = app / "core/include/evo/interfaces/IPlaybackController.hpp"
+    replace(interface, '#include <vector>', '#include <vector>\n#include "pleazyng/encoder_release.hpp"')
+    replace(interface, '    std::string subtitleUrl;', '''    std::string subtitleUrl;
+    plz::video::Encoder encoder{};
+    bool retainingEncoder = false;''')
+    replace(host, '    src.subtitleUrl = c.sub_url;', '''    src.subtitleUrl = c.sub_url;
+    if (!src.is_live) src.encoder = plz::video::encoderFor(src.provider,src.item_id,c);''')
+    replace(host, '    g_start_success = ok;', '''    g_start_src.encoder.reset();
+    g_start_success = ok;''')
+    controller = app / "core/src/services/PlaybackController.cpp"
+    replace(controller, '    stopPlayback();\n    /* #350:', '''    const bool continuing = plz::video::retainEncoder(m_source.encoder, source.encoder);
+    m_source.retainingEncoder = continuing;
+    stopPlayback();
+    /* #350:''')
+    replace(controller, '    m_source = source;', '''    m_source = source;
+    plz::video::EncoderOpening opening{m_source.encoder};''')
+    replace(controller, '    m_playbackFsm.postEvent(PlaybackEvent::Play);\n    return true;\n}\n\ndouble PlaybackController::clampScrubTarget',
+            '''    m_playbackFsm.postEvent(PlaybackEvent::Play);
+    opening.accepted = true;
+    return true;
+}
+
+double PlaybackController::clampScrubTarget''')
+    replace(controller, '    m_source = PlaybackSource{};', '''    if (m_source.encoder) m_source.encoder->finish();
+    m_source = PlaybackSource{};''')
+    replace(controller, '    if (m_source.isProvider()) {\n        const evo_provider_t* prov = evo_provider_find(m_source.provider.c_str());\n        if (prov && (prov->caps & EVO_PROVIDER_CAP_PROGRESS) && prov->report_progress)\n            prov->report_progress(m_source.item_id.c_str(),\n',
+            '''    if (m_source.isProvider() && !m_source.retainingEncoder) {
+        const evo_provider_t* prov = evo_provider_find(m_source.provider.c_str());
+        if (prov && (prov->caps & EVO_PROVIDER_CAP_PROGRESS) && prov->report_progress)
+            prov->report_progress(m_source.item_id.c_str(),
+''')
+    replace(controller, '    /* Let the provider know a session started, if it tracks them. */\n    if (m_source.isProvider()) {',
+            '''    /* Track and quality reopens continue the same provider timeline. */
+    if (!continuing && m_source.isProvider()) {''')

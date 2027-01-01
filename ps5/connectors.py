@@ -37,6 +37,7 @@ int pleazyng_plex_discover_auth(char *auth, size_t cap, char *device, size_t len
         int has_content_type = 0;''')
     replace(net, '                    if (dynbuf_append_fmt(&req_buf, "%s\\r\\n", headers[i]) != 0) {',
             '''                    if (!strcmp(headers[i], "X-Pleazyng-Private: 1") ||
+                        !strcmp(headers[i], "X-Pleazyng-No-Redirect: 1") ||
                         !strncmp(headers[i], "X-Pleazyng-Checkpoint: ", 23)) continue;
                     if (dynbuf_append_fmt(&req_buf, "%s\\r\\n", headers[i]) != 0) {''')
 

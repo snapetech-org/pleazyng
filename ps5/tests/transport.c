@@ -41,8 +41,9 @@ static void wait_for(int target){
     for(int i=0;i<500 && state!=target;i++){evo_net_poll();usleep(10000);}
     assert(state==target);
 }
+void test_encoder_transport(const char*,const char*);
 int main(int argc,char **argv){
-    assert(argc==2);server=argv[1];
+    assert(argc==3);server=argv[1];
     assert(!evo_net_init());
     const evo_provider_t *p=&evo_provider_plex;
     assert(!p->qc_start(issue,NULL));wait_for(1);
@@ -51,6 +52,7 @@ int main(int argc,char **argv){
     assert(p->is_signed_in() && !pleazyng_plex_pin_seconds());
     assert(!p->init() && p->is_signed_in());
     p->sign_out();assert(!p->init() && !p->is_signed_in());
+    test_encoder_transport(server,argv[2]);
     const char *auth[]={"X-Pleazyng-Private: 1","X-Emby-Token: test","Accept: application/json"};
     char endpoint[512];
     snprintf(endpoint,sizeof endpoint,"%s/LiveTv/Timers",server);

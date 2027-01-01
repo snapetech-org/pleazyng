@@ -133,13 +133,15 @@ mkdir "$tmp/profile-credentials-data"
 gcc -std=gnu11 -I"$player/addons/src" "${flags[@]}" -c ps5/tests/plex.c -o "$tmp/plex.o"
 g++ "$tmp/plex.o" "$tmp/json.o" "$tmp/profile-credentials-provider.o" -lm -lcrypto -pthread -o "$tmp/plex"
 (cd "$tmp" && ./plex)
+g++ -std=c++17 -Wall -Wextra -Werror -I"$player/include" -I"$player/addons/include" -I"$player/core/include" \
+  -c ps5/tests/encoder_transport.cpp -o "$tmp/encoder-transport.o"
 mkdir "$tmp/https"
 openssl req -new -x509 -newkey rsa:2048 -nodes -subj /CN=localhost -addext subjectAltName=DNS:localhost \
   -days 1 -keyout "$tmp/https/key.pem" -out "$tmp/https/root.pem" 2>/dev/null
 gcc -std=gnu11 -Werror=implicit-function-declaration -ffunction-sections -fdata-sections -Wl,--gc-sections -DEVO_NET_CA_BUNDLE='"root.pem"' \
   -I"$player/include" -I"$player/addons/src" -I"$player/addons/include" ps5/tests/transport.c \
   ps5/tests/private_gateway_stub.c "$player/addons/src/evo_net.c" "$player/src/evo_error.c" "$tmp/json.o" \
-  "$tmp/profile-credentials-provider.o" -lstdc++ -pthread -lssl -lcrypto -lm -o "$tmp/https/transport"
+  "$tmp/encoder-transport.o" "$tmp/profile-credentials-provider.o" -lstdc++ -pthread -lssl -lcrypto -lm -o "$tmp/https/transport"
 fixture=$(realpath ps5/tests/transport.py)
 (cd "$tmp/https" && python3 "$fixture")
 if [[ ${PLEAZYNG_LIVE_PLEX:-0} == 1 || ${PLEAZYNG_LIVE_PLEX:-0} == native ]]; then

@@ -7,6 +7,13 @@ import threading
 
 
 class Handler(BaseHTTPRequestHandler):
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        finally:
+            if getattr(self, 'path', '') == '/forbidden':
+                self.server.stops.append("redirect")
+
     def log_message(self, *args):
         pass
 
@@ -45,11 +52,24 @@ class Handler(BaseHTTPRequestHandler):
         self.send(201, b'{"code":"B9ZZ","id":3345678901,"expiresIn":75}')
 
     def do_DELETE(self):
+        if self.path.startswith('/base/'):
+            assert self.path == '/base/Videos/ActiveEncodings?deviceId=console%2F1&playSessionId=a%2Bb%26x%3D1%25'
+            assert self.headers['X-Emby-Token'] == 'fixture'
+            assert not self.headers.get('X-Pleazyng-No-Redirect')
+            assert not self.headers.get('X-Pleazyng-Private')
+            self.server.stops.append("video")
+            return self.send(307, location='/forbidden')
         self.check()
         assert self.path == '/LiveTv/Timers/Sample'
         self.send(204)
 
     def do_GET(self):
+        if self.path.startswith('/pms/'):
+            session = self.headers['X-Plex-Client-Identifier']
+            assert len(session) == 32 and self.headers['X-Plex-Token'] == 'fixture'
+            assert self.path == '/pms/video/:/transcode/universal/stop?session=' + session
+            self.server.stops.append("plex")
+            return self.send(204)
         if self.path.startswith('/media/'):
             assert not self.headers.get('X-Pleazyng-Private')
             assert self.headers.get('Range') == 'bytes=24-27'
@@ -75,7 +95,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, ThreadingHTTPServer(('127.0.0.1', 0), Handler) as local:
+        local.stops = []
+        server.stops = []
+        threading.Thread(target=local.serve_forever, daemon=True).start()
         server.polls = 0
         server.ranges = []
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -84,9 +107,12 @@ if __name__ == '__main__':
         server.socket = ctx.wrap_socket(server.socket, server_side=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            subprocess.run(['./transport', f'https://localhost:{server.server_port}'],
+            subprocess.run(['./transport', f'https://localhost:{server.server_port}',
+                            f'http://127.0.0.1:{local.server_port}'],
                            check=True, timeout=35)
+            assert local.stops == ["video"] and sorted(server.stops) == ["plex", "video"], (local.stops, server.stops)
             assert server.polls == 2
             assert server.ranges == [f'/media/{i}' for i in range(7)]
         finally:
+            local.shutdown()
             server.shutdown()

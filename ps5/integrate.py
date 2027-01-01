@@ -530,6 +530,9 @@ def integrate(app):
         private_gateway_ca, sizeof private_gateway_ca);
     if (private_gateway_route < 0) return EVO_NET_ERR_INVALID_URL;
     if (private_gateway_route > 0) strcpy(current_url, private_gateway_url);
+    int no_redirect = 0;
+    for (int i = 0; headers && i < header_count; ++i)
+        if (headers[i] && !strcmp(headers[i], "X-Pleazyng-No-Redirect: 1")) no_redirect = 1;
     int private_request = private_gateway_route > 0;
     for (int i = 0; headers && i < header_count; ++i)
         if (headers[i] && !strcmp(headers[i], "X-Pleazyng-Private: 1")) private_request = 1;
@@ -565,7 +568,7 @@ def integrate(app):
         }
         if (!build_err) {
             if (dynbuf_append(&req_buf, "\\r\\n", 2) != 0)""")
-    replace(net, "            size_t loc_len = 0;", """            if (private_request) {
+    replace(net, "            size_t loc_len = 0;", """            if (private_request || no_redirect) {
                 free(buf);
                 return EVO_NET_ERR_REDIRECTS;
             }

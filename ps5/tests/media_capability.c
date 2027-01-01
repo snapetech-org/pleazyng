@@ -35,6 +35,7 @@ int main(void) {
         assert(ms_parse_sources(client,"i:movie",opaque,choices,2)==2);
         for(int i=0;i<2;++i)assert(strstr(choices[i].url,"&PlaySessionId=a%2Bb%26c%3D1%2F%25&"));
         assert(strstr(choices[0].url,"MediaSourceId=edition%2F1&"));
+        for(int i=0;i<2;++i)assert(strstr(choices[i].url,"&DeviceId=plz-ps5&"));
         char bounds[512];
         for(int width=127;width<=128;++width) {
             snprintf(bounds,sizeof bounds,"{\"PlaySessionId\":\"%0*d\",\"MediaSources\":[{\"Id\":\"x\"}]}",width,1);
