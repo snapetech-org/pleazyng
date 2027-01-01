@@ -15,7 +15,9 @@
         }
     };
     struct Music {
+        struct Scrobble {string owner,id;int64_t time=0;};
         vector<Song> queue,history;
+        std::deque<Scrobble> scrobbles;
         std::map<string,vector<Song>> lists;
         size_t index=0;
         vector<size_t> original;
@@ -312,10 +314,29 @@
     }
     // Called by the player only once buffered audio has finished. A managed
     // queue owns the end of the file, including the final track.
+    void flushMusicScrobbles(){
+        while(!music.scrobbles.empty() && music.scrobbles.front().owner!=sonic.owner)
+            music.scrobbles.pop_front();
+        if(busy || music.scrobbles.empty() || sonic.owner.empty() || sonic.params().empty())return;
+        auto report=std::move(music.scrobbles.front());music.scrobbles.pop_front();
+        sonicRequest("scrobble","&id="+encode(report.id)+"&time="+std::to_string(report.time)+"&submission=true",
+            [](cJSON*){});
+    }
+    void queueMusicScrobble(const Song& song){
+        string provider,id;
+        if(!song.finished || song.started<=0 || song.scope.empty() || song.scope!=sonic.owner ||
+           !splitSource(song.ref,provider,id) || provider!="subsonic" || safeId(id).empty() ||
+           startingMusic.groupStart || (!group.id.empty() && !group.leader))return;
+        if(music.scrobbles.size()>=1500)music.scrobbles.pop_front();
+        music.scrobbles.push_back({song.scope,id,song.started});
+        flushMusicScrobbles();
+    }
     bool musicFinished(){
         if(music.expected.empty())return false;
         if(!music.bound || music.exhausted)return true;
-        if(auto song=activeListen();song && !song->finished){song->finished=true;saveMusic();}
+        if(auto song=activeListen();song && !song->finished){
+            song->finished=true;saveMusic();queueMusicScrobble(*song);
+        }
         if(!group.id.empty() && !group.leader)return true;
         size_t next=music.index+(music.one?0:1);
         if(next==music.queue.size() && music.repeat)next=0;

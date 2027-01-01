@@ -1733,6 +1733,7 @@ struct Hub {
         else evo_keyboard_open(promptTitle.c_str(),"",510,capture,this);
     }
     void update(){
+        flushMusicScrobbles();
         settleLibraryTab();
         traktTick();shelfTick();
         if(visible && !busy && !overlay && page.transferList && page.queueStamp!=downloads.serial){
