@@ -285,6 +285,14 @@ class KaraokeFormats {
       return values.isEmpty ? null : values.reduce(math.min);
     }
 
+    int? validEnd(XmlElement e) {
+      final finish = end(e);
+      if (finish != null && finish <= begin(e)) {
+        throw const FormatException('TTML element end must follow its effective start');
+      }
+      return finish;
+    }
+
     final lines = <LyricLine>[];
     final bodies = root.children.whereType<XmlElement>().where(
       (e) => e.name.local == 'body' && e.name.namespaceUri == ttmlNamespace,
@@ -296,10 +304,10 @@ class KaraokeFormats {
       final spans = <LyricSpan>[];
       void visit(XmlNode node, XmlElement owner) {
         if (node is XmlText) {
-          spans.add(LyricSpan(text: node.value, startMs: begin(owner), endMs: end(owner), part: part(owner)));
+          spans.add(LyricSpan(text: node.value, startMs: begin(owner), endMs: validEnd(owner), part: part(owner)));
         } else if (node is XmlElement) {
           if (node.name.local == 'br') {
-            spans.add(LyricSpan(text: '\n', startMs: begin(owner), endMs: end(owner)));
+            spans.add(LyricSpan(text: '\n', startMs: begin(owner), endMs: validEnd(owner)));
           } else {
             for (final child in node.children) {
               visit(child, node);
@@ -311,8 +319,15 @@ class KaraokeFormats {
       for (final child in p.children) {
         visit(child, p);
       }
+      final start = begin(p);
       lines.add(
-        LyricLine(text: spans.map((s) => s.text).join(), startMs: begin(p), endMs: end(p), spans: spans, part: part(p)),
+        LyricLine(
+          text: spans.map((s) => s.text).join(),
+          startMs: start,
+          endMs: validEnd(p),
+          spans: spans,
+          part: part(p),
+        ),
       );
     }
     final orderedLines = lines.indexed.toList()
