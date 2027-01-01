@@ -1,5 +1,16 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    original = {Id:"one", Bitrate:100, RunTimeTicks:900000000}
+    alternate = {Id:"two", Bitrate:100, RunTimeTicks:900000000}
+    if not DirectVideoCopy(original, original, 900000000, 2) then FailVideo("retain original")
+    if DirectVideoCopy(original, alternate, 900000000, 2) then FailVideo("multipart alternate")
+    if not DirectVideoCopy(original, alternate, 900000000, invalid) then FailVideo("eligible alternate")
+    alternate.SupportsDirectPlay = " false "
+    if DirectVideoCopy(original, alternate, 900000000, 1) then FailVideo("direct play forbidden")
+    if SameVideoLength(2000, 2700, 1000) then FailVideo("short clip duration")
+    if not SameVideoLength(2000, 2040, 1000) then FailVideo("short clip boundary")
+    if SameVideoLength(90000, "90000", 1000) then FailVideo("invalid duration")
+    if not SameVideoLength(900000000, 910000000, 10000000) then FailVideo("tick boundary")
     if PlaybackVideoCodec(" HVC1 ") <> "hevc" or PlaybackVideoCodec("H265") <> "hevc" then FailVideo("HEVC aliases")
     if PlaybackVideoCodec("AVC1") <> "h264" then FailVideo("AVC alias")
     if PlaybackVideoCodec("dvhe") <> "" or PlaybackVideoCodec("avc1broken") <> "" then FailVideo("invalid fallback codec")

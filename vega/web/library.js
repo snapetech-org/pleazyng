@@ -30,6 +30,13 @@ function streamFlag(flag) {
   return flag === true || flag === 1 || (typeof flag === "string" && /^(1|true)$/i.test(flag.trim()));
 }
 
+// Keep the one-second ceiling for movies, but never treat a second
+// as negligible for a short clip. Both lengths must be in the same units.
+function sameVideoLength(original, candidate, second) {
+  return Number.isSafeInteger(original) && Number.isSafeInteger(candidate) && original > 0 && candidate > 0 &&
+    Math.abs(original - candidate) <= Math.min(second, Math.min(original, candidate) / 50);
+}
+
 function playbackVideo(streams, plex) {
   let best;
   let rank = 0;
@@ -352,9 +359,9 @@ export async function connect(provider, address, username, password, privateProx
           remember(row, "encode", plexEncode(item.ratingKey, device));
         if (!(duration > 0)) continue;
         for (const m of item.Media.slice(1)) {
-          const key = m.Part?.[0]?.key;
-          if (m.Part?.length !== 1 || !valid(key) || key === part || m.container !== "mp4" ||
-              !(m.duration > 0 && Math.abs(m.duration - duration) <= 1000)) continue;
+          const key = m?.Part?.[0]?.key;
+          if (m?.Part?.length !== 1 || !valid(key) || key === part || m.container !== "mp4" ||
+              !sameVideoLength(duration, m.duration, 1000)) continue;
           const track = playbackVideo(m.Part[0].Stream, true);
           const codec = typeof track?.codec === "string" && !track.codec.trim()
             ? m.videoCodec : track?.codec ?? m.videoCodec;
@@ -377,8 +384,10 @@ export async function connect(provider, address, username, password, privateProx
         data?.Played ?? (data?.PlayCount > 0), data?.PlaybackPositionTicks, item.RunTimeTicks));
       const duration = sources[0]?.RunTimeTicks ?? item.RunTimeTicks;
       for (const m of sources.slice(1)) {
-        if (m.SupportsDirectPlay === false || !/^[\w-]+$/.test(m.Id || "") || m.Id === sources[0].Id || m.Container !== "mp4" ||
-            !(duration > 0 && m.RunTimeTicks > 0 && Math.abs(m.RunTimeTicks - duration) <= 10000000)) continue;
+        if (!sources[0] || item.PartCount > 1) break;
+        if (!m || (m.SupportsDirectPlay != null && !streamFlag(m.SupportsDirectPlay))) continue;
+        if (typeof m.Id !== "string" || !/^[\w-]+$/.test(m.Id || "") || m.Id === sources[0].Id || m.Container !== "mp4" ||
+            !sameVideoLength(duration, m.RunTimeTicks, 10000000)) continue;
         const track = playbackVideo(m.MediaStreams, false);
         remember(items.at(-1), alternateSignal(track, track?.Codec),
           "/Videos/" + item.Id + "/stream?Static=true&MediaSourceId=" + m.Id + "&api_key=");

@@ -36,7 +36,7 @@ interface Stream {
   VideoDoViTitle?: string; CodecTag?: string; CodecTagString?: string; codecTag?: string;
 }
 interface Source {
-  Id: string; Container?: string; RunTimeTicks?: number; MediaStreams?: Stream[]; SupportsDirectPlay?: boolean;
+  Id: string; Container?: string; RunTimeTicks?: number; MediaStreams?: Stream[]; SupportsDirectPlay?: boolean | string | number;
 }
 export interface Alternate { url: string; signal: string; }
 
@@ -51,6 +51,13 @@ export function nextAlternate(copies: Alternate[], current: string, pq: boolean,
 
 function streamFlag(flag?: boolean | string | number): boolean {
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(1|true)$/i.test(flag.trim()));
+}
+
+// Keep the one-second ceiling for movies, but never treat a second
+// as negligible for a short clip. Both lengths must be in the same units.
+function sameVideoLength(original: number, candidate: number, second: number): boolean {
+  return Number.isSafeInteger(original) && Number.isSafeInteger(candidate) && original > 0 && candidate > 0 &&
+    Math.abs(original - candidate) <= Math.min(second, Math.min(original, candidate) / 50);
 }
 
 function playbackVideo(streams: Stream[] | undefined, plex: boolean): Stream | undefined {
@@ -132,7 +139,7 @@ function alternateSignal(track?: Stream, codec?: string): string {
 
 interface Item {
   Id: string; Name: string; MediaType?: string; IsFolder?: boolean; Type?: string;
-  UserData?: Playback; RunTimeTicks?: number; MediaSources?: Source[];
+  UserData?: Playback; PartCount?: number; RunTimeTicks?: number; MediaSources?: Source[];
 }
 interface Items { Items: Item[]; TotalRecordCount?: number; }
 interface User { Id: string; }
@@ -318,8 +325,8 @@ export class Library {
           if (duration > 0 && node.Media[0].Part.length === 1) {
             for (let version of node.Media) {
               const length = version.duration ?? 0;
-              if (version.Part?.length !== 1 || version.container !== 'mp4' ||
-                  !(length > 0 && Math.abs(length - duration) <= 1000)) continue;
+              if (!version || version.Part?.length !== 1 || version.container !== 'mp4' ||
+                  !sameVideoLength(duration, length, 1000)) continue;
               const key = version.Part[0].key;
               if (!/^\/library\/parts\/\d+\/\d+\/[\w-]+\.mp4$/i.test(key)) continue;
               const track = playbackVideo(version.Part[0].Stream, true);
@@ -345,13 +352,14 @@ export class Library {
       else if (row.MediaType === 'Video' || row.MediaType === 'Audio') {
         const path = (row.MediaType === 'Audio' ? '/Audio/' : '/Videos/') + encodeURIComponent(row.Id) + '/stream?static=true';
         this.alternate.delete(path);
-        if (row.MediaType === 'Video' && row.MediaSources && row.MediaSources.length > 1) {
+        if (row.MediaType === 'Video' && (row.PartCount ?? 1) <= 1 && row.MediaSources && row.MediaSources.length > 1 && row.MediaSources[0]) {
           const first = row.MediaSources[0];
           const duration = first.RunTimeTicks ?? row.RunTimeTicks ?? 0;
           for (const copy of row.MediaSources.slice(1)) {
+            if (!copy || (copy.SupportsDirectPlay !== undefined && copy.SupportsDirectPlay !== null && !streamFlag(copy.SupportsDirectPlay))) continue;
             const length = copy.RunTimeTicks ?? 0;
-            if (copy.SupportsDirectPlay === false || !copy.Id || !/^[\w-]+$/.test(copy.Id) || copy.Id === first.Id || copy.Container !== 'mp4' ||
-                !(duration > 0 && length > 0 && Math.abs(duration - length) <= 10000000)) continue;
+            if (typeof copy.Id !== 'string' || !copy.Id || !/^[\w-]+$/.test(copy.Id) || copy.Id === first.Id || copy.Container !== 'mp4' ||
+                !sameVideoLength(duration, length, 10000000)) continue;
             const track = playbackVideo(copy.MediaStreams, false);
             this.remember(path, path + '&MediaSourceId=' + copy.Id, alternateSignal(track, track?.Codec));
           }

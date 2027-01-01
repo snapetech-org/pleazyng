@@ -60,6 +60,8 @@ test("Jellyfin and Emby keep alternate sources and the final encode on the priva
   const copy = (Id, RunTimeTicks = 900000000) => ({Id, RunTimeTicks, Container: "mp4",
     MediaStreams: [{Type: "Video", Codec: "hevc", ColorTransfer: "smpte2084"}]});
   const MediaSources = [copy("first"), copy("short", 880000000), copy("bad&id"),
+    null, {...copy("disabled"), SupportsDirectPlay:"0"}, {...copy("blocked"), SupportsDirectPlay:" false "},
+    copy("stringDuration","900000000"),
     {...copy("external"), MediaStreams: [
       {Type:"Video", IsDefault:true, IsExternal:"1", Codec:"hevc", VideoRangeType:"HDR10"}]},
     {...copy("wrongAngle"), MediaStreams: [
@@ -173,4 +175,19 @@ test("a mismatched channel, program, airtime or existing timer cannot create a r
   await assert.rejects(client.timerChange({...airing, TimerId:"t"}, false));
   await assert.rejects(client.timerChange({...airing, Id:"../timer"}, true));
   await assert.rejects(client.tvPage(false, -40));
+});
+
+test("short clips and multipart items retain the original encode when an alternate is unsafe", async t => {
+  const source = (Id, RunTimeTicks) => ({Id, RunTimeTicks, Container:"mp4",
+    MediaStreams:[{Type:"Video", Codec:"h264", VideoRangeType:"SDR"}]});
+  const Items = [27000000, 20400000, 20000000].map((length,i) => ({
+    Id:"film"+i, Name:"Film", MediaType:"Video", PartCount:i === 2 ? 2 : 1,
+    MediaSources:[source("original",20000000),source("alt",length)]
+  }));
+
+  const client = new Library("https://host", false);
+  client.request = async () => JSON.stringify({Items});
+  const {entries} = await client.browse("shelf", 0);
+  assert.deepEqual(entries.map(row => client.fallbackUrls(row).map(c => c.signal)),
+    [["encode"],["sdr","encode"],["encode"]]);
 });

@@ -775,17 +775,13 @@ sub OnResponse(event as object)
             if RokuID(item.Id, 64) and item.Name <> invalid
                 completed = m.finishedMedia.DoesExist(item.Id) or MediaCompleted(item.UserData, item.RunTimeTicks, false)
                 row = {title:item.Name, id:item.Id, action:"play", mediaKey:item.Id, completed:completed, copies:[]}
-                if item.MediaSources <> invalid and item.MediaSources.Count() > 0
+                if item.MediaSources <> invalid and item.MediaSources.Count() > 0 and item.MediaSources[0] <> invalid
                     first = item.MediaSources[0]
                     if RokuID(first.Id, 128) then row.sourceId = first.Id
                     duration = first.RunTimeTicks
                     if duration = invalid then duration = item.RunTimeTicks
                     for each source in item.MediaSources
-                        sameCut = (source.Id = first.Id)
-                        if duration <> invalid and source.RunTimeTicks <> invalid
-                            if duration > 0 and source.RunTimeTicks > 0 and Abs(source.RunTimeTicks - duration) <= 10000000 then sameCut = true
-                        end if
-                        if sameCut and RokuID(source.Id, 128) and source.Bitrate <> invalid and source.SupportsDirectPlay <> false
+                        if DirectVideoCopy(first, source, duration, item.PartCount)
                             if (source.Container = "mp4" or source.Container = "mkv") and source.MediaStreams <> invalid
                                 track = PlaybackVideo(source.MediaStreams, false)
                                 if track <> invalid
@@ -855,7 +851,7 @@ end function
 ' Servers send layer flags as JSON booleans, numbers or strings.
 function VideoFlag(value as dynamic) as dynamic
     if value = invalid then return invalid
-    v = LCase(value.ToStr())
+    v = LCase(value.ToStr().Trim())
     if v = "true" or v = "1" then return true
     if v = "false" or v = "0" then return false
     return invalid
@@ -996,6 +992,26 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     return 1
 end function
 
+function DirectVideoCopy(first as dynamic, source as dynamic, duration as dynamic, parts as dynamic) as boolean
+    if source = invalid or first = invalid then return false
+    if not RokuID(source.Id, 128) or source.Bitrate = invalid then return false
+    if source.SupportsDirectPlay <> invalid and VideoFlag(source.SupportsDirectPlay) <> true then return false
+    if source.Id = first.Id then return true
+    if parts <> invalid
+        if parts > 1 then return false
+    end if
+    return SameVideoLength(duration, source.RunTimeTicks, 10000000)
+end function
+
+' Match the TV clients' tighter relative bound for short clips.
+function SameVideoLength(original as dynamic, candidate as dynamic, second as integer) as boolean
+    if original = invalid or candidate = invalid then return false
+    if GetInterface(original, "ifString") <> invalid or GetInterface(candidate, "ifString") <> invalid then return false
+    if original <= 0 or candidate <= 0 then return false
+    delta = Abs(original - candidate)
+    return delta <= second and delta <= original / 50 and delta <= candidate / 50
+end function
+
 ' Rebuild a bounded chain on each play. Never mutate the library choices
 ' or attach a different edition, a stacked part or a repeated URL.
 function VideoAlternates(copies as object, ceiling as integer, tolerance as integer, lastChoice as dynamic) as dynamic
@@ -1010,9 +1026,7 @@ function VideoAlternates(copies as object, ceiling as integer, tolerance as inte
             allowed = (ceiling = 0) or (candidate.bitrate > 0 and candidate.bitrate <= ceiling)
             if allowed and candidate.rank = level and not used.DoesExist(candidate.path)
                 sameCut = (candidate.path = copies[0].path)
-                if duration <> invalid and candidate.duration <> invalid
-                    if duration > 0 and candidate.duration > 0 and Abs(duration - candidate.duration) <= tolerance then sameCut = true
-                end if
+                if SameVideoLength(duration, candidate.duration, tolerance) then sameCut = true
                 if sameCut
                     choice = {path:candidate.path, format:candidate.format, backup:lastChoice}
                     if first = invalid

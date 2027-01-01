@@ -249,6 +249,8 @@ test("Jellyfin alternatives require the same cut and a local source ID", async t
     MediaStreams:[{Type:"Video",Codec:"hevc",VideoRangeType:"HDR10"}]});
   mockServer(t, login, {Items:[{Id:"film",MediaSources:[
     copy("first"),copy("short",800000000),copy("bad&device"),
+    null, {...copy("disabled"), SupportsDirectPlay:"0"}, {...copy("blocked"), SupportsDirectPlay:" false "},
+    copy("stringDuration","900000000"),
     {...copy("external"), MediaStreams: [
       {Type:"Video", IsDefault:true, IsExternal:"1", Codec:"hevc", VideoRangeType:"HDR10"}]},
     {...copy("wrongAngle"), MediaStreams: [
@@ -326,4 +328,19 @@ test("Plex tracks reject remote and malformed parts", async t => {
   const page = await client.music();
   assert.deepEqual(page.items, [{title:"Track"}]);
   assert.equal(client.audio(page.items[0]), "https://host/library/parts/1/2/file.flac?X-Plex-Token=example");
+});
+
+test("short clips and multipart items retain the original encode when an alternate is unsafe", async t => {
+  const source = (Id, RunTimeTicks) => ({Id, RunTimeTicks, Container:"mp4",
+    MediaStreams:[{Type:"Video", Codec:"h264", VideoRangeType:"SDR"}]});
+  const Items = [27000000, 20400000, 20000000].map((length,i) => ({
+    Id:"film"+i, Name:"Film", MediaType:"Video", PartCount:i === 2 ? 2 : 1,
+    MediaSources:[source("original",20000000),source("alt",length)]
+  }));
+
+  mockServer(t, login, {Items});
+  const client = await connect("Jellyfin","https://host","user","pass");
+  const {items} = await client.videos();
+  assert.deepEqual(items.map(row => client.fallbacks(row).map(url => new URL(url).searchParams.get("MediaSourceId"))),
+    [["original"],["alt","original"],["original"]]);
 });
