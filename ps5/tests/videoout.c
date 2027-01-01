@@ -47,8 +47,9 @@ int main(void){
     roundtrip(1920,1080);
     roundtrip(3840,2160);
     plz_videoout v={0};
+    uint64_t session=plz_fel_session_begin(&v);
     assert(!plz_flip_retire(&v,0,0));
-    plz_flip_sent(&v,UINT64_C(0x100000007),55,23000);
+    plz_flip_sent(&v,UINT64_C(0x100000007),55,23000,PLZ_FEL_FRAME_NONE,session,0);
     assert(!plz_flip_retire(&v,0,7));
     assert(!plz_flip_retire(&v,-1,v.marker));
     plz_flip_timeout(&v);plz_flip_timeout(&v);
@@ -56,7 +57,7 @@ int main(void){
     assert(plz_flip_retire(&v,0,UINT64_C(0x100000007)));
     assert(!plz_flip_retire(&v,0,UINT64_C(0x100000007)));
     assert(observed==1 && v.late==1 && !v.marker);
-    plz_flip_sent(&v,9,0,INT64_MIN);
+    plz_flip_sent(&v,9,0,INT64_MIN,PLZ_FEL_FRAME_NONE,session,0);
     assert(plz_flip_retire(&v,0,9));
     assert(observed==1 && v.retired==2 && v.submitted==2 && v.late==1);
     puts("VideoOut 1080p and 4K tile round trips and late flip retirement passed");

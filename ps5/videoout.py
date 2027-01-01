@@ -29,7 +29,10 @@ def wire_videoout(app, replace):
     replace(app / "media/include/evo_dovi.h", "} evo_dovi_params;",
             "    uint64_t plz_probe_token; /* CPU only */\n"
             "    int plz_reconstructed; /* source picture used a FEL residual */\n"
-            "    int plz_base_trc; /* nonzero only for a compatible, unmodified base */\n} evo_dovi_params;")
+            "    int plz_fel_profile7; /* source picture belongs to Profile 7 */\n"
+            "    int plz_base_trc; /* nonzero only for a compatible, unmodified base */\n"
+            "    uint64_t plz_fel_session; /* CPU-only foreground playback generation */\n"
+            "    uint64_t plz_fel_picture; /* CPU-only decoded picture identity */\n} evo_dovi_params;")
     # Publish and read the timing and CPU-only ticket under the same lock.
     # Otherwise a second frame can replace display_pts_us after the snapshot.
     header = app / "pp/include/pp_playback.h"
@@ -73,8 +76,13 @@ def wire_videoout(app, replace):
     replace(runtime, "static evo_agc_device_t g_agc_dev = {0};", """static evo_agc_device_t g_agc_dev = {0};
 #include "pleazyng/videoout.h"
 #include "pleazyng/videoout_link.h"
+#include <pthread.h>
 static plz_videoout plz_vo;
 static uint64_t plz_frame_probe;
+static unsigned plz_frame_fel;
+static uint64_t plz_frame_fel_session;
+static uint64_t plz_frame_fel_picture;
+static pthread_mutex_t plz_fel_mutex=PTHREAD_MUTEX_INITIALIZER;
 static int plz_bar_pending,plz_bridge_pending;
 static void plz_surface_retired(void);
 // Select the transfer before deriving HDR state or applying a static peak.
@@ -91,12 +99,32 @@ static int plz_dv_base_fallback(int trc,int ten,const void **raw){
 plz_flip_stats pleazyng_flip_stats(void){
     return (plz_flip_stats){plz_vo.submitted,plz_vo.retired,plz_vo.rejected,
         plz_vo.timeouts,plz_vo.late,plz_vo.fenceTimeouts};
+}
+uint64_t pleazyng_fel_session_begin(void){
+    pthread_mutex_lock(&plz_fel_mutex);
+    uint64_t session=plz_fel_session_begin(&plz_vo);
+    pthread_mutex_unlock(&plz_fel_mutex);
+    return session;
+}
+unsigned pleazyng_fel_count(int reconstructed){
+    pthread_mutex_lock(&plz_fel_mutex);
+    unsigned count=reconstructed?plz_vo.felReconstructed:plz_vo.felBase;
+    pthread_mutex_unlock(&plz_fel_mutex);
+    return count;
 }""")
     replace(runtime, "    g_agc_dev.flip_arg = 1;", """    g_agc_dev.flip_arg = 1;
+    pthread_mutex_lock(&plz_fel_mutex);
+    uint64_t felSession=plz_vo.session,lastFelPicture=plz_vo.lastFelPicture;
+    unsigned felReconstructed=plz_vo.felReconstructed,felBase=plz_vo.felBase,lastFelClass=plz_vo.lastFelClass;
     plz_vo=(plz_videoout){0};
+    plz_vo.session=felSession;plz_vo.lastFelPicture=lastFelPicture;
+    plz_vo.felReconstructed=felReconstructed;plz_vo.felBase=felBase;plz_vo.lastFelClass=lastFelClass;
+    pthread_mutex_unlock(&plz_fel_mutex);
     plz_link=(plz_link_report){0};
     pleazyng_dv_set_tilemap(PS5_tilemap);
-    plz_frame_probe=0;plz_bar_pending=plz_bridge_pending=0;""")
+    plz_frame_probe=0;plz_frame_fel=PLZ_FEL_FRAME_NONE;
+    plz_frame_fel_session=plz_frame_fel_picture=0;
+    plz_bar_pending=plz_bridge_pending=0;""")
     replace(runtime, "static void agc_wait_gpu_idle(unsigned timeout_ms)", """// Query only the port owned by this player. A timeout cannot authorize
 // reusing the buffer still on the panel, including during a mode change.
 static int plz_poll_flip(void){
@@ -104,7 +132,10 @@ static int plz_poll_flip(void){
     uint64_t status[16]={0};
     int rc=sceVideoOutGetFlipStatus(g_agc_dev.video_handle,status);
     uint64_t token=plz_vo.probe;
-    if(!plz_flip_retire(&plz_vo,rc,status[3]))return 0;
+    pthread_mutex_lock(&plz_fel_mutex);
+    int retired=plz_flip_retire(&plz_vo,rc,status[3]);
+    pthread_mutex_unlock(&plz_fel_mutex);
+    if(!retired)return 0;
     plz_surface_retired();
     if(plz_bar_pending){
         plz_output_sample after=plz_begin_link_read();
@@ -170,8 +201,13 @@ static int plz_submit_video_flip(void){
     if(rc && plz_surface.candidate)pleazyng_dv_direct_flip(0);
     if(!rc){
         plz_surface.pending=plz_surface.candidate;
-        plz_flip_sent(&plz_vo,(uint64_t)g_agc_dev.flip_arg,plz_frame_probe,pts);
+        pthread_mutex_lock(&plz_fel_mutex);
+        plz_flip_sent(&plz_vo,(uint64_t)g_agc_dev.flip_arg,plz_frame_probe,pts,
+                      plz_frame_fel,plz_frame_fel_session,plz_frame_fel_picture);
+        pthread_mutex_unlock(&plz_fel_mutex);
         plz_frame_probe=0;
+        plz_frame_fel=PLZ_FEL_FRAME_NONE;
+        plz_frame_fel_session=plz_frame_fel_picture=0;
     }
     return rc;
 }
@@ -186,6 +222,8 @@ static void plz_drop_frame(void){
     }
     if(plz_frame_probe)pleazyng_dv_revoke(plz_frame_probe);
     plz_frame_probe=0;
+    plz_frame_fel=PLZ_FEL_FRAME_NONE;
+    plz_frame_fel_session=plz_frame_fel_picture=0;
     g_agc_dev.frame_active=0;
     g_agc_dev.ui_dirty[g_agc_dev.active_backbuffer]=1;
     g_agc_dev.video_pts[g_agc_dev.active_backbuffer]=INT64_MIN;
@@ -199,6 +237,8 @@ static void agc_wait_gpu_idle(unsigned timeout_ms)""")
     if (!waited_any)""")
     replace(runtime, "    /* Diagnostic trace for the first dozen frames only", """    if(!plz_poll_flip())return;
     plz_frame_probe=0;
+    plz_frame_fel=PLZ_FEL_FRAME_NONE;
+    plz_frame_fel_session=plz_frame_fel_picture=0;
     /* Diagnostic trace for the first dozen frames only""")
     replace(runtime, "        } else if (tracing) {\n            evo_boot_log(\"agc frame_begin", """            return;
         } else if (tracing) {
@@ -276,6 +316,11 @@ static void agc_wait_gpu_idle(unsigned timeout_ms)""")
     replace(runtime, "    evo_agc_runtime_frame_begin();\n\n    const uint32_t slot", """    evo_agc_runtime_frame_begin();
     if(!g_agc_dev.frame_active)return -1;
     const uint64_t probe=dovi?((const evo_dovi_params*)dovi)->plz_probe_token:0;
+    const evo_dovi_params *metadata=(const evo_dovi_params*)dovi;
+    const unsigned fel=metadata && metadata->plz_fel_profile7?
+        (metadata->plz_reconstructed?PLZ_FEL_FRAME_RECONSTRUCTED:PLZ_FEL_FRAME_BASE):PLZ_FEL_FRAME_NONE;
+    const uint64_t fel_session=fel!=PLZ_FEL_FRAME_NONE?metadata->plz_fel_session:0;
+    const uint64_t fel_picture=fel!=PLZ_FEL_FRAME_NONE?metadata->plz_fel_picture:0;
     color_trc=plz_dv_base_fallback(color_trc,ten_bit,&dovi);
 
     const uint32_t slot""")
@@ -283,6 +328,9 @@ static void agc_wait_gpu_idle(unsigned timeout_ms)""")
             "const int interp_active = !pleazyng_dv_bridge_active() && agc_motion_smoothing_plan(")
     replace(runtime, "    evo_agc_runtime_note_video_pts(pts_us);\n    return 0;", """    evo_agc_runtime_note_video_pts(pts_us);
     plz_frame_probe=probe;
+    plz_frame_fel=fel;
+    plz_frame_fel_session=fel_session;
+    plz_frame_fel_picture=fel_picture;
     return 0;""")
 
     # Keep the requested mode for the existing retry policy. Read the

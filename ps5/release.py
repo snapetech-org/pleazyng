@@ -315,7 +315,7 @@ def verify_folder(path, version):
                        b"ALL SOURCES", b"Multiview", b"Pleazyng account",
                        b"/app0/moonlight.bin", b"/app0/steam.bin", b"/roku/start", b"X-Pleazyng-Sequence: frame",
                        b"Connect to Sunshine", b"Connect to Steam", b"Read with Multiview", b"PS5 hardware decoding",
-                       b"Profile 7 frames this session", b"NEURAL", b"Remote libraries", b"Add to Multiview", b"CBZ, CB7, CBR",
+                       b"Profile 7 frames retired this playback", b"NEURAL", b"Remote libraries", b"Add to Multiview", b"CBZ, CB7, CBR",
                        b"/api/v1/auth/me", b"pleazyng-library.json", b"META-INF/container.xml"):
             require(marker in binary, f"Missing native integration {marker!r}")
         for marker in (b"sainsaji/EVO-PLAYER-PS5/releases/latest", b"sainsaji/EVO-PLAYER-PS5/issues/new",

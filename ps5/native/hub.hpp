@@ -473,7 +473,7 @@ struct Hub {
     unsigned dvProbeRate=0;
     bool barsPending=false;
     void playbackDiagnostics(){
-        show("Playback diagnostics","Last measurements on this console. Counts reset on app exit.");
+        show("Playback diagnostics","Last measurements on this console. FEL counts reset for each foreground playback.");
         auto refresh=[this]{back();playbackDiagnostics();};
         int range=0,w=0,h=0;
         auto display=pleazyng_last_display(&range,&w,&h);
@@ -485,13 +485,12 @@ struct Hub {
         add("Display status",screen,"VideoOut",refresh);
         auto external=plzdv::bridgeReport();
         if(external.profile==7 && external.shown){
-            add("Dolby Vision Profile 7",std::to_string(external.felShown)+" of "+
+            add("Bridge Profile 7",std::to_string(external.felShown)+" of "+
                 std::to_string(external.shown)+" unique pictures used FEL reconstruction.",
                 external.rehearsal?"Rehearsal":external.active()?"Playing":"Last run",refresh);
-        }else{
-            add("Dolby Vision Profile 7",std::to_string(pleazyng_fel_count(1))+" reconstructed  /  "+
-                std::to_string(pleazyng_fel_count(0))+" base layer.","App session",refresh);
         }
+        add("Profile 7 frames retired",std::to_string(pleazyng_fel_count(1))+" reconstructed  /  "+
+            std::to_string(pleazyng_fel_count(0))+" base layer. App-side VideoOut completions only.","FEL",refresh);
         auto dv=pleazyng_dv_status();
         string result="Use the next eligible Profile 5, 7 or 8 frame. No pixels are saved.";
         if(dv.state==PLZ_DV_ARMED)result="Waiting for a reconstructed Dolby Vision picture";
@@ -1038,8 +1037,8 @@ struct Hub {
             "Catch up to the playback clock by skipping late pictures.",mosaic.keepPictures?"Keep frames":"Catch up",[this]{
                 mosaic.keepPictures=!mosaic.keepPictures;save();refreshDiagnostics();
             });
-        add("Profile 7 frames this session",std::to_string(pleazyng_fel_count(1))+" reconstructed  /  "+
-            std::to_string(pleazyng_fel_count(0))+" base layer","Experimental",[]{
+        add("Profile 7 frames retired this playback",std::to_string(pleazyng_fel_count(1))+" reconstructed  /  "+
+            std::to_string(pleazyng_fel_count(0))+" base layer. App-side VideoOut completions only","Experimental",[]{
         });
         add("Motion smoothing","Neural and ANVIL in player settings   /   "+std::to_string(pleazyng_anvil_count())+" ANVIL frames",
             std::to_string(pleazyng_neural_count())+" generated",[]{

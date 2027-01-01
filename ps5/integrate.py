@@ -853,11 +853,12 @@ def video(app):
     decoder = app / 'media/src/evo_vdec_ffmpeg.c'
     replace(decoder, '#include "evo_dovi.h"', '''#include "evo_dovi.h"
 #include "pleazyng/fel.hpp"
+#include "pleazyng/pane_software.h"
 #include <stdatomic.h>
 static atomic_int plz_fel_auto=1;
-static atomic_uint plz_composed, plz_compat;
 void pleazyng_fel_set(int enabled){atomic_store(&plz_fel_auto,enabled);}
-unsigned pleazyng_fel_count(int used){return used?atomic_load(&plz_composed):atomic_load(&plz_compat);}''')
+int pleazyng_fel_enabled(void){return atomic_load(&plz_fel_auto);}
+extern uint64_t pleazyng_fel_session_begin(void);''')
     replace(decoder, "struct evo_vdec {", """struct evo_vdec {
     plz_fel fel;""")
     replace(decoder, "    int wanted_native =", """    const AVCodecParameters *pc=p->avctx_params;
@@ -875,7 +876,11 @@ unsigned pleazyng_fel_count(int used){return used?atomic_load(&plz_composed):ato
     /* Drop the borrowed pointer''')
     replace(decoder, """    if (pp_map_avframe(frame, out, pts_us) == 0) {
         if (v->dovi_p5) {""", """    int composed=0;
-    if(v->fel.enabled){
+    if(v->dovi){
+        v->dovi[next_idx].plz_reconstructed=0;
+        v->dovi[next_idx].plz_fel_profile7=0;
+    }
+    if(v->fel.enabled && v->dovi){
         AVFrame *el=plz_fel_take(&v->fel,pts_us);
         const AVFrameSideData *sd=av_frame_get_side_data(frame,AV_FRAME_DATA_DOVI_METADATA);
         if(el && sd && !plz_single_layer(sd->data,7,&v->dovi[next_idx]) &&
@@ -887,8 +892,6 @@ unsigned pleazyng_fel_count(int used){return used?atomic_load(&plz_composed):ato
             }
         }
         av_frame_free(&el);
-        if(composed)atomic_fetch_add(&plz_composed,1);
-        else atomic_fetch_add(&plz_compat,1);
     }
     if (pp_map_avframe(frame, out, pts_us) == 0) {
         if(composed){
@@ -900,6 +903,7 @@ unsigned pleazyng_fel_count(int used){return used?atomic_load(&plz_composed):ato
                 v->dovi[next_idx].lohi[c][2]=0;
             }
             v->dovi[next_idx].plz_reconstructed=1;
+            v->dovi[next_idx].plz_fel_profile7=1;
             v->dovi[next_idx].plz_probe_token=v->fel.frameToken;
             out->dovi=&v->dovi[next_idx];
             out->dovi_size=sizeof(evo_dovi_params);
@@ -1367,10 +1371,18 @@ unsigned pleazyng_anvil_count(void){return atomic_load(&plz_anvil_frames);}
 void pleazyng_neural_set(int mode){atomic_store(&plz_neural,mode);}
 unsigned pleazyng_neural_count(void){return atomic_load(&plz_generated);}
 static atomic_int plz_fel_auto=1;''')
-    replace(decoder, '    plz_fel fel;', '    plz_fel fel;\n    plz_source_stats source;\n    int foreground;\n    plz_post post;')
+    replace(decoder, '    plz_fel fel;', '    plz_fel fel;\n    plz_source_stats source;\n    int foreground,fel_session_started;\n    uint64_t fel_session_id,fel_picture_serial;\n    plz_post post;')
     replace(decoder, '    int r = vdec_receive_inner(v, out);', '''    int r=plz_post_pending(&v->post,out);
     if(!r){
         r=vdec_receive_inner(v,out);
+        if(r==1 && out->dovi && out->dovi_size==sizeof(evo_dovi_params)){
+            evo_dovi_params *meta=(evo_dovi_params*)out->dovi;
+            meta->plz_fel_profile7=v->plz_profile==7;
+            meta->plz_fel_session=v->fel_session_id;
+            if(++v->fel_picture_serial==0)++v->fel_picture_serial;
+            meta->plz_fel_picture=v->fel_picture_serial;
+            if(v->plz_profile!=7)meta->plz_reconstructed=0;
+        }
         // Synthesized midpoints have no authored carrier or presentation token.
         int mode=pleazyng_dv_bridge_active()?0:atomic_load(&plz_neural);
         int measured=v->foreground && r==1;
@@ -1417,6 +1429,10 @@ static atomic_int plz_fel_auto=1;''')
     plz_lookahead *q=&v->ahead;
     if(q->count && (q->draining || !more || plz_picture_due(q,now,margin) || !pleazyng_dv_bridge_room()))
         return plz_pop_picture(q,out);
+    if(!v->fel_session_started){
+        v->fel_session_id=pleazyng_fel_session_begin();
+        v->fel_session_started=1;
+    }
     v->foreground=1;
     int r=evo_vdec_receive(v,out);
     return plz_stage_picture(q,out,r,more && pleazyng_dv_bridge_active());
@@ -2320,13 +2336,6 @@ static void pleazyng_feedback(int handle){
 def main10(app, decoder):
     source=app / 'media/src/evo_vdec_native.c'
     parser=app / 'media/src/evo_dovi.c'
-    replace(decoder,'static atomic_uint plz_composed, plz_compat;','''static atomic_uint plz_composed, plz_compat;
-int pleazyng_fel_enabled(void){return atomic_load(&plz_fel_auto);}
-#include "pleazyng/pane_software.h"
-void pleazyng_fel_note(int active){
-    if(active)atomic_fetch_add(&plz_composed,1);
-    else atomic_fetch_add(&plz_compat,1);
-}''')
     # Keep the original slot for a single player. Grid workers may acquire
     # independent decoder memory for matching codecs. Never reset a running
     # decoder to make room for another stream.
@@ -2392,7 +2401,6 @@ int evo_dovi_parse_annexb(evo_dovi_parser *p,const uint8_t *au,int size,evo_dovi
 #include "pleazyng/native_video.hpp"
 #include "pleazyng/dv_lookahead.h"
 extern int pleazyng_fel_enabled(void);
-extern void pleazyng_fel_note(int);
 extern int pleazyng_parse_metadata(evo_dovi_parser *,const uint8_t *,int,evo_dovi_params *,AVDOVIMetadata **);''')
     replace(source,'struct dovi_entry {','''struct dovi_entry {
     int pending;
@@ -2452,7 +2460,6 @@ static int decode_one(evo_vdec_native *n, const uint8_t *au, int size,''')
         v->flushing = 1;''')
     replace(source,'    best->used = 0;', '''    if(v->fel.enabled){
         AVFrame *el=plz_fel_take(&v->fel,best->pts);
-        int used=0;
         for(unsigned k=1;el && k<=DOVI_RING;k++){
             struct dovi_entry *e=&v->dovi_ring[(v->dovi_head-k)%DOVI_RING];
             if(!e->valid || e->pts!=best->pts || out->dovi!=&e->p || !e->metadata)continue;
@@ -2474,13 +2481,11 @@ static int decode_one(evo_vdec_native *n, const uint8_t *au, int size,''')
                 p->plz_reconstructed=1;
                 p->plz_probe_token=v->fel.frameToken;
                 out->dovi=p;out->dovi_size=sizeof(*p);out->color_trc=AVCOL_TRC_SMPTE2084;
-                used=1;
             }
             av_freep(&e->metadata);
             break;
         }
         av_frame_free(&el);
-        pleazyng_fel_note(used);
     }
     v->plz_held[v->plz_held_index]=out->format==PP_FRAME_NV12_10?out->planes[0]:NULL;
     v->plz_held_index=(v->plz_held_index+1)%PLZ_DV_BORROWED;
@@ -2657,7 +2662,9 @@ int plz_single_layer(const void *data, int profile, evo_dovi_params *out) {
             mapped.plz_base_trc=n->plz_base;
             e->p=mapped;
         }
-    }''')
+    }
+    e->p.plz_reconstructed=0;
+    e->p.plz_fel_profile7=n->plz_profile==7;''')
     replace(native, '    n->dovi_misses++;', '''    // No previous-shot transform or peak on a missing/dropped RPU.
     if(n->plz_profile==5)return &n->dovi_default;
     if(n->plz_profile==7 || n->plz_profile==8)return NULL;

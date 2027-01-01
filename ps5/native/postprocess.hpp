@@ -186,10 +186,14 @@ static int plz_post_frame(plz_post *s,pp_frame *out,const AVFrame *decoded){
     }
     plz_export_frame(s,out,m->middle,m->middle->pts);
     // A synthesized midpoint can reuse the transform, never a source scanout ticket.
-    if(s->has_dovi && (s->metadata.plz_probe_token || s->metadata.plz_reconstructed)){
+    if(s->has_dovi && (s->metadata.plz_probe_token || s->metadata.plz_reconstructed ||
+                       s->metadata.plz_fel_profile7)){
         s->midpoint_metadata=s->metadata;
         s->midpoint_metadata.plz_probe_token=0;
         s->midpoint_metadata.plz_reconstructed=0;
+        s->midpoint_metadata.plz_fel_profile7=0;
+        s->midpoint_metadata.plz_fel_session=0;
+        s->midpoint_metadata.plz_fel_picture=0;
         out->dovi=&s->midpoint_metadata;
     }
     m->queued=1;

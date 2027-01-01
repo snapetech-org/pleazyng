@@ -50,6 +50,8 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread ps5/tests/dv_sony_driver
 "$tmp/dv-sony-driver"
 cc -std=c11 -Wall -Wextra -Werror -pedantic ps5/tests/playback_stats.c -o "$tmp/playback-stats"
 "$tmp/playback-stats"
+cc -std=c11 -Wall -Wextra -Werror -pedantic ps5/tests/fel_presentation.c -o "$tmp/fel-presentation"
+"$tmp/fel-presentation"
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic ps5/tests/home.cpp -o "$tmp/home"
 "$tmp/home"
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic ps5/tests/find_next_state.cpp -o "$tmp/find-next-state"

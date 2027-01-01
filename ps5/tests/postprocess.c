@@ -33,7 +33,8 @@ static void test_surface(int width,int height,int trc,int dovi,int quality){
     assert(!plz_post_frame(&p,&src,NULL));
     for(int i=0;i<pitch*height;i++)y[i]=517;
     src.pts_us=41666;
-    rpu.plz_probe_token=45;rpu.plz_reconstructed=1;
+    rpu.plz_probe_token=45;rpu.plz_reconstructed=1;rpu.plz_fel_profile7=1;
+    rpu.plz_fel_session=7;rpu.plz_fel_picture=19;
     pp_frame out=src;
     assert(plz_post_frame(&p,&out,NULL));
     assert(out.pts_us==20833 && out.format==PP_FRAME_YUV420P10 && !out.coded_height);
@@ -41,6 +42,9 @@ static void test_surface(int width,int height,int trc,int dovi,int quality){
     if(dovi){
         assert(!((const evo_dovi_params*)out.dovi)->plz_probe_token);
         assert(!((const evo_dovi_params*)out.dovi)->plz_reconstructed);
+        assert(!((const evo_dovi_params*)out.dovi)->plz_fel_profile7);
+        assert(!((const evo_dovi_params*)out.dovi)->plz_fel_session);
+        assert(!((const evo_dovi_params*)out.dovi)->plz_fel_picture);
         assert(((const evo_dovi_params*)out.dovi)->plz_base_trc==AVCOL_TRC_ARIB_STD_B67);
     }
     assert(!p.motion.anvil_used);

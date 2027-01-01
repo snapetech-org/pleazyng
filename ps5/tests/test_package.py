@@ -377,6 +377,29 @@ assert.deepEqual([...new URL(reportURL()).searchParams], [["title", "[PS5] App"]
                     ValueError, "HDR10 scanout"):
                 release.verify_title_params({**packaged, "attribute": attribute}, "3.0.62")
 
+    def test_fel_diagnostics_follow_foreground_session_and_retired_flip(self):
+        root = Path(__file__).resolve().parents[1]
+        videoout = (root / "native/videoout.h").read_text()
+        runtime = (root / "videoout.py").read_text()
+        integrate_source = (root / "integrate.py").read_text()
+        postprocess = (root / "native/postprocess.hpp").read_text()
+        release_source = (root / "release.py").read_text()
+
+        self.assertIn("pendingSession==v->session", videoout)
+        self.assertIn("pendingFelPicture", videoout)
+        self.assertIn("plz_fel_session_begin(plz_videoout *v)", videoout)
+        self.assertIn("plz_flip_retire(&plz_vo,rc,status[3])", runtime)
+        self.assertIn("plz_frame_fel_session", runtime)
+        self.assertIn("plz_frame_fel_picture", runtime)
+        self.assertIn("pleazyng_fel_session_begin()", integrate_source)
+        self.assertIn("fel_session_id", integrate_source)
+        self.assertIn("meta->plz_fel_picture=v->fel_picture_serial", integrate_source)
+        self.assertNotIn("plz_composed", integrate_source)
+        self.assertIn('b"Profile 7 frames retired this playback"', release_source)
+        self.assertIn("midpoint_metadata.plz_fel_profile7=0", postprocess)
+        self.assertIn("midpoint_metadata.plz_fel_session=0", postprocess)
+        self.assertIn("midpoint_metadata.plz_fel_picture=0", postprocess)
+
     def test_shader_pair_and_model_binding(self):
         model_data = {"anvil-s.bin": b"model-s", "anvil-m.bin": b"model-m", "anvil-l.bin": b"model-l"}
         model_hashes = {"s": hashlib.sha256(model_data["anvil-s.bin"]).hexdigest(),
