@@ -1143,8 +1143,13 @@ Check `dvBridgeStatus`, `dvBridgeProfile`, `dvBridgeVic`, `dvBridgeQueued`,
 pictures, including short rasters centred with black bars. It retains
 three decoded candidates and the last displayed surface. Only confirmed
 VideoOut flips advance metadata history. Omitted pictures can hold the
-previous carrier for up to 250 ms of media time. A mismatched token or
-timestamp, rejected flip, changed link or missing display ends the run.
+previous carrier for up to 250 ms of media time. The first selection of
+an omitted picture must match its token and timestamp. After that selection,
+a redraw can repeat the same timestamp without a token. The hold increases
+`dvBridgeHeld` without advancing metadata, the picture timestamp or the FEL
+count. The 250 ms window stays anchored to the last displayed picture.
+A mismatched token, an older omitted timestamp, a rejected flip, a changed
+link or a missing display ends the run.
 `dvBridgeConsoleVsif` remains false. A downstream capture is necessary to
 establish wire behaviour.
 

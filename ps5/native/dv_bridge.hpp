@@ -45,6 +45,9 @@ struct BridgeSession {
     unsigned capacity=PLZ_DV_BASE_READY;
     Slot current{};
     std::array<std::pair<uint64_t,int64_t>,8> omitted{};
+    // The renderer may redraw a selected omission after consuming its
+    // token. Remember only that selection, independently of decoder churn.
+    std::pair<uint64_t,int64_t> heldSelection{};
     unsigned count=0,omit=0;
     int64_t lastDecoded=INT64_MIN;
     uint64_t newest=0,pending=0;
@@ -385,16 +388,24 @@ extern "C" int pleazyng_dv_bridge_copy(uint64_t marker,uint64_t token,int64_t pt
             if(!s.embed(false)){endBridgeLocked(BridgeState::Unsupported);return 0;}
         }catch(const std::bad_alloc&){endBridgeLocked(BridgeState::NoMemory);return 0;}
         s.held=false;
-    }else if(s.current.token && ((pts==bridgeStats.pts && (!token || token==s.current.token)) ||
-             (token>s.current.token && pts>bridgeStats.pts &&
-              std::find(s.omitted.begin(),s.omitted.end(),std::make_pair(token,pts))!=s.omitted.end() &&
-              uint64_t(pts)-uint64_t(bridgeStats.pts)<=250000 && (!s.count || token<s.slots[0].token)))){
-        // Paused redraw or a bounded queue overrun. Never show a normal
-        // tone-mapped picture between two valid carrier pictures.
-        s.held=true;
+        s.heldSelection={};
     }else{
-        endBridgeLocked(BridgeState::Missed);
-        return 0;
+        const auto selected=std::make_pair(token,pts);
+        const bool redraw=pts==bridgeStats.pts && (!token || token==s.current.token);
+        const bool repeat=s.heldSelection.first && pts==s.heldSelection.second &&
+                          (!token || selected==s.heldSelection);
+        // The hold budget always starts at the last real picture. Repeated
+        // omissions must never extend it or move the selection backwards.
+        const bool advance=token>s.current.token && pts>bridgeStats.pts &&
+            (!s.heldSelection.first || pts>s.heldSelection.second) &&
+            uint64_t(pts)-uint64_t(bridgeStats.pts)<=250000 && (!s.count || token<s.slots[0].token) &&
+            std::find(s.omitted.begin(),s.omitted.end(),selected)!=s.omitted.end();
+        if(!s.current.token || !(redraw || repeat || advance)){
+            endBridgeLocked(BridgeState::Missed);
+            return 0;
+        }
+        if(advance)s.heldSelection=selected;
+        s.held=true;
     }
     if(s.output && !s.output->prepare(s.sink,bridgeStats.vic)){
         endBridgeLocked(BridgeState::SignalFailed);

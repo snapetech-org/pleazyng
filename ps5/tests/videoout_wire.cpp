@@ -243,10 +243,10 @@ static void sequence_test(const StandardDvMetadata& m,const uint16_t *yuv){
     std::free(json);
     cJSON_Delete(root);
     const auto expected=sequenceReport();
-    auto queue=[&](int i){
+    auto queue=[&](int i,int64_t pts=INT64_MIN){
         f.levels[0].l1={50,2999,uint16_t(1200+i)};
         assert(pleazyng_dv_claim() && !pleazyng_dv_claim());
-        auto token=pleazyng_dv_finish(&f.md,yuv,3840,2160,i);
+        auto token=pleazyng_dv_finish(&f.md,yuv,3840,2160,pts==INT64_MIN?i:pts);
         assert(token);
         return token;
     };
@@ -566,9 +566,42 @@ static void sequence_test(const StandardDvMetadata& m,const uint16_t *yuv){
     assert(check==rgbCrc(capture.data(),capture.size()));
     assert(bridgeReport().held==2 && bridgeReport().skipped==3 && bridgeReport().shown==25);
     assert(bridgeReport().felShown==25);
-    wire_analyzer(queue(28),28,edid.data(),0,nullptr);
+    // A redraw can retain the skipped PTS after consuming the selection
+    // token. Decoding the next picture must not change the displayed one.
+    const auto held=bridgeReport();
+    auto resumed=queue(28);
+    wire_analyzer(0,27,edid.data(),0,capture.data());
+    assert(bridgeReport().active() && bridgeReport().held==3);
+    assert(bridgeReport().shown==held.shown && bridgeReport().pts==held.pts);
+    assert(bridgeReport().metadataCrc==held.metadataCrc && bridgeReport().felShown==held.felShown);
+    assert(rgbCrc(capture.data(),capture.size())==check);
+    wire_analyzer(resumed,28,edid.data(),0,nullptr);
+    assert(bridgeReport().shown==26 && bridgeReport().pts==28 && bridgeReport().felShown==26);
     wire_compatibility(0,0,edid.data(),0);
     assert(bridgeReport().state==BridgeState::Stopped);
+    // Redraw is allowed only after the matching token selected the omitted
+    // PTS. A skipped frame never becomes a new origin for the 250 ms limit.
+    for(int fault=0;fault<5;++fault){
+        assert(armBridge(live,mode));
+        queue(0);queue(1);
+        auto shown=queue(2),early=queue(3,125002),last=queue(4,250002),late=queue(5,250003);
+        wire_analyzer(shown,2,edid.data(),0,nullptr);
+        if(fault==0)wire_analyzer(0,125002,edid.data(),6,nullptr);
+        else{
+            wire_analyzer(early,125002,edid.data(),0,nullptr);
+            wire_analyzer(last,250002,edid.data(),0,nullptr);
+            wire_analyzer(0,250002,edid.data(),0,nullptr);
+            assert(bridgeReport().held==3 && bridgeReport().shown==1 && bridgeReport().pts==2);
+            if(fault==1)wire_analyzer(early,125002,edid.data(),6,nullptr);
+            if(fault==2)wire_analyzer(early,250002,edid.data(),6,nullptr);
+            if(fault==3)wire_analyzer(late,250003,edid.data(),6,nullptr);
+            if(fault==4){
+                wire_analyzer(queue(6,300002),300002,edid.data(),0,nullptr);
+                wire_analyzer(0,250002,edid.data(),6,nullptr);
+            }
+        }
+        assert(bridgeReport().state==BridgeState::Missed);
+    }
     for(int fault=1;fault<=7;++fault){
         assert(armBridge(live,mode));
         auto token=queue(0);
