@@ -433,9 +433,8 @@ class NativeWorker {
   NativeWorker(
       BackendFactory backend, AudioReader audio, Publish publish, bool owned_publish = false,
       RenderBudget budget = RenderBudget::Constrained())
-      : state_(
-            std::make_shared<WorkerState>(
-                std::move(backend), std::move(audio), std::move(publish), owned_publish, budget)),
+      : state_(std::make_shared<WorkerState>(
+            std::move(backend), std::move(audio), std::move(publish), owned_publish, budget)),
         worker_([state = state_] { state->Run(); }) {}
   ~NativeWorker() { Stop(); }
   NativeWorker(const NativeWorker&) = delete;

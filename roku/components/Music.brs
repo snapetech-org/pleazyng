@@ -48,14 +48,20 @@ function OpenSubsonicRows(data as dynamic, mode as string) as object
                         for each artist in artists
                             rows.Push(artist)
                         end for
-                    else if GetInterface(artists, "ifAssociativeArray") <> invalid
-                        rows.Push(artists)
+                    else
+                        if GetInterface(artists, "ifAssociativeArray") <> invalid then rows.Push(artists)
                     end if
                 end if
             end for
-        else if GetInterface(groups, "ifAssociativeArray") <> invalid
-            if GetInterface(groups.artist, "ifArray") <> invalid then rows = groups.artist
-            else if GetInterface(groups.artist, "ifAssociativeArray") <> invalid then rows.Push(groups.artist)
+        else
+            if GetInterface(groups, "ifAssociativeArray") <> invalid
+                artists = groups.artist
+                if GetInterface(artists, "ifArray") <> invalid
+                    rows = artists
+                else
+                    if GetInterface(artists, "ifAssociativeArray") <> invalid then rows.Push(artists)
+                end if
+            end if
         end if
     else if mode = "albums" or mode = "recent" or mode = "frequent"
         result = envelope.albumList2
@@ -243,8 +249,11 @@ function MusicRows(data as dynamic, plex as boolean, page as integer, openSubson
                 if entry <> invalid then entries.Push(entry)
             end for
             more = rows.Count() = 24
-            if localPaging then more = (page + 1) * 24 < rows.Count()
-            else if Type(total) = "Integer" or Type(total) = "roInt" then more = rows.Count() > 0 and total > (page + 1) * 24
+            if localPaging
+                more = (page + 1) * 24 < rows.Count()
+            else if Type(total) = "Integer" or Type(total) = "roInt"
+                more = rows.Count() > 0 and total > (page + 1) * 24
+            end if
             if more then entries.Push({title:"Next page", action:"musicPage", page:page + 1})
         end if
     end if

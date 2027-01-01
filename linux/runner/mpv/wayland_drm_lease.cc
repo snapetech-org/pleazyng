@@ -115,7 +115,7 @@ struct WaylandDrmLease::Impl {
       close(fd);
       return;
     }
-    struct stat node{};
+    struct stat node {};
     if (fstat(fd, &node) < 0 || !S_ISCHR(node.st_mode)) {
       close(fd);
       return;

@@ -89,7 +89,7 @@ def named_step(block: str, name: str) -> str:
 
 def validate_java_provisioning(workflow_path: Path, workflow_text: str) -> None:
     lines = workflow_text.splitlines(keepends=True)
-    java_steps: list[tuple[int, str, str]] = []
+    java_steps: list[tuple[int, str, str, str]] = []
     for action_index, action_line in enumerate(lines):
         action_match = re.match(
             r"^(?P<indent> *)uses: actions/setup-java@(?P<ref>[^\s]+)",
@@ -127,9 +127,24 @@ def validate_java_provisioning(workflow_path: Path, workflow_text: str) -> None:
             ),
             len(lines),
         )
-        java_steps.append((action_index + 1, match.group("ref"), "".join(lines[step_index:step_end])))
+        job_index = next(
+            (
+                index
+                for index in range(step_index - 1, -1, -1)
+                if re.match(r"^  [A-Za-z0-9_-]+:\s*$", lines[index])
+            ),
+            0,
+        )
+        java_steps.append(
+            (
+                action_index + 1,
+                match.group("ref"),
+                "".join(lines[step_index:step_end]),
+                "".join(lines[job_index:step_index]),
+            )
+        )
 
-    for line_number, action_ref, step in java_steps:
+    for line_number, action_ref, step, preceding_job_steps in java_steps:
         try:
             relative_workflow = workflow_path.relative_to(ROOT)
         except ValueError:
@@ -139,13 +154,39 @@ def validate_java_provisioning(workflow_path: Path, workflow_text: str) -> None:
             bool(re.fullmatch(r"[a-fA-F0-9]{40}", action_ref)),
             f"{context}: actions/setup-java must stay pinned to a full commit SHA",
         )
-        require(
-            bool(re.search(r"(?m)^\s*distribution:\s*[\"']?microsoft[\"']?\s*$", step)),
-            f"{context}: actions/setup-java must use Microsoft OpenJDK",
+        distribution = re.search(
+            r"(?m)^\s*distribution:\s*[\"']?([A-Za-z0-9_-]+)[\"']?\s*$", step
+        )
+        uses_microsoft_distribution = (
+            distribution is not None and distribution.group(1).lower() == "microsoft"
+        )
+        uses_verified_jdk_file = (
+            distribution is not None
+            and distribution.group(1).lower() == "jdkfile"
+            and bool(
+                re.search(
+                    r"(?m)^\s*jdk-file:\s*\$\{\{\s*runner\.temp\s*\}\}/microsoft-openjdk\.zip\s*$",
+                    step,
+                )
+            )
+            and "microsoft-openjdk-signing-key.asc" in preceding_job_steps
+            and bool(
+                re.search(r"--verify\s+\$jdkSignature\s+\$jdkArchive", preceding_job_steps)
+            )
+            and "Microsoft OpenJDK archive signature verification failed" in preceding_job_steps
         )
         require(
-            bool(re.search(r"(?m)^\s*verify-signature:\s*true\s*$", step))
-            and bool(re.search(r"(?m)^\s*force-download:\s*true\s*$", step)),
+            uses_microsoft_distribution or uses_verified_jdk_file,
+            f"{context}: actions/setup-java must use Microsoft OpenJDK from a verified distribution or archive",
+        )
+        signature_is_enforced_by_action = (
+            uses_microsoft_distribution
+            and bool(re.search(r"(?m)^\s*verify-signature:\s*true\s*$", step))
+        )
+        signature_is_enforced_before_action = bool(uses_verified_jdk_file)
+        require(
+            bool(re.search(r"(?m)^\s*force-download:\s*true\s*$", step))
+            and (signature_is_enforced_by_action or signature_is_enforced_before_action),
             f"{context}: setup-java must download and enforce JDK package signatures",
         )
 

@@ -77,10 +77,9 @@ void CompareDv(
   batch.count = count;
   const mpv::DvTarget sink{2700, {1.09f, -.09f, 0, -.15f, 1.15f, 0, .01f, -.04f, 1.03f}};
   auto compare = [&] {
-    assert(
-        mpv::low_latency::Pack(
-            sink, frame, input.data(), CheckedProduct(w, 4), input.size(), expected.data(), stride, expected.size(),
-            next.trim));
+    assert(mpv::low_latency::Pack(
+        sink, frame, input.data(), CheckedProduct(w, 4), input.size(), expected.data(), stride, expected.size(),
+        next.trim));
     assert(pack(sink));
     for (size_t i = 0; i < actual.size(); ++i) {
       if (i % stride >= w) {
@@ -148,10 +147,9 @@ void Compare(mpv::hdr10plus::Compute& gpu, unsigned width, unsigned height, int 
   glTexImage2D(GL_TEXTURE_2D, 0, rgba16, width, height, 0, GL_RGBA, GL_UNSIGNED_SHORT, input.data());
   assert(glGetError() == GL_NO_ERROR);
   mpv::Hdr10PlusFrame cpu, result;
-  assert(
-      mpv::hdr10plus::Pack(
-          version, frame, input.data(), CheckedProduct(w, 4), input.size(), expected.data(), stride, expected.size(),
-          cpu, false));
+  assert(mpv::hdr10plus::Pack(
+      version, frame, input.data(), CheckedProduct(w, 4), input.size(), expected.data(), stride, expected.size(), cpu,
+      false));
   assert(gpu.Pack(texture, version, frame, actual.data(), stride, actual.size(), result));
   assert(
       result.Valid(version) && result.payload == cpu.payload && result.max_nits == cpu.max_nits &&

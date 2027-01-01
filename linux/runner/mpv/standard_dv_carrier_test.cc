@@ -166,10 +166,8 @@ void TestFrameAdapter() {
     assert(convert());
     auto reference = carrier;
     mpv::Hdr10PlusFrame scalar;
-    assert(
-        mpv::hdr10plus::Pack(
-            1, picture, rgba.data(), kWidth * 4, rgba.size(), reference.data(), kWidth, reference.size(), scalar,
-            false));
+    assert(mpv::hdr10plus::Pack(
+        1, picture, rgba.data(), kWidth * 4, rgba.size(), reference.data(), kWidth, reference.size(), scalar, false));
     assert(reference == carrier && scalar.payload == measured->hdr10plus.payload);
     mpv::StandardDvFrameAdapter hdr10;
     hdr10.SetTarget({}, -1, true);

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Roku music paging now uses library totals consistently, and its test toolchain replaces vulnerable archive and URI-decoding dependencies.
+
 - PS5 uses the Flutter settings glyphs and adds title logos, quality badges and remaining episode counts when servers supply them. The Jellyfin and Emby guide adds direct Watch and Record controls, tabs, search and channel ordering. Help includes a server connection test.
 
 - PS5 supports phone approval for Simkl, MDBList, MyAnimeList and AniList, including a user-selected relay for AniList. Search and edit service watchlists, update Hardcover reading status and optionally remember renewable sign-ins per profile.

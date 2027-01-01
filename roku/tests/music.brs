@@ -45,6 +45,5 @@ end sub
 
 sub FailMusic(reason as string)
     print "Failed music test: " + reason
-    broken = invalid
-    broken.fail()
+    stop
 end sub

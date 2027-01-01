@@ -93,7 +93,7 @@ bool GetProperties(
 DrmDvConnector InspectDrmDvConnectorWithIoctl(int fd, uint32_t connector, bool require_lease, DrmIoctl call) {
   DrmDvConnector result;
   result.connector = connector;
-  struct stat descriptor{};
+  struct stat descriptor {};
   if (fd < 0 || connector == 0 || !call || fstat(fd, &descriptor) < 0 || !S_ISCHR(descriptor.st_mode)) {
     result.error = "invalid-drm-descriptor";
     return result;

@@ -174,11 +174,10 @@ void MpvPlayerPlugin::SaveDetachedGeometry() {
 void MpvPlayerPlugin::DetachedAction(const char* action) {
   if (!event_sink_ || detached_token_.empty()) return;
   using V = flutter::EncodableValue;
-  event_sink_->Success(
-      V(flutter::EncodableMap{
-          {V("type"), V("event")},
-          {V("name"), V("detached-window-action")},
-          {V("data"), V(flutter::EncodableMap{{V("token"), V(detached_token_)}, {V("action"), V(action)}})}}));
+  event_sink_->Success(V(flutter::EncodableMap{
+      {V("type"), V("event")},
+      {V("name"), V("detached-window-action")},
+      {V("data"), V(flutter::EncodableMap{{V("token"), V(detached_token_)}, {V("action"), V(action)}})}}));
 }
 
 void MpvPlayerPlugin::LayoutDetachedVideo(HWND window) {
@@ -582,10 +581,9 @@ void MpvPlayerPlugin::HandleMethodCall(
   }
   if (method == "detachVideoWindow") {
     const auto* args = method_call.arguments();
-    result->Success(
-        flutter::EncodableValue(
-            args && std::holds_alternative<flutter::EncodableMap>(*args) &&
-            DetachVideoWindow(std::get<flutter::EncodableMap>(*args))));
+    result->Success(flutter::EncodableValue(
+        args && std::holds_alternative<flutter::EncodableMap>(*args) &&
+        DetachVideoWindow(std::get<flutter::EncodableMap>(*args))));
     return;
   } else if (method == "attachVideoWindow") {
     const auto* args = method_call.arguments();

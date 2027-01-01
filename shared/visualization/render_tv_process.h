@@ -117,8 +117,8 @@ inline RenderConnection Connect(const std::filesystem::path& path) {
       if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() != owner || dup2(child.value, 3) < 0 ||
           fcntl(3, F_SETFD, 0) < 0)
         _exit(126);
-      // close_range is optional on older firmware. The fallback is bounded by
-      // the inherited descriptor limit and requires no libc allocation.
+        // close_range is optional on older firmware. The fallback is bounded by
+        // the inherited descriptor limit and requires no libc allocation.
 #if defined(SYS_close_range)
       if (syscall(SYS_close_range, 4u, ~0u, 0u) != 0)
 #endif

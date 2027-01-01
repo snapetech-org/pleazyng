@@ -121,7 +121,7 @@ bool AllocateAligned(size_t alignment, size_t size, void** address) {
 void PreloadOpenVinoDependencies(const char* library_dir, std::vector<void*>* handles) {
   if (!library_dir || !library_dir[0]) return;
   const std::string core_path = std::string(library_dir) + "/libopenvino.so";
-  struct stat core_info{};
+  struct stat core_info {};
   if (stat(core_path.c_str(), &core_info) != 0 || !S_ISREG(core_info.st_mode)) return;
 
   // LiteRT's Intel provider AAR has DT_NEEDED references to OpenVINO and its
@@ -157,7 +157,7 @@ bool PrepareSamsungLiteCore(const char* library_dir, std::vector<void*>* handles
   const char* required[] = {"libgraph_wrapper.so", "libgraphgen_api.so"};
   for (const char* name : required) {
     const std::string path = litecore_library_dir + "/" + name;
-    struct stat info{};
+    struct stat info {};
     if (stat(path.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) return false;
   }
 

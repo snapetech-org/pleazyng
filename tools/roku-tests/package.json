@@ -2,7 +2,10 @@
   "name": "pleazyng-roku-tests",
   "private": true,
   "devDependencies": {
-    "brighterscript": "0.73.10",
-    "brs": "0.45.0"
+    "@rokucommunity/brs": "0.47.6",
+    "brighterscript": "0.73.10"
+  },
+  "overrides": {
+    "decode-uri-component": "0.5.1"
   }
 }

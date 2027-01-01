@@ -55,7 +55,7 @@ struct Server {
   }
 
   mpv::DrmDvConnector Probe(int fd, uint32_t connector, bool leased) {
-    struct stat node{};
+    struct stat node {};
     assert(fstat(fd, &node) == 0);
     if (leased) inspected_lease_fd = fd;
     mpv::DrmDvConnector result;

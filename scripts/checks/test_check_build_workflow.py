@@ -1201,6 +1201,9 @@ sys.exit(1 if len(calls) <= int(os.environ['FAIL_UNTIL']) else 0)
         )
 
     def test_java_workflows_require_verified_microsoft_jdk_downloads(self) -> None:
+        baseline = self._run(self._workflow())
+        self.assertEqual(baseline.returncode, 0, baseline.stderr)
+
         mutations = (
             (
                 '          distribution: microsoft\n',

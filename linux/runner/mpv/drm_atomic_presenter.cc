@@ -535,7 +535,7 @@ bool DrmAtomicPresenter::Configure(
   self.standard_dv = encoding == DrmOutputEncoding::kStandardDolbyVision || pq_only;
   self.standard_dv_signaled = false;
   self.signal_properties.clear();
-  struct stat descriptor{};
+  struct stat descriptor {};
   if (self.fd < 0 || !connector || !crtc || !plane || connector == crtc || connector == plane || crtc == plane ||
       fstat(self.fd, &descriptor) < 0 || !S_ISCHR(descriptor.st_mode) || !mode.clock || !mode.hdisplay ||
       !mode.vdisplay || mode.hsync_start < mode.hdisplay || mode.hsync_end < mode.hsync_start ||

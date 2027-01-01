@@ -699,19 +699,28 @@ sub OnResponse(event as object)
         m.musicRows = MusicRows(data, m.mediaSource = "plex", m.musicPage, m.mediaSource = "opensubsonic")
         m.musicIndex = 0
         label = "Select a track to start listening."
-        if m.musicMode = "artists" or m.musicMode = "starredArtists" then label = "Select an artist to browse albums."
-        else if m.musicMode = "playlists" then label = "Select a playlist to browse tracks."
-        else if m.musicMode = "albums" or m.musicMode = "recent" or m.musicMode = "frequent" or m.musicMode = "starredAlbums" or m.musicMode = "artist" then label = "Select an album to browse tracks."
+        if m.musicMode = "artists" or m.musicMode = "starredArtists"
+            label = "Select an artist to browse albums."
+        else if m.musicMode = "playlists"
+            label = "Select a playlist to browse tracks."
+        else if m.musicMode = "albums" or m.musicMode = "recent" or m.musicMode = "frequent" or m.musicMode = "starredAlbums" or m.musicMode = "artist"
+            label = "Select an album to browse tracks."
+        end if
         if m.musicRows[0].action = "musicPage" and m.musicPage > 0 then m.musicIndex = 1
         selectable = 0
         for each row in m.musicRows
             if row.action = "musicTrack" or row.action = "musicArtist" or row.action = "musicAlbum" or row.action = "musicPlaylist" then selectable = selectable + 1
         end for
         if selectable = 0
-            if m.musicMode = "artists" or m.musicMode = "starredArtists" then label = "No artists found. Choose another music view."
-            else if m.musicMode = "playlists" then label = "No playlists found. Choose another music view."
-            else if m.musicMode = "albums" or m.musicMode = "recent" or m.musicMode = "frequent" or m.musicMode = "starredAlbums" or m.musicMode = "artist" then label = "No albums found. Choose another music view."
-            else label = "No playable tracks on this page."
+            if m.musicMode = "artists" or m.musicMode = "starredArtists"
+                label = "No artists found. Choose another music view."
+            else if m.musicMode = "playlists"
+                label = "No playlists found. Choose another music view."
+            else if m.musicMode = "albums" or m.musicMode = "recent" or m.musicMode = "frequent" or m.musicMode = "starredAlbums" or m.musicMode = "artist"
+                label = "No albums found. Choose another music view."
+            else
+                label = "No playable tracks on this page."
+            end if
         end if
         ShowMusic(label)
     else if operation = "plexLogin" or operation = "plexSections"
