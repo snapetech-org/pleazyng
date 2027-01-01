@@ -7,6 +7,19 @@ qualification remain incomplete.
 “Existing” means retained application behavior, not a new reference comparison.
 “Partial” identifies concrete remaining implementation, not just testing.
 
+## OpenSubsonic favorite writes, 2027-01-01
+
+Vega stars and unstars OpenSubsonic tracks, albums and artists from the current
+browse selection. Roku exposes track favorites from listening controls and
+album/artist favorites from their detail pages. Each client validates the
+server-owned entity ID and sends the API key in a form POST body. Playlist
+editing and additional provider-specific write operations remain
+client-specific.
+
+Completed OpenSubsonic tracks report scrobbles through the shared Flutter
+source player, Vega, Roku and PS5. These changes are source behavior; named
+server versions and physical device behavior still need qualification.
+
 ## Shared queue scratch-write rollback, 2026-11-13
 
 Shared queue edits now retain snapshots of the storage they mutate. Disk-backed
@@ -544,7 +557,7 @@ and native-language review remain open.
 | C05 | Voice commands | Siri and Android search resolve the bound catalog, including tracks, artists, albums, playlists, stations, audiobooks and episodes. Android also supports genre and empty-query requests. | On-device recognition, locale and assistant behavior require qualification. |
 | C06 | Car lifecycle | Connection never autoplays; detach pauses/closes automatic route. Session-scoped opaque IDs and queue-shape revisions reject stale commands. Cold/warm engine boot retains profile/PIN and AAOS restriction gates. | Dart connection/profile/background tests pass; wired/wireless, interruption and physical vehicle matrix remain. |
 | X01 | External/retired services | Retired TIDAL is excluded from current parity. No new commercial service integration is claimed. | Scope decision, not a shipped feature. |
-| X02 | Non-Plex sources | OpenSubsonic/Subsonic browsing is shared across Flutter, Roku and Vega: artist/album indexes, recent and most-played albums, playlists, starred artists/albums/tracks, search and playback. Flutter prefers API-key auth with a legacy password-token fallback only when API-key auth is unsupported; Roku and Vega retain session-only API keys. PS5 now saves supported original tracks from OpenSubsonic, Plex, Jellyfin and Emby through the profile-scoped Downloads flow. Playlist and favorite views remain read-only, and these clients do not send server-side play counts or scrobbles. Other provider-specific write operations and server extensions remain client-specific. | Code paths and API contracts are implemented; named-server/version/format qualification and physical-device qualification remain. |
+| X02 | Non-Plex sources | OpenSubsonic/Subsonic browsing is shared across Flutter, Roku and Vega: artist/album indexes, recent and most-played albums, playlists, starred artists/albums/tracks, search and playback. Vega and Roku can star/unstar tracks, albums and artists, with Roku actions available from listening or album/artist detail pages. Flutter prefers API-key auth with a legacy password-token fallback only when API-key auth is unsupported; Roku and Vega keep keys in their active session. Flutter, Roku, Vega and PS5 report completed OpenSubsonic plays. PS5 saves supported original tracks from OpenSubsonic, Plex, Jellyfin and Emby through profile-scoped Downloads. Playlist editing and other provider-specific write operations remain client-specific. | Source tests cover contracts; named-server/version/format and physical-device qualification remain. |
 
 ## Validation record
 

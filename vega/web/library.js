@@ -243,6 +243,7 @@ export async function connect(provider, address, username, password, privateProx
   }
   const tracks = new WeakMap();
   const musicTrackIds = new WeakMap();
+  const musicStarIds = new WeakMap();
   let artistCache;
   const validSonicId = value => typeof value === "string" && value.length > 0 && value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
   function sonicRows(rows, kind, artist = "") {
@@ -251,13 +252,17 @@ export async function connect(provider, address, username, password, privateProx
       if (!validSonicId(row?.id)) return [];
       const title = typeof row.name === "string" ? row.name.trim() : typeof row.title === "string" ? row.title.trim() : "";
       if (!title) return [];
-      const item = kind === "track" ? {title} : {kind, id:row.id, title};
+      const item = {kind, ...(kind === "track" ? {} : {id:row.id}), title};
       const credit = typeof row.artist === "string" ? row.artist.trim() : artist;
       if (credit && kind === "track") item.title = credit + " — " + title;
       if (kind === "track") {
         const stream = new URLSearchParams({v:"1.16.1", c:"Pleazyng-Vega", id:row.id, format:"mp3"});
         tracks.set(item, "/rest/stream.view?" + stream.toString() + "&apiKey=");
         if (openSubsonic) musicTrackIds.set(item, row.id);
+      }
+      if (openSubsonic && ["track", "album", "artist"].includes(kind)) {
+        musicStarIds.set(item, {id:row.id, kind});
+        item.starred = typeof row.starred === "string" ? row.starred.length > 0 : row.starred === true || (Number.isFinite(row.starred) && row.starred > 0);
       }
       return [item];
     });
@@ -454,6 +459,23 @@ export async function connect(provider, address, username, password, privateProx
       if (data?.["subsonic-response"]?.status !== "ok") throw new Error("OpenSubsonic playback report failed");
       if (!token) throw new Error("Music session closed");
     },
+    async setMusicStarred(item, starred) {
+      const identity = musicStarIds.get(item);
+      if (!openSubsonic || !token || !identity || typeof starred !== "boolean")
+        throw new Error("Invalid OpenSubsonic favorite");
+      const field = identity.kind === "track" ? "id" : identity.kind === "album" ? "albumId" : "artistId";
+      const values = new URLSearchParams({
+        apiKey:token, v:"1.16.1", c:"Pleazyng-Vega", f:"json", [field]:identity.id,
+      });
+      const method = starred ? "star" : "unstar";
+      const response = await request("/rest/" + method + ".view", "POST", values);
+      if (response.status !== 204) {
+        const data = await openSubsonicJson(response);
+        if (data?.["subsonic-response"]?.status !== "ok") throw new Error("OpenSubsonic favorite update failed");
+      }
+      if (!token) throw new Error("Music session closed");
+      item.starred = starred;
+    },
     audio(item) {
       if (!token || !tracks.has(item)) throw new Error("Invalid track");
       return base + tracks.get(item) + encodeURIComponent(token);
@@ -511,8 +533,10 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
   const privatePairImage = byId("private-pair-image");
   const demo = byId("demo"), message = byId("message"), list = byId("videos");
   const previous = byId("previous"), next = byId("next"), submit = byId("signin");
+  const musicStar = byId("music-star");
   let provider, session, page, privateToken, privateProxy = "", privateRouteKey = "", privateRouteConfig = "", start = 0;
   let musicQuery = "", musicMode = "search", musicBrowseMode = "search", musicTarget = "", musicStack = [];
+  let musicStarBusy = false;
   let formSavedProfile = null;
   let pairingToken = "", pairingGeneration = 0;
   function stopPairing() {
@@ -531,7 +555,7 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
   const switchLibrary = byId("switch-library");
   function busy(value) {
     switchLibrary.disabled = value;
-    for (const control of [...login.elements, ...byId("music-search").elements, byId("music-mode"), byId("music-back"), previous, next, byId("logout")]) control.disabled = value;
+    for (const control of [...login.elements, ...byId("music-search").elements, byId("music-mode"), byId("music-back"), previous, next, musicStar, byId("logout")]) control.disabled = value;
   }
   const resetDvr = setupDvr(() => session);
   function reset() {
@@ -548,6 +572,9 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
     privateRouteConfig = "";
     session = page = undefined;
     playingMusic = false;
+    musicStarBusy = false;
+    musicStar.hidden = true;
+    musicStar.disabled = true;
     musicQuery = "";
     musicMode = "search";
     musicBrowseMode = "search";
@@ -677,6 +704,17 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
   function optionLabel(item) {
     return item.watched ? "✓ " + item.title : item.title;
   }
+  function updateMusicSelection() {
+    const item = page?.items[list.selectedIndex];
+    if (playingMusic && provider === "OpenSubsonic" && ["track", "album", "artist"].includes(item?.kind)) {
+      musicStar.hidden = false;
+      musicStar.textContent = item.starred ? "Unstar" : "Star";
+      musicStar.disabled = musicStarBusy;
+    } else {
+      musicStar.hidden = true;
+      musicStar.disabled = true;
+    }
+  }
   async function showPage(offset, music = playingMusic) {
     busy(true);
     message.textContent = music ? "Loading music…" : "Loading videos…";
@@ -710,10 +748,12 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
           const selected = page?.items[list.selectedIndex];
           byId("watch").textContent = selected?.kind === "artist" ? "Open artist" :
             selected?.kind === "album" ? "Open album" : selected?.kind === "playlist" ? "Open playlist" : "Play track";
+          updateMusicSelection();
         };
         list.onchange();
       } else {
         list.onchange = null;
+        updateMusicSelection();
       }
       message.textContent = page.items.length ? "" : music && page.queryRequired ? "Search for an artist, album, or track." : music ? "No playable tracks on this page." : "No videos found on this page.";
     } catch {
@@ -860,6 +900,32 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
   previous.onclick = () => showPage(start - pageSize);
   next.onclick = () => showPage(start + pageSize);
   byId("cancel").onclick = byId("logout").onclick = reset;
+  musicStar.onclick = async () => {
+    const owner = session, rows = page, item = rows?.items[list.selectedIndex];
+    if (!owner || musicStarBusy || provider !== "OpenSubsonic" || !["track", "album", "artist"].includes(item?.kind)) return;
+    const starred = !item.starred;
+    musicStarBusy = true;
+    musicStar.disabled = true;
+    try {
+      await owner.setMusicStarred(item, starred);
+      if (owner !== session) return;
+      if (page === rows && rows.items.includes(item)) {
+        if (!starred && ["starredTracks", "starredAlbums", "starredArtists"].includes(musicMode)) {
+          await showPage(start, true);
+        } else {
+          updateMusicSelection();
+          message.textContent = starred ? "Added to OpenSubsonic favorites." : "Removed from OpenSubsonic favorites.";
+        }
+      }
+    } catch {
+      if (owner === session) message.textContent = "Could not update the OpenSubsonic favorite. Try again.";
+    } finally {
+      if (owner === session) {
+        musicStarBusy = false;
+        updateMusicSelection();
+      }
+    }
+  };
   byId("watch").onclick = () => {
     const owner = session, item = page.items[list.selectedIndex];
     if (!item) return;
@@ -877,6 +943,7 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       function playTrack(index) {
         if (session !== owner || page !== queue || !queue.items[index]) return;
         list.selectedIndex = index;
+        updateMusicSelection();
         const track = queue.items[index];
         play(owner.audio(track), () => {
           if (session !== owner || page !== queue) return;

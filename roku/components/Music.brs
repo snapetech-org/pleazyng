@@ -29,6 +29,33 @@ function OpenSubsonicScrobbleBody(apiKey as dynamic, id as dynamic, timeMs as dy
     return "id=" + id.EncodeUriComponent() + "&time=" + timeMs + "&submission=true&apiKey=" + apiKey.EncodeUriComponent() + "&v=1.16.1&c=Pleazyng-Roku&f=json"
 end function
 
+function OpenSubsonicIsStarred(row as dynamic) as boolean
+    if GetInterface(row, "ifAssociativeArray") = invalid then return false
+    value = row.Lookup("starred")
+    if GetInterface(value, "ifString") <> invalid then return value.Trim() <> ""
+    return value = true
+end function
+
+' Keep OpenSubsonic favorite mutations on an authenticated form POST. The
+' entity kind selects the protocol field; callers cannot supply a URL.
+function OpenSubsonicStarRequest(apiKey as dynamic, id as dynamic, kind as dynamic, starred as boolean) as dynamic
+    if not SafeOpenSubsonicValue(apiKey, 1800) or not SafeOpenSubsonicValue(id, 2048) then return invalid
+    field = ""
+    if kind = "track"
+        field = "id"
+    else if kind = "album"
+        field = "albumId"
+    else if kind = "artist"
+        field = "artistId"
+    else
+        return invalid
+    end if
+    method = "unstar"
+    if starred then method = "star"
+    body = "apiKey=" + apiKey.EncodeUriComponent() + "&" + field + "=" + id.EncodeUriComponent() + "&v=1.16.1&c=Pleazyng-Roku&f=json"
+    return {path:"/rest/" + method + ".view", body:body}
+end function
+
 function OpenSubsonicEnvelope(data as dynamic) as dynamic
     if GetInterface(data, "ifAssociativeArray") = invalid then return invalid
     envelope = data.Lookup("subsonic-response")
@@ -175,7 +202,7 @@ function MusicTrack(row as dynamic, plex as boolean, openSubsonic as boolean) as
     end if
     if GetInterface(title, "ifString") = invalid or title.Trim() = "" then return invalid
     if GetInterface(artist, "ifString") <> invalid and artist.Trim() <> "" then title = artist + " — " + title
-    if openSubsonic then return {title:title, action:"musicTrack", part:path, format:format, openSubsonicId:row.id}
+    if openSubsonic then return {title:title, action:"musicTrack", part:path, format:format, openSubsonicId:row.id, openSubsonicStarred:OpenSubsonicIsStarred(row)}
     return {title:title, action:"musicTrack", part:path, format:format}
 end function
 
@@ -267,6 +294,11 @@ function MusicRows(data as dynamic, plex as boolean, page as integer, openSubson
         end if
     end if
     if openSubsonic
+        if mode = "album" or mode = "artist"
+            label = "Star this " + mode
+            if m.musicTargetStarred then label = "Unstar this " + mode
+            entries.Push({title:label, action:"musicStarTarget"})
+        end if
         entries.Push({title:"Search music", action:"musicSearch"})
         entries.Push({title:"Music home", action:"musicHome"})
     else

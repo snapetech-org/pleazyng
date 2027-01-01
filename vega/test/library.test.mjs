@@ -62,7 +62,7 @@ test("OpenSubsonic authenticates with an API key and searches playable tracks th
   assert.equal(request.pathname, "/subsonic/rest/search3.view");
   assert.equal(request.searchParams.get("query"), "Blue + Train");
   assert.equal(request.searchParams.get("songOffset"), "40");
-  assert.deepEqual(page, {items:[{title:"John Coltrane — Blue Train"}], more:false});
+  assert.deepEqual(page, {items:[{kind:"track", title:"John Coltrane — Blue Train", starred:false}], more:false});
   const audio = new URL(client.audio(page.items[0]));
   assert.equal(audio.origin, "https://music.example.test");
   assert.equal(audio.pathname, "/subsonic/rest/stream.view");
@@ -110,6 +110,43 @@ test("OpenSubsonic reports the completed track without putting its API key in th
   assert.equal(values.get("submission"), "true");
   assert.ok(Number.isSafeInteger(Number(values.get("time"))));
   await assert.rejects(client.reportMusicPlaybackCompleted({title:"foreign track"}));
+  await client.logout();
+});
+
+test("OpenSubsonic stars and unstars tracks with scoped form POSTs", async t => {
+  const key = "api+/secret?&";
+  const calls = mockServer(t,
+    {"subsonic-response":{status:"ok", version:"1.16.1"}},
+    {"subsonic-response":{status:"ok", searchResult3:{song:[{id:"track/one", title:"Night Drive"}]}}},
+    new Response(null, {status:204}),
+    {"subsonic-response":{status:"ok"}},
+    {"subsonic-response":{status:"ok", albumList2:{album:[{id:"album/one", name:"Night Drive"}]}}},
+    {"subsonic-response":{status:"ok"}},
+    {"subsonic-response":{status:"ok", artists:{index:[{artist:[{id:"artist/one", name:"Artist"}]}]}}},
+    {"subsonic-response":{status:"ok"}});
+  const client = await connect("OpenSubsonic", "https://music.example.test", "", key);
+  const track = (await client.music(0, "Night Drive")).items[0];
+  await client.setMusicStarred(track, true);
+  assert.equal(track.starred, true);
+  await client.setMusicStarred(track, false);
+  assert.equal(track.starred, false);
+
+  const album = (await client.music(0, "", "albums")).items[0];
+  await client.setMusicStarred(album, true);
+  const artist = (await client.music(0, "", "artists")).items[0];
+  await client.setMusicStarred(artist, true);
+
+  for (const [call, method, idField, id] of [
+    [calls[2], "star", "id", "track/one"], [calls[3], "unstar", "id", "track/one"],
+    [calls[5], "star", "albumId", "album/one"], [calls[7], "star", "artistId", "artist/one"],
+  ]) {
+    assert.equal(call.url, "https://music.example.test/rest/" + method + ".view");
+    assert.equal(call.method, "POST");
+    const values = new URLSearchParams(call.body);
+    assert.equal(values.get("apiKey"), key);
+    assert.equal(values.get(idField), id);
+  }
+  await assert.rejects(client.setMusicStarred({kind:"track", id:"foreign"}, true));
   await client.logout();
 });
 
@@ -338,7 +375,7 @@ for (const provider of ["Jellyfin", "Emby"]) {
     const client = await connect(provider, "https://host/media", "demo", "password");
     const page = await client.music(40);
     assert.match(calls[1].url, /IncludeItemTypes=Audio.*StartIndex=40/);
-    assert.deepEqual(page, {items:[{title:"Artist — Title"}], more:true});
+    assert.deepEqual(page, {items:[{kind:"track", title:"Artist — Title", starred:false}], more:true});
     assert.match(client.audio(page.items[0]), /^https:\/\/host\/media\/Audio\/safe\/stream.mp3\?.*api_key=session-token$/);
     assert.throws(() => client.audio({...page.items[0]}));
     await client.logout();

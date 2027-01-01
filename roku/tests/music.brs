@@ -38,6 +38,24 @@ sub Main()
     if scrobble = invalid or Instr(1, scrobble, "id=track%2F4%3Fone&time=1767225600000&submission=true") <> 1 then FailMusic("OpenSubsonic scrobble values")
     if Instr(1, scrobble, "apiKey=" + escaped) = 0 or Instr(1, scrobble, "&v=1.16.1&c=Pleazyng-Roku&f=json") = 0 then FailMusic("OpenSubsonic scrobble authentication")
     if OpenSubsonicScrobbleBody(m.mediaToken, "bad" + Chr(10) + "id", "1767225600000") <> invalid or OpenSubsonicScrobbleBody(m.mediaToken, "track", "not-a-time") <> invalid then FailMusic("OpenSubsonic scrobble validation")
+    if OpenSubsonicIsStarred({}) or OpenSubsonicIsStarred({starred:false}) or not OpenSubsonicIsStarred({starred:"2027-01-01T00:00:00Z"}) then FailMusic("OpenSubsonic favorite state")
+    star = OpenSubsonicStarRequest(m.mediaToken, "track/4?one", "track", true)
+    if star = invalid or star.path <> "/rest/star.view" or Instr(1, star.body, "apiKey=" + escaped + "&id=track%2F4%3Fone") <> 1 then FailMusic("OpenSubsonic track star POST")
+    albumStar = OpenSubsonicStarRequest(m.mediaToken, "album/4", "album", false)
+    if albumStar = invalid or albumStar.path <> "/rest/unstar.view" or Instr(1, albumStar.body, "&albumId=album%2F4") = 0 then FailMusic("OpenSubsonic album unstar POST")
+    artistStar = OpenSubsonicStarRequest(m.mediaToken, "artist/4", "artist", true)
+    if artistStar = invalid or Instr(1, artistStar.body, "&artistId=artist%2F4") = 0 then FailMusic("OpenSubsonic artist star POST")
+    if OpenSubsonicStarRequest(m.mediaToken, "track", "playlist", true) <> invalid or OpenSubsonicStarRequest(m.mediaToken, "bad" + Chr(10) + "id", "track", true) <> invalid then FailMusic("OpenSubsonic star validation")
+    m.musicMode = "album"
+    m.musicTarget = "album/4"
+    m.musicTargetStarred = false
+    albumRows = MusicRows({"subsonic-response":{status:"ok", album:{id:"album/4", song:[{id:"track/4", title:"Example"}]}}}, false, 0, true)
+    if albumRows[1].action <> "musicStarTarget" or albumRows[1].title <> "Star this album" then FailMusic("OpenSubsonic album favorite action")
+    m.musicMode = "artist"
+    m.musicTarget = "artist/4"
+    m.musicTargetStarred = true
+    artistRows = MusicRows({"subsonic-response":{status:"ok", artist:{id:"artist/4", album:[{id:"album/4", name:"Example"}]}}}, false, 0, true)
+    if artistRows[1].action <> "musicStarTarget" or artistRows[1].title <> "Unstar this artist" then FailMusic("OpenSubsonic artist favorite action")
     manySongs = []
     for index = 1 to 24
         manySongs.Push({id:"track-" + index.ToStr(), title:"Track " + index.ToStr()})

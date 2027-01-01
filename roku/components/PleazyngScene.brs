@@ -40,6 +40,8 @@ sub Init()
     m.videoReports = []
     m.musicScrobbles = []
     m.musicScrobbleTask = invalid
+    m.musicStarPending = invalid
+    m.musicTargetStarred = false
     m.player.ObserveField("position", "OnVideoPosition")
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("currentAudioTrack", "OnResumeAudioTrack")
@@ -281,11 +283,13 @@ sub OnMenuSelection(event as object)
     else if action = "musicSearch"
         m.musicMode = "search"
         m.musicTarget = ""
+        m.musicTargetStarred = false
         Prompt("musicSearch", "Search artist, album, or track")
     else if action = "musicMode"
         if m.mediaSource <> "opensubsonic" or not SafeOpenSubsonicValue(entry.mode, 16) then return
         m.musicMode = entry.mode
         m.musicTarget = ""
+        m.musicTargetStarred = false
         m.musicArtistName = ""
         m.musicAlbumArtist = ""
         m.musicQuery = ""
@@ -294,6 +298,7 @@ sub OnMenuSelection(event as object)
         if m.mediaSource <> "opensubsonic" or not SafeOpenSubsonicValue(entry.id, 2048) then return
         m.musicMode = "artist"
         m.musicTarget = entry.id
+        m.musicTargetStarred = false
         m.musicArtistName = entry.title
         m.musicAlbumArtist = ""
         LoadMusic(0)
@@ -301,6 +306,7 @@ sub OnMenuSelection(event as object)
         if m.mediaSource <> "opensubsonic" or not SafeOpenSubsonicValue(entry.id, 2048) then return
         m.musicMode = "album"
         m.musicTarget = entry.id
+        m.musicTargetStarred = false
         m.musicAlbumArtist = ""
         if GetInterface(entry.artist, "ifString") <> invalid then m.musicAlbumArtist = entry.artist
         LoadMusic(0)
@@ -308,17 +314,23 @@ sub OnMenuSelection(event as object)
         if m.mediaSource <> "opensubsonic" or not SafeOpenSubsonicValue(entry.id, 2048) then return
         m.musicMode = "playlist"
         m.musicTarget = entry.id
+        m.musicTargetStarred = false
         m.musicAlbumArtist = ""
         LoadMusic(0)
     else if action = "musicHome"
         if m.mediaSource <> "opensubsonic" then return
         m.musicMode = "home"
         m.musicTarget = ""
+        m.musicTargetStarred = false
         m.musicRows = OpenSubsonicHomeRows()
         m.musicIndex = 0
         ShowMusic("Choose search or browse.")
     else if action = "musicTrack"
         StartMusic(index)
+    else if action = "musicStarCurrent"
+        ToggleOpenSubsonicStar()
+    else if action = "musicStarTarget"
+        ToggleOpenSubsonicTargetStar()
     else if action = "musicSkip"
         LeaveAudio("")
         StartMusic(entry.index)
@@ -636,6 +648,10 @@ sub SendRequest(operation as string, url as string, body as dynamic, headers as 
     if m.request <> invalid then return
     args = MediaRequestArgs(operation, url, body, headers)
     if args = invalid then return
+    if operation = "musicStar"
+        args.rawBody = body
+        args.body = invalid
+    end if
     m.request = CreateObject("roSGNode", "ApiTask")
     m.request.ObserveField("result", "OnResponse")
     m.request.request = args
@@ -680,6 +696,10 @@ sub OnResponse(event as object)
             ShowHome("OpenSubsonic sign-in failed. Check the HTTPS server and API key.")
         else if operation = "music"
             m.status.text = "Music could not be loaded. Check the server and try again."
+        else if operation = "musicStar"
+            pendingStar = m.musicStarPending
+            m.musicStarPending = invalid
+            ShowOpenSubsonicStarFailure(pendingStar)
         else if operation = "podcast" or operation = "playlist"
             m.status.text = "The feed or playlist could not be reached."
         else if operation = "capabilities"
@@ -736,6 +756,7 @@ sub OnResponse(event as object)
         m.musicQuery = ""
         m.musicMode = "home"
         m.musicTarget = ""
+        m.musicTargetStarred = false
         m.musicArtistName = ""
         m.musicAlbumArtist = ""
         m.musicRows = OpenSubsonicHomeRows()
@@ -759,6 +780,17 @@ sub OnResponse(event as object)
         m.mediaToken = data.AccessToken
         LoadLibrary(0)
     else if operation = "music"
+        if m.mediaSource = "opensubsonic"
+            envelope = invalid
+            if GetInterface(data, "ifAssociativeArray") <> invalid then envelope = data.Lookup("subsonic-response")
+            if GetInterface(envelope, "ifAssociativeArray") <> invalid
+                if m.musicMode = "album"
+                    m.musicTargetStarred = OpenSubsonicIsStarred(envelope.album)
+                else if m.musicMode = "artist"
+                    m.musicTargetStarred = OpenSubsonicIsStarred(envelope.artist)
+                end if
+            end if
+        end if
         m.musicRows = MusicRows(data, m.mediaSource = "plex", m.musicPage, m.mediaSource = "opensubsonic")
         m.musicIndex = 0
         label = "Select a track to start listening."
@@ -786,6 +818,43 @@ sub OnResponse(event as object)
             end if
         end if
         ShowMusic(label)
+    else if operation = "musicStar"
+        envelope = invalid
+        if GetInterface(data, "ifAssociativeArray") <> invalid then envelope = data.Lookup("subsonic-response")
+        pendingStar = m.musicStarPending
+        m.musicStarPending = invalid
+        if pendingStar = invalid then return
+        if pendingStar.server <> m.server or pendingStar.token <> m.mediaToken or m.mediaSource <> "opensubsonic" then return
+        if result.status <> 204 and (GetInterface(envelope, "ifAssociativeArray") = invalid or envelope.status <> "ok")
+            ShowOpenSubsonicStarFailure(pendingStar)
+            return
+        end if
+        starred = not pendingStar.wasStarred
+        if pendingStar.kind = "track"
+            if pendingStar.entry <> invalid then pendingStar.entry.openSubsonicStarred = starred
+            for each row in m.musicRows
+                if row.openSubsonicId = pendingStar.id then row.openSubsonicStarred = starred
+            end for
+            if m.audioCurrent <> invalid
+                if m.audioCurrent.openSubsonicId = pendingStar.id
+                    m.audioCurrent.openSubsonicStarred = starred
+                    label = "Removed from OpenSubsonic favorites."
+                    if starred then label = "Added to OpenSubsonic favorites."
+                    ShowAudioMenu(label)
+                end if
+            end if
+        else if (pendingStar.kind = "album" or pendingStar.kind = "artist") and m.musicMode = pendingStar.kind and m.musicTarget = pendingStar.id
+            m.musicTargetStarred = starred
+            for each row in m.musicRows
+                if row.action = "musicStarTarget"
+                    row.title = "Star this " + pendingStar.kind
+                    if starred then row.title = "Unstar this " + pendingStar.kind
+                end if
+            end for
+            label = "Removed from OpenSubsonic favorites."
+            if starred then label = "Added to OpenSubsonic favorites."
+            ShowMusic(label)
+        end if
     else if operation = "plexLogin" or operation = "plexSections"
         if data = invalid or data.MediaContainer = invalid
             m.pendingToken = ""
@@ -1734,6 +1803,12 @@ sub PlayAudio(entry as object)
         m.audioResume = invalid
     end if
     m.audio.content = node
+    ShowAudioMenu("Opening audio…")
+    m.audio.control = "play"
+end sub
+
+sub ShowAudioMenu(message as string)
+    if m.audioCurrent = invalid then return
     entries = [
         {title:"Play / pause", action:"audioToggle"},
         {title:"Back 15 seconds", action:"audioBack"},
@@ -1741,11 +1816,57 @@ sub PlayAudio(entry as object)
         {title:"Stop listening", action:"audioStop"}
     ]
     if m.audioReturn = "music"
+        if m.mediaSource = "opensubsonic" and SafeOpenSubsonicValue(m.audioCurrent.openSubsonicId, 2048)
+            starTitle = "Star current track"
+            if m.audioCurrent.openSubsonicStarred then starTitle = "Unstar current track"
+            entries.Push({title:starTitle, action:"musicStarCurrent"})
+        end if
         if m.musicIndex > 0 and m.musicRows[m.musicIndex - 1].action = "musicTrack" then entries.Push({title:"Previous track", action:"musicSkip", index:m.musicIndex - 1})
-        if m.musicRows[m.musicIndex + 1].action = "musicTrack" then entries.Push({title:"Next track", action:"musicSkip", index:m.musicIndex + 1})
+        if m.musicIndex + 1 < m.musicRows.Count() and m.musicRows[m.musicIndex + 1].action = "musicTrack" then entries.Push({title:"Next track", action:"musicSkip", index:m.musicIndex + 1})
     end if
-    ShowMenu(MenuTitle(entry), "Opening audio…", entries, "listening")
-    m.audio.control = "play"
+    ShowMenu(MenuTitle(m.audioCurrent), message, entries, "listening")
+end sub
+
+sub ToggleOpenSubsonicStar()
+    if m.audioReturn <> "music" or m.mediaSource <> "opensubsonic" or m.audioCurrent = invalid then return
+    if m.musicStarPending <> invalid then return
+    QueueOpenSubsonicStar(m.audioCurrent.openSubsonicId, "track", m.audioCurrent.openSubsonicStarred, m.audioCurrent)
+end sub
+
+sub ToggleOpenSubsonicTargetStar()
+    if m.mediaSource <> "opensubsonic" or (m.musicMode <> "album" and m.musicMode <> "artist") or m.musicStarPending <> invalid then return
+    if not SafeOpenSubsonicValue(m.musicTarget, 2048) then return
+    QueueOpenSubsonicStar(m.musicTarget, m.musicMode, m.musicTargetStarred, invalid)
+end sub
+
+sub QueueOpenSubsonicStar(id as dynamic, kind as string, wasStarred as boolean, entry as dynamic)
+    if m.request <> invalid then return
+    request = OpenSubsonicStarRequest(m.mediaToken, id, kind, not wasStarred)
+    if request = invalid then return
+    SendRequest("musicStar", m.server + request.path, request.body, {"Accept":"application/json"})
+    if m.request <> invalid
+        m.musicStarPending = {id:id, kind:kind, wasStarred:wasStarred, server:m.server, token:m.mediaToken, entry:entry}
+    end if
+end sub
+
+sub ShowOpenSubsonicStarFailure(pending as dynamic)
+    message = "Could not update the OpenSubsonic favorite. Try again."
+    if pending = invalid
+        m.status.text = message
+        return
+    end if
+    if pending.kind = "track"
+        if m.audioCurrent <> invalid
+            if m.audioCurrent.openSubsonicId = pending.id
+                ShowAudioMenu(message)
+                return
+            end if
+        end if
+    else if m.musicMode = pending.kind and m.musicTarget = pending.id
+        ShowMusic(message)
+        return
+    end if
+    m.status.text = message
 end sub
 
 sub ToggleAudio()
