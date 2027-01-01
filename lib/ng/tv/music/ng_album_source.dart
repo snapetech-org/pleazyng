@@ -23,13 +23,14 @@ import '../../../utils/music_navigation.dart';
 import '../../../utils/music_read_scope.dart';
 import '../../../utils/platform_detector.dart';
 import '../../../utils/provider_extensions.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/background_download_warning_banner.dart';
 import '../../../widgets/media_context_menu.dart';
 import '../../../widgets/music/music_pin_action.dart';
 import '../../core/music/ng_music_model.dart';
 import '../detail/ng_more_panel.dart';
+import '../kit/ng_transient.dart' show NgToastKind;
 import 'ng_album_page.dart';
+import 'ng_music_toast.dart';
 import '../theme/ng_classic_theme.dart';
 
 /// The app's album data: Keith's track loading (his read scope and paging), the playing track and the download
@@ -188,8 +189,7 @@ class AppNgAlbumActions extends NgAlbumActions {
   @override
   Future<void> play(BuildContext context, NgAlbumData data, {bool shuffle = false}) async {
     if (data.tracks.isEmpty) {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      showAppSnackBar(context, t.messages.noItemsAvailable);
+      showNgMusicToast(context, t.messages.noItemsAvailable, kind: NgToastKind.neutral);
       return;
     }
     await playTracks(context, tracks: data.tracks, playContext: _ctx(data.album), shuffle: shuffle);
@@ -217,8 +217,7 @@ class AppNgAlbumActions extends NgAlbumActions {
       );
       if (!confirmed || !context.mounted) return;
       await provider.deleteDownload(key);
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showSuccessSnackBar(context, t.downloads.downloadDeleted);
+      showNgMusicToast(context, t.downloads.downloadDeleted, kind: NgToastKind.done);
       return;
     }
     if (!await confirmBackgroundDownloadRestrictions(context) || !context.mounted) return;
@@ -227,15 +226,16 @@ class AppNgAlbumActions extends NgAlbumActions {
     try {
       final count = await provider.queueDownload(album, client);
       if (!context.mounted) return;
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      showSuccessSnackBar(context, count > 1 ? t.downloads.tracksQueued(count: count) : t.downloads.downloadQueued);
+      showNgMusicToast(
+        context,
+        count > 1 ? t.downloads.tracksQueued(count: count) : t.downloads.downloadQueued,
+        kind: NgToastKind.done,
+      );
     } on CellularDownloadBlockedException {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
+      showNgMusicToast(context, t.settings.cellularDownloadBlocked);
     } catch (e) {
       appLogger.e('Failed to queue album download', error: e);
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));
+      showNgMusicToast(context, t.messages.errorLoading(error: localizedErrorReason(e)));
     }
   }
 

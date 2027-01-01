@@ -16,9 +16,9 @@ import '../../../services/plex_client.dart';
 import '../../../utils/app_logger.dart';
 import '../../../utils/media_server_http_client.dart';
 import '../../../utils/music_navigation.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../core/music/ng_history_model.dart';
 import 'ng_history_actions.dart';
+import 'ng_music_toast.dart';
 
 /// The history data over Keith's store (this profile's listens), the Plex server history of the music libraries and
 /// the device sync: the same reads and guards as his history screen, reshaped into lists.
@@ -86,8 +86,7 @@ class AppNgHistorySource extends ChangeNotifier implements NgHistorySource {
       );
     } catch (error) {
       appLogger.w('History: could not play', error: error);
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.musicExperience.error);
+      showNgMusicToast(context, t.musicExperience.error);
     }
   }
 
@@ -244,8 +243,7 @@ class AppNgHistorySource extends ChangeNotifier implements NgHistorySource {
     _tick();
     try {
       final ok = await companion.synchronizeMusicHistory();
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted && !ok) showErrorSnackBar(context, t.musicExperience.error);
+      if (!ok) showNgMusicToast(context, t.musicExperience.error);
     } finally {
       _syncing = false;
       _tick();

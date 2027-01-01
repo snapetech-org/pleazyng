@@ -28,10 +28,10 @@ import '../../../utils/app_logger.dart';
 import '../../../utils/media_navigation_helper.dart';
 import '../../../utils/media_server_http_client.dart' show AbortController;
 import '../../../utils/music_navigation.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/music/music_favorites_shelf.dart' show loadProfileMusicFavorites;
 import '../../core/music/ng_music_model.dart';
 import '../kit/ng_dialogs.dart';
+import 'ng_music_toast.dart';
 
 /// The app's Music home data: Keith's shelves (pins, the server's recommendations, recent, favorites, anniversaries,
 /// rediscover, charts, saved recipes, stations, downloads) turned into rows of cards. The saved layout document
@@ -310,8 +310,7 @@ class AppNgMusicHomeSource extends ChangeNotifier implements NgMusicHomeSource {
       await _experience.pins.remove(pin);
       await reload(quiet: true);
     } catch (_) {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.musicExperience.error);
+      showNgMusicToast(context, t.musicExperience.error);
     }
   }
 
@@ -338,8 +337,7 @@ class AppNgMusicHomeSource extends ChangeNotifier implements NgMusicHomeSource {
           return;
       }
     } catch (_) {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.musicExperience.error);
+      showNgMusicToast(context, t.musicExperience.error);
     }
   }
 
@@ -649,22 +647,19 @@ class AppNgMusicHomeSource extends ChangeNotifier implements NgMusicHomeSource {
     if (!selection.isCurrent) return;
     final music = _experience.music;
     if (music is! MusicServerRadioControls) {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      showErrorSnackBar(context, t.musicExperience.error);
+      showNgMusicToast(context, t.musicExperience.error);
       return;
     }
     try {
       final outcome = await (music as MusicServerRadioControls).playServerRadio(selection.radio);
       if (!context.mounted || !selection.isCurrent) return;
       if (outcome == InstantMixOutcome.empty) {
-        // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-        showErrorSnackBar(context, t.music.instantMixEmpty);
+        showNgMusicToast(context, t.music.instantMixEmpty);
       } else if (outcome == InstantMixOutcome.started) {
         await openNowPlaying(context);
       }
     } catch (_) {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.musicExperience.error);
+      showNgMusicToast(context, t.musicExperience.error);
     }
   }
 }

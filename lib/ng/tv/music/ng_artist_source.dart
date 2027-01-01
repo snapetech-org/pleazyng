@@ -16,13 +16,14 @@ import '../../../utils/error_message_utils.dart';
 import '../../../utils/music_navigation.dart';
 import '../../../utils/music_read_scope.dart';
 import '../../../utils/provider_extensions.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/media_context_menu.dart';
 import '../../../widgets/music/music_pin_action.dart';
 import '../../core/music/ng_music_model.dart';
 import '../detail/ng_more_panel.dart';
-import 'ng_artist_page.dart';
+import '../kit/ng_transient.dart' show NgToastKind;
 import '../theme/ng_classic_theme.dart';
+import 'ng_artist_page.dart';
+import 'ng_music_toast.dart';
 
 /// The app's artist data: Keith's discography call, grouped as he groups it.
 class AppNgArtistSource extends ChangeNotifier implements NgArtistSource {
@@ -105,10 +106,8 @@ class AppNgArtistActions extends NgArtistActions {
       offline: client.isOfflineMode,
       playContext: MusicPlayContext(title: artist.displayTitle, kind: MusicPlayContextKind.artist),
       onError: (e, stackTrace) =>
-          // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-          showErrorSnackBar(context, localizedLoadErrorMessage(e, stackTrace, context: artist.displayTitle)),
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      onEmpty: () => showAppSnackBar(context, t.messages.noItemsAvailable),
+          showNgMusicToast(context, localizedLoadErrorMessage(e, stackTrace, context: artist.displayTitle)),
+      onEmpty: () => showNgMusicToast(context, t.messages.noItemsAvailable, kind: NgToastKind.neutral),
       shuffle: shuffle,
     );
   }

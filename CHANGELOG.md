@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- TV music now uses the NG toast host for playback errors, empty results and download feedback, with snackbar fallback outside the app shell.
+
 - PS5 now requests cleanup of foreground library conversions when playback ends or fails to open.
   Internal audio and quality changes keep the same conversion active.
 - Switch 2 keeps progress separate across rapid title changes, preserves longer playback session

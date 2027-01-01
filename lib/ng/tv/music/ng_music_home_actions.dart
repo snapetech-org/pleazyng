@@ -16,7 +16,6 @@ import '../../../services/deep_links/deep_link_service.dart';
 import '../../../services/music/music_experience.dart';
 import '../../../services/music/music_guest_dj.dart';
 import '../../../services/music/music_nfc_writer.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/media_context_menu.dart';
 import '../../core/music/ng_music_model.dart';
 import '../debug/ng_legacy_detector.dart';
@@ -28,6 +27,7 @@ import 'ng_sound_page.dart';
 import 'ng_speakers_panel.dart';
 import 'ng_station_page.dart';
 import 'ng_music_parts.dart';
+import 'ng_music_toast.dart';
 
 /// The tools and screens of Keith's Music home that the NG page reaches by name.
 enum NgMusicTool {
@@ -131,8 +131,7 @@ class AppNgMusicHomeActions extends NgMusicHomeActions {
       final link = await nfc.read(prompt: t.musicTools.nfcRead);
       if (link != null) DeepLinkService.instance.receive(link.toString());
     } catch (_) {
-      // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-      if (context.mounted) showErrorSnackBar(context, t.musicExperience.error);
+      showNgMusicToast(context, t.musicExperience.error);
     }
   }
 

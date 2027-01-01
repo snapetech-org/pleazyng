@@ -6,11 +6,12 @@ import '../../../media/media_item.dart';
 import '../../../screens/music/music_discovery_screen.dart';
 import '../../../screens/music/music_driving_screen.dart';
 import '../../../screens/music/now_playing_screen.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../../services/music/music_playback_service.dart';
 import '../../../utils/music_navigation.dart';
 import '../../../utils/provider_extensions.dart';
-import '../../../utils/snackbar_helper.dart';
 import '../../../karaoke/karaoke_screen.dart';
 import '../../../widgets/media_context_menu.dart';
 import '../../../widgets/music/music_visualizer.dart';
@@ -19,6 +20,7 @@ import 'ng_music_panels.dart';
 import 'ng_speakers_panel.dart';
 import 'ng_player_page.dart';
 import 'ng_visualizer_page.dart';
+import 'ng_music_toast.dart';
 import '../theme/ng_classic_theme.dart';
 
 /// The app's player actions: Keith's `MusicPlaybackService`, queue sheet, device picker, sleep timer, karaoke and
@@ -161,8 +163,7 @@ class AppNgPlayerActions extends NgPlayerActions {
 
   @override
   void tell(BuildContext context, String message) {
-    // TODO(ng-toast): show this with the NG toast (kit ng_transient, S1, built by A13) instead of a snackbar.
-    showErrorSnackBar(context, message);
+    showNgMusicToast(context, message);
   }
 }
 
