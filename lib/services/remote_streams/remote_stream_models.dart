@@ -373,12 +373,15 @@ typedef RemotePreparationProgress = Future<void> Function({required String stage
 /// Durable, non-secret checkpoint for one user-requested debrid preparation.
 /// Provider credentials and resolved links never enter this record.
 class RemotePreparationJob {
+  /// Premiumize directdl is a stateless resolution request, so its saved
+  /// info hash is sufficient to repeat it without a provider-owned job ID.
+  bool get canReplayStatelessly => service == RemoteStreamService.premiumize;
+
   /// Shared eligibility for foreground recovery, OS workers and idle cleanup.
   bool get canRecoverAutomatically =>
       (state == RemotePreparationState.preparing || state == RemotePreparationState.interrupted) &&
-      providerJobId != null &&
+      (providerJobId != null || canReplayStatelessly) &&
       recoveryAttempts < 3 &&
-      service != RemoteStreamService.premiumize &&
       (errorCode == null || const {'timeout', 'unavailable', 'preparationFailed'}.contains(errorCode));
 
   const RemotePreparationJob({

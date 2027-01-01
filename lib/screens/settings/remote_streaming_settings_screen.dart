@@ -1132,7 +1132,8 @@ class _RemoteStreamingSettingsScreenState extends State<_UnsignedRemoteStreaming
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (job.state == RemotePreparationState.interrupted && job.providerJobId != null)
+                              if (job.state == RemotePreparationState.interrupted &&
+                                  (job.providerJobId != null || job.canReplayStatelessly))
                                 IconButton(
                                   tooltip: t.common.retry,
                                   onPressed: streaming.isReady && !streaming.isPreparationRecoveryScheduled(job.id)

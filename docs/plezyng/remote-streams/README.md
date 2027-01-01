@@ -93,21 +93,25 @@ Cloud inventory is browsed on demand and warmed through a bounded background
 index; signed playback URLs remain memory-only. Eligible files use the existing
 durable Downloads queue. Android/iOS native transfers store an encrypted
 provider recipe and request the same provider file again after link expiry.
-Torrent preparation jobs persist non-secret provider checkpoints and
-automatically reconcile every recoverable job after profile restore, outside
-the stream picker, with at most two jobs running concurrently. Recovery reuses
-saved provider job identities and never stores a signed stream URL. TorBox
-recovery polls the saved torrent ID and does not create a replacement.
+Torrent preparation jobs persist non-secret checkpoints and automatically
+reconcile every recoverable job after profile restore, outside the stream
+picker, with at most two jobs running concurrently. Recovery reuses saved
+provider job identities where available. Premiumize's stateless directdl
+request can be replayed from the saved info hash. Signed stream URLs are never
+stored. TorBox recovery polls the saved torrent ID and does not create a
+replacement.
 Transient failures receive a capped retry with backoff. The existing streaming
 settings queue can cancel local polling or manually retry an exhausted job
-using its saved provider ID; cancellation leaves provider-side work untouched.
+using its saved provider ID or Premiumize info hash; cancellation leaves
+provider-side work untouched.
 Android WorkManager and iOS BGProcessingTask resume saved provider jobs in
 headless Flutter engines. Desktop installs a per-user Task Scheduler job,
 launchd agent or systemd timer. Each worker reads encrypted state from SQLite
 and acquires an expiring job claim, so a foreground retry and another process
 cannot poll the same job concurrently. OS dispatch timing is discretionary.
 TV targets and unavailable schedulers use the existing app-runtime recovery.
-Jobs without a reusable provider ID still need a user action.
+Jobs without a reusable provider ID recover automatically only when they are
+stateless Premiumize direct-link requests; other cases need a user action.
 
 The existing Videos shelf now presents persistent canonical cards containing
 both cloud and server copies. Exact typed external IDs and episode coordinates

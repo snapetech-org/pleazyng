@@ -299,6 +299,8 @@ class PremiumizeClient {
     bool Function()? shouldCancel,
     RemotePreparationProgress? onProgress,
   }) async {
+    // Premiumize directdl resolves the magnet without saving a transfer to the
+    // user's cloud. An interrupted call can therefore be replayed from hash.
     if (!RegExp(r'^[0-9a-fA-F]{40}$').hasMatch(hash)) {
       throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     }

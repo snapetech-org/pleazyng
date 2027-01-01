@@ -398,8 +398,9 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     );
   }
 
-  /// Restarts local recovery for a saved provider job after automatic retries
-  /// are exhausted. The existing provider job identity is reused.
+  /// Restarts local recovery for a saved preparation after automatic retries
+  /// are exhausted. Provider-backed jobs reuse their saved ID; Premiumize
+  /// direct-link jobs are safely replayed from their saved info hash.
   Future<void> retryPreparation(String id) async {
     if (appleStoreRestricted) throw const RemoteProviderException(RemoteProviderFailure.unsupported);
     final (profile, generation) = _requireProfile();
@@ -409,7 +410,9 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
     _notify();
     try {
       final job = _snapshot.preparations.where((candidate) => candidate.id == id).firstOrNull;
-      if (job == null || job.state != RemotePreparationState.interrupted || job.providerJobId == null) {
+      if (job == null ||
+          job.state != RemotePreparationState.interrupted ||
+          (job.providerJobId == null && !job.canReplayStatelessly)) {
         return;
       }
 
@@ -714,7 +717,9 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
       return;
     }
     final saved = _snapshot.preparations.where((candidate) => candidate.id == job.id).firstOrNull;
-    if (saved == null || saved.state != RemotePreparationState.interrupted || saved.providerJobId == null) {
+    if (saved == null ||
+        saved.state != RemotePreparationState.interrupted ||
+        (saved.providerJobId == null && !saved.canReplayStatelessly)) {
       return;
     }
     final account = _snapshot.accounts
@@ -833,7 +838,18 @@ class RemoteStreamingProvider extends ChangeNotifier with WidgetsBindingObserver
           }
           break;
         case RemoteStreamService.premiumize:
-          return;
+          final client = PremiumizeClient(account: account);
+          try {
+            resolved = await client.resolveTorrentHash(
+              saved.infoHash,
+              fileIndex: saved.fileIndex,
+              shouldCancel: () => _shouldCancelPreparation(profile, generation, saved.id),
+              onProgress: onProgress,
+            );
+          } finally {
+            client.close();
+          }
+          break;
       }
       // Keep only the durable job state. The newly resolved URL is a short-
       // lived bearer capability and must never enter the journal.

@@ -117,9 +117,10 @@ New preparations recheck OS installation; a foreground process cannot rely on
 an old installation cache after another worker removes completed work.
 
 Cancel means stopping PlezyNG's polling/retries, not deleting provider-side
-content. Premiumize jobs without a reusable provider checkpoint still require
-user action. Keychain lock/unreadable ciphertext remains a recoverable error;
-no plaintext fallback is added.
+content. Premiumize direct-link jobs replay their stateless request from the
+saved info hash; stored cloud transfers remain a separate provider operation.
+Keychain lock/unreadable ciphertext remains a recoverable error; no plaintext
+fallback is added.
 
 ## One persistent library card
 
