@@ -503,6 +503,18 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       );
     }
 
+    // PlaybackInfo is fresher than the browse record. Fall back to the
+    // selected part's capabilities only when negotiation omits them.
+    bool? capability(String key) {
+      final value = chosenSource?[key] ?? bundle.selectedSource[key];
+      return switch (value?.toString().trim().toLowerCase()) {
+        'true' || '1' => true,
+        'false' || '0' => false,
+        _ => null,
+      };
+    }
+
+    final directPlay = capability('SupportsDirectPlay');
     if (chosenSource == null) {
       // A well-formed response without the requested source is a refusal
       // this player can recover from. Transport and malformed responses keep
@@ -536,9 +548,15 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       }
 
       final transcodingUrl = chosenSource['TranscodingUrl'];
-      if ((!wantsOriginal || requiresConversion || chosenSource['SupportsDirectPlay'] == false) &&
+      if ((!wantsOriginal || requiresConversion || directPlay == false) &&
           transcodingUrl is String &&
-          transcodingUrl.isNotEmpty) {
+          transcodingUrl.isNotEmpty &&
+          jellyfinPlaybackUrlMatchesSource(transcodingUrl, effectiveSourceId) &&
+          (capability('SupportsTranscoding') != false ||
+              (!requiresConversion &&
+                  !isTrack &&
+                  capability('SupportsDirectStream') == true &&
+                  mediaBrowserVideoOperation(transcodingUrl) == VideoOperation.copy))) {
         // TranscodingUrl is server-relative and already encodes container,
         // codecs, MediaSourceId, and PlaySessionId; we just append the
         // dialect's token query parameter for auth.
@@ -564,7 +582,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         videoUrl = _withApiKey(transcodingUrl);
         playMethod = 'Transcode';
         isTranscoding = true;
-      } else if (!wantsOriginal && chosenSource['SupportsDirectPlay'] != true) {
+      } else if (!wantsOriginal && directPlay != true) {
         // No transcode is only a refusal when the server also declined direct
         // play. A file that already fits the cap direct-plays with no
         // `TranscodingUrl`, which is the capped request succeeding.
@@ -581,8 +599,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         container: bundle.container,
       );
     }
-    if ((requiresConversion || exceedsNegotiatedDimensions || chosenSource?['SupportsDirectPlay'] == false) &&
-        !isTranscoding) {
+    if ((requiresConversion || exceedsNegotiatedDimensions || directPlay == false) && !isTranscoding) {
       throw PlaybackException(t.messages.playbackFailed, reason: PlaybackFailureReason.noPlayableSource);
     }
 

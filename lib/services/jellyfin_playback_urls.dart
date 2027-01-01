@@ -1,3 +1,18 @@
+/// A server can return a stale conversion URL even on the correct
+/// PlaybackInfo row. Reject conflicting or repeated source parameters.
+/// Some servers bind the source to a session and omit the parameter.
+bool jellyfinPlaybackUrlMatchesSource(String url, String? sourceId) {
+  final uri = Uri.tryParse(url);
+  if (uri == null) return false;
+  final ids = uri.queryParametersAll.entries
+      .where((entry) => entry.key.toLowerCase() == 'mediasourceid')
+      .expand((entry) => entry.value);
+  if (ids.isEmpty) return true;
+  if (ids.length != 1 || ids.single.trim().isEmpty) return false;
+  final expected = sourceId?.trim();
+  return expected == null || expected.isEmpty || ids.single == expected;
+}
+
 /// [mediaSegment] selects the endpoint family: Jellyfin serves the identical
 /// static-stream contract under `/Videos/{id}/stream` and `/Audio/{id}/stream`
 /// — music track playback passes `'Audio'`.

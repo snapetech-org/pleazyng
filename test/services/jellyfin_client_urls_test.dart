@@ -1102,6 +1102,70 @@ void main() {
       expect(result.isTranscoding, isTrue);
     });
 
+    for (final emby in [false, true]) {
+      test('conversion eligibility and source identity survive negotiation (Emby $emby)', () async {
+        Future<PlaybackInitializationResult> open(Map<String, dynamic> response, {bool force = false}) async {
+          final client = _clientWithPlaybackInfo(
+            (_) async => jsonResponse({
+              'MediaSources': [
+                {'Id': 'src-1', ...response},
+              ],
+            }),
+            emby: emby,
+            itemSources: [
+              {
+                'Id': 'src-1',
+                'Container': 'mkv',
+                'SupportsTranscoding': false,
+                'MediaStreams': [
+                  {'Index': 0, 'Type': 'Video'},
+                ],
+              },
+            ],
+          );
+          addTearDown(client.close);
+          return client.getPlaybackInitialization(
+            PlaybackInitializationOptions(
+              metadata: testMediaItem(
+                id: 'item-1',
+                backend: MediaBackend.jellyfin,
+                kind: MediaKind.movie,
+                serverId: 'srv-1',
+              ),
+              selectedMediaIndex: 0,
+              forceTranscode: force,
+              qualityPreset: TranscodeQualityPreset.p720_2mbps,
+            ),
+          );
+        }
+
+        const url = '/Videos/item-1/master.m3u8?VideoCodec=h264&MediaSourceId=src-1';
+        final denied = throwsA(
+          isA<PlaybackException>().having((e) => e.reason, 'reason', PlaybackFailureReason.noPlayableSource),
+        );
+        expect((await open({'TranscodingUrl': url})).isTranscoding, isFalse);
+        await expectLater(
+          open({'TranscodingUrl': url, 'SupportsDirectPlay': '0', 'SupportsTranscoding': ' false '}),
+          denied,
+        );
+        expect((await open({'TranscodingUrl': url, 'SupportsTranscoding': true})).isTranscoding, isTrue);
+        expect(
+          (await open({
+            'TranscodingUrl': url.replaceFirst('h264', 'copy'),
+            'SupportsDirectStream': true,
+            'SupportsDirectPlay': false,
+          })).isTranscoding,
+          isTrue,
+        );
+        for (final stale in [
+          url.replaceFirst('src-1', 'other'),
+          '$url&mediasourceid=other',
+          url.replaceFirst('src-1', ''),
+        ]) {
+          await expectLater(open({'TranscodingUrl': stale, 'SupportsTranscoding': true}, force: true), denied);
+        }
+      });
+    }
     test('missing runtime decoders force conversion for VVC and AV2 without losing resume', () async {
       addTearDown(RuntimePlaybackCapabilities.reset);
       for (final codec in ['vvc', 'av2']) {
