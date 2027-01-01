@@ -19,7 +19,7 @@ constexpr bool pinSource(bool hasSource,std::wstring_view id) {
 
 // Explicit string flags arrive as lowercase text. A missing
 // declaration preserves the existing server recovery route.
-constexpr bool conversionAllowed(std::wstring_view value) {
+constexpr bool capabilityEnabled(std::wstring_view value) {
     auto first=value.find_first_not_of(L" \t\r\n");
     if(first==value.npos)return false;
     value=value.substr(first,value.find_last_not_of(L" \t\r\n")-first+1);

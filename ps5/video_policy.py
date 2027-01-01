@@ -21,6 +21,29 @@ def wire(app, replace):
     replace(ms, '#include "cJSON.h"', '#include "cJSON.h"\n#include "pleazyng/media_capability.h"')
     replace(ms, 'if (!strcmp(type, "Video") && !vs) vs = s;',
             'if (!strcmp(type, "Video") && plz_video_priority(s)>plz_video_priority(vs)) vs = s;')
+    # A refusal is distinct from an empty negotiation. The latter has a
+    # legacy static fallback which must never reopen a rejected source.
+    replace(ms, "int ms_parse_sources(ms_client_t *c,", """static void add_transcode(ms_client_t *, const char *, const evo_stream_choice_t *, evo_stream_choice_t *);
+
+int ms_parse_sources(ms_client_t *c,""")
+    replace(ms, "    for (int i = 0; arr && cJSON_IsArray(arr) && i < cJSON_GetArraySize(arr) && n < max; ++i) {",
+            """    int denied = 0;
+    for (int i = 0; arr && cJSON_IsArray(arr) && i < cJSON_GetArraySize(arr) && n < max; ++i) {""")
+    replace(ms, '        label_facts(ch);', """        label_facts(ch);
+        if (!strncmp(item_id, "i:", 2) && !plz_media_flag(ms, "SupportsDirectPlay", 1)) {
+            denied = 1;
+            if (ch->plz_no_transcode) continue;
+            evo_stream_choice_t converted;
+            add_transcode(c, raw_id(item_id), ch, &converted);
+            converted.fallback = 0;
+            converted.plz_no_transcode = 1;
+            *ch = converted;
+        }""")
+    replace(ms, "    return n;\n}\n\ntypedef struct {\n    ms_client_t *c;",
+            "    return !n && denied ? -1 : n;\n}\n\ntypedef struct {\n    ms_client_t *c;")
+    replace(ms, "    if (n <= 0) {", """    if (n < 0) {
+        if (x->cb) x->cb(0, NULL, 0, x->ud);
+    } else if (n == 0) {""")
     replace(ms, "        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);",
             """        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);
         ch->plz_no_transcode=!plz_can_transcode(ms);""")

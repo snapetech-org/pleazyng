@@ -25,6 +25,16 @@ int main(void) {
         assert(choices[0].plz_no_transcode && !choices[1].plz_no_transcode);
         assert(choices[0].width==3840 && !strcmp(choices[0].video_codec,"hevc"));
         assert(!choices[1].video_codec[0]);
+        ms_client_t *client=ms_client((ms_kind_t)kind);
+        const char *blocked="{\"MediaSources\":[{\"Id\":\"a\",\"SupportsDirectPlay\":false,\"SupportsTranscoding\":0}]}";
+        assert(ms_parse_sources(client,"i:movie",blocked,choices,2)<0);
+        assert(ms_parse_sources(client,"i:movie","{}",choices,2)==0);
+        const char *mixed="{\"MediaSources\":[{\"Id\":\"a\",\"SupportsDirectPlay\":false,\"SupportsTranscoding\":false},"
+            "{\"Id\":\"b/1\",\"SupportsDirectPlay\":\"0\"},{\"Id\":\"c\",\"SupportsDirectPlay\":true}]}";
+        assert(ms_parse_sources(client,"i:movie",mixed,choices,2)==2);
+        assert(strstr(choices[0].url,"/Videos/movie/master.m3u8?MediaSourceId=b%2F1&"));
+        assert(!choices[0].fallback && choices[0].plz_no_transcode);
+        assert(strstr(choices[1].url,"Static=true&MediaSourceId=c&"));
     }
     puts("MediaBrowser provider conversion permissions and video selection passed");
 }

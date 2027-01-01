@@ -103,13 +103,13 @@ S lower(S s) {
     std::transform(s.begin(),s.end(),s.begin(),[](wchar_t c){ return std::towlower(c); });
     return s;
 }
-bool canTranscode(JsonObject const& source) {
-    if(!source || !source.HasKey(L"SupportsTranscoding"))return true;
-    auto field=source.Lookup(L"SupportsTranscoding");
+bool sourceAllows(JsonObject const& source,hstring const& key) {
+    if(!source || !source.HasKey(key))return true;
+    auto field=source.Lookup(key);
     if(field.ValueType()==JsonValueType::Boolean)return field.GetBoolean();
     if(field.ValueType()==JsonValueType::Null)return true;
     if(field.ValueType()==JsonValueType::Number)return field.GetNumber()==1;
-    return field.ValueType()==JsonValueType::String && conversionAllowed(lower(S(field.GetString())));
+    return field.ValueType()==JsonValueType::String && capabilityEnabled(lower(S(field.GetString())));
 }
 S address(S const& value) {
     Uri uri(value);
@@ -850,9 +850,10 @@ struct App : ApplicationT<App> {
                 S params=L"api_key="+encode(token)+L"&DeviceId="+agent+L"&PlaySessionId="+session;
                 S mediaId=str(media,L"Id");
                 if(pinSource(static_cast<bool>(media),mediaId)) params+=L"&MediaSourceId="+encode(mediaId);
-                src.original=base+L"/stream?static=true&"+params;
-                if(e.type!=L"audio" && canTranscode(media?media:r)) src.fallback=base+L"/master.m3u8?VideoCodec=h264&AudioCodec=aac&MaxWidth=1920&MaxHeight=1080&MaxStreamingBitrate=14000000&MaxAudioChannels=2&AllowVideoStreamCopy=false&SegmentContainer=ts&"+params;
-                if(e.type==L"tvchannel") src.original.clear();
+                auto details=media?media:r;
+                if(e.type==L"audio" || (e.type!=L"tvchannel" && sourceAllows(details,L"SupportsDirectPlay")))
+                    src.original=base+L"/stream?static=true&"+params;
+                if(e.type!=L"audio" && sourceAllows(details,L"SupportsTranscoding")) src.fallback=base+L"/master.m3u8?VideoCodec=h264&AudioCodec=aac&MaxWidth=1920&MaxHeight=1080&MaxStreamingBitrate=14000000&MaxAudioChannels=2&AllowVideoStreamCopy=false&SegmentContainer=ts&"+params;
             }
             src.info.audio=e.type==L"track" || e.type==L"audio";
             if(add)addTile(e.title,src,e.type==L"tvchannel");else play(e,src);
