@@ -1,5 +1,26 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    video = {id:"film",sourceId:"a+b&c=d",copies:[]}
+    route = LibraryVideoChoice(video, "8000000")
+    if Instr(1, LCase(route.path), "mediasourceid=a%2bb%26c%3dd") = 0 then FailVideo("opaque source URL")
+    if not VideoSourceID(video.sourceId) or VideoSourceID("a" + Chr(10) + "b") then FailVideo("source ID validation")
+    plan = VideoReportPlan(video, false, "session", route.sourceId, true)
+    if VideoReport(plan, "paused", 0, 3601) <> invalid then FailVideo("unconfirmed playback")
+    startReport = VideoReport(plan, "playing", 0, 3601)
+    if startReport.path <> "/Sessions/Playing" or startReport.body.MediaSourceId <> video.sourceId then FailVideo("source report")
+    if startReport.body.PlaySessionId <> "session" or startReport.body.PlayMethod <> "Transcode" then FailVideo("conversion report")
+    if VideoReport(plan, "playing", 5, 3601) <> invalid then FailVideo("progress throttle")
+    pauseReport = VideoReport(plan, "paused", 5.5, 3601)
+    if not pauseReport.body.IsPaused or pauseReport.body.PositionTicks <> 55000000 then FailVideo("pause report")
+    finalReport = VideoReport(plan, "finished", 0, 0)
+    if finalReport.body.PositionTicks <> 36010000000& or finalReport.path <> "/Sessions/Playing/Stopped" then FailVideo("long completion")
+    if VideoReport(plan, "stopped", 0, 0) <> invalid then FailVideo("duplicate stop")
+    if VideoReportPlan({id:"m",multipart:true},false,"s","src",false) <> invalid then FailVideo("stack progress")
+    plan = VideoReportPlan({ratingKey:"42"}, true, "s", invalid, false)
+    startReport = VideoReport(plan, "playing", 8, 100)
+    finalReport = VideoReport(plan, "stopped", 0, 0)
+    if Instr(1, finalReport.path, "ratingKey=42") = 0 or Instr(1, finalReport.path, "state=stopped&time=8000") = 0 then FailVideo("Plex timeline")
+
     checkpoints = {}
     film = {mediaKey:"film", sourceId:"A", completed:true, resumeSeconds:0}
     SaveVideoCheckpoint(film, checkpoints, 27.5, 100)

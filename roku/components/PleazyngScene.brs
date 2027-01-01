@@ -37,6 +37,8 @@ sub Init()
     m.privateProfile = RokuPrivateLoadProfile()
     m.menu.ObserveField("itemFocused", "OnMenuFocus")
     m.menu.ObserveField("itemSelected", "OnMenuSelection")
+    m.videoReports = []
+    m.player.ObserveField("position", "OnVideoPosition")
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("currentAudioTrack", "OnResumeAudioTrack")
     ResetResumeAudio()
@@ -263,6 +265,7 @@ sub OnMenuSelection(event as object)
         ShowHome("Applies to the next Jellyfin or Emby video. Use 8 Mbps if playback buffers.")
     else if action = "disconnect"
         m.highBitrate = false
+        m.videoReports = []
         m.mediaToken = ""
         m.pendingToken = ""
         m.videoCheckpoints = {}
@@ -404,7 +407,7 @@ sub OnMenuSelection(event as object)
             m.status.text = "No compatible copy fits the bitrate limit. Server conversion is unavailable."
             return
         end if
-        PlayVideo(m.server + best.path, best.format, m.mediaToken, index, best.backup, entry.resumeSeconds)
+        PlayVideo(m.server + best.path, best.format, m.mediaToken, index, best.backup, entry.resumeSeconds, best.sourceId)
     else if action = "signin" or action = "register"
         m.accountAction = action
         Prompt("handle", "Pleazyng account name")
@@ -607,27 +610,33 @@ sub AccountRequest(operation as string, body as dynamic)
     SendRequest(operation, RokuBillingOrigin() + "/account/v1/" + operation + "?store=roku", body, headers)
 end sub
 
-sub SendRequest(operation as string, url as string, body as dynamic, headers as object)
-    if m.request <> invalid then return
+function MediaRequestArgs(operation as string, url as string, body as dynamic, headers as object) as dynamic
     originalUrl = url
     certificatePath = ""
     mapped = RokuPrivateMapURL(m.privateProfile, originalUrl)
     if mapped.matched
         if mapped.blocked
-            m.status.text = "This saved server is locked until its private connection is repaired or forgotten."
-            return
+            if operation <> "videoReport" then m.status.text = "This saved server is locked until its private connection is repaired or forgotten."
+            return invalid
         end if
         certificatePath = RokuPrivateCertificatePath(m.privateProfile)
         if certificatePath = ""
-            m.status.text = "The private gateway certificate is unavailable. Pair the connection again."
-            return
+            if operation <> "videoReport" then m.status.text = "The private gateway certificate is unavailable. Pair the connection again."
+            return invalid
         end if
         headers = RokuPrivateHeaders(headers, m.privateProfile, originalUrl)
         url = mapped.url
     end if
+    return {operation:operation, url:url, body:body, headers:headers, certificatePath:certificatePath}
+end function
+
+sub SendRequest(operation as string, url as string, body as dynamic, headers as object)
+    if m.request <> invalid then return
+    args = MediaRequestArgs(operation, url, body, headers)
+    if args = invalid then return
     m.request = CreateObject("roSGNode", "ApiTask")
     m.request.ObserveField("result", "OnResponse")
-    m.request.request = {operation:operation, url:url, body:body, headers:headers, certificatePath:certificatePath}
+    m.request.request = args
     m.request.control = "RUN"
     m.status.text = "Working…"
 end sub
@@ -815,6 +824,7 @@ sub OnResponse(event as object)
                     seconds = 0
                     if not completed then seconds = VideoResumeSeconds(video.viewOffset, video.duration, 1000)
                     row = {title:video.title, resumeSeconds:seconds, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:video.Media[0].Part[0].key, completed:completed}
+                    row.ratingKey = video.ratingKey
                     SetVideoDuration(row, video.duration, video.Media[0].duration, 1000)
                     ApplyVideoCheckpoint(row, m.videoCheckpoints)
                     entries.Push(row)
@@ -838,8 +848,12 @@ sub OnResponse(event as object)
                 duration = item.RunTimeTicks
                 if item.MediaSources <> invalid and item.MediaSources.Count() > 0 and item.MediaSources[0] <> invalid
                     first = item.MediaSources[0]
-                    if RokuID(first.Id, 128) then row.sourceId = first.Id
                     if first.SupportsTranscoding <> invalid then row.canTranscode = (VideoFlag(first.SupportsTranscoding) = true)
+                    if VideoSourceID(first.Id)
+                        row.sourceId = first.Id
+                    else if first.Id <> invalid and first.Id <> ""
+                        row.canTranscode = false
+                    end if
                     duration = first.RunTimeTicks
                     if duration = invalid then duration = item.RunTimeTicks
                     for each source in item.MediaSources
@@ -848,8 +862,8 @@ sub OnResponse(event as object)
                                 track = PlaybackVideo(source.MediaStreams, false)
                                 if track <> invalid
                                     rank = VideoRank(track, track.Codec)
-                                    path = "/Videos/" + item.Id + "/stream." + source.Container + "?Static=true&MediaSourceId=" + source.Id
-                                    if rank > 0 and track.Codec <> invalid then row.copies.Push({path:path, format:source.Container, rank:rank, bitrate:Val(source.Bitrate.ToStr()), duration:duration})
+                                    path = "/Videos/" + item.Id + "/stream." + source.Container + "?Static=true&MediaSourceId=" + source.Id.EncodeUriComponent()
+                                    if rank > 0 and track.Codec <> invalid then row.copies.Push({path:path, sourceId:source.Id, format:source.Container, rank:rank, bitrate:Val(source.Bitrate.ToStr()), duration:duration})
                                 end if
                             end if
                         end if
@@ -1062,17 +1076,23 @@ function LibraryVideoChoice(entry as object, bitrate as string) as dynamic
     if entry.canTranscode <> false
         resource = "/Videos/" + entry.id
         encode = resource + "/master.m3u8?VideoCodec=h264&AudioCodec=aac&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false&VideoBitrate=" + bitrate
-        if entry.sourceId <> invalid then encode = encode + "&MediaSourceId=" + entry.sourceId
-        backup = {path:encode, format:"hls"}
+        if entry.sourceId <> invalid then encode = encode + "&MediaSourceId=" + entry.sourceId.EncodeUriComponent()
+        backup = {path:encode, format:"hls", sourceId:entry.sourceId}
     end if
     return VideoAlternates(entry.copies, Val(bitrate), 10000000, backup)
 end function
 
+function VideoSourceID(value as dynamic) as boolean
+    if GetInterface(value, "ifString") = invalid then return false
+    return CreateObject("roRegex", "^[!-~]{1,128}$", "").IsMatch(value)
+end function
+
 function DirectVideoCopy(first as dynamic, source as dynamic, duration as dynamic, parts as dynamic) as boolean
     if source = invalid or first = invalid then return false
-    if not RokuID(source.Id, 128) or source.Bitrate = invalid then return false
+    if not VideoSourceID(source.Id) or source.Bitrate = invalid then return false
     if source.SupportsDirectPlay <> invalid and VideoFlag(source.SupportsDirectPlay) <> true then return false
     if source.Id = first.Id then return true
+    if not RokuID(source.Id, 128) then return false
     if parts <> invalid
         if parts > 1 then return false
     end if
@@ -1103,7 +1123,7 @@ function VideoAlternates(copies as object, ceiling as integer, tolerance as inte
                 sameCut = (candidate.path = copies[0].path)
                 if SameVideoLength(duration, candidate.duration, tolerance) then sameCut = true
                 if sameCut
-                    choice = {path:candidate.path, format:candidate.format, backup:lastChoice}
+                    choice = {path:candidate.path, format:candidate.format, sourceId:candidate.sourceId, backup:lastChoice}
                     if first = invalid
                         first = choice
                     else
@@ -1161,12 +1181,95 @@ function RokuID(value as dynamic, maxLength as integer) as boolean
     return CreateObject("roRegex", "^[A-Za-z0-9_-]+$", "").IsMatch(value)
 end function
 
-sub PlayVideo(url as string, format as string, token as string, rowIndex = -1 as integer, backup = invalid as dynamic, resume = 0 as float)
+' The reporting task never owns the foreground navigation request. Bind the
+' route, certificate and authentication while this connection is still active.
+sub StartNextVideoReport()
+    if m.videoReportTask <> invalid or m.videoReports.Count() = 0 then return
+    m.videoReportTask = CreateObject("roSGNode", "ApiTask")
+    m.videoReportTask.ObserveField("result", "OnVideoReportDone")
+    m.videoReportTask.request = m.videoReports.Shift()
+    m.videoReportTask.control = "RUN"
+end sub
+
+sub OnVideoReportDone()
+    m.videoReportTask = invalid
+    StartNextVideoReport()
+end sub
+
+function VideoReportPlan(entry as object, plex as boolean, session as string, source as dynamic, converted as boolean) as dynamic
+    if entry.multipart = true then return invalid
+    id = entry.id
+    if plex then id = entry.ratingKey
+    if not RokuID(id, 64) then return invalid
+    method = "DirectPlay"
+    if converted then method = "Transcode"
+    return {id:id, plex:plex, session:session, source:source, method:method, started:false, stopped:false, paused:false, lastMs:0, positionMs:0, durationMs:0}
+end function
+
+function VideoReport(plan as dynamic, state as string, seconds as float, duration as float) as dynamic
+    if plan = invalid then return invalid
+    if plan.stopped then return invalid
+    ending = state = "finished" or state = "stopped"
+    if not ending and state <> "playing" and state <> "paused" then return invalid
+    if not plan.started and state <> "playing" then return invalid
+    if duration > 0 and duration <= 31536000 then plan.durationMs = Int(duration * 1000.0# + 0.5)
+    if plan.durationMs <= 0 then return invalid
+    if state = "finished"
+        plan.positionMs = plan.durationMs
+    else if seconds >= 0 and seconds * 1000 <= plan.durationMs and (not ending or seconds > 0)
+        plan.positionMs = Int(seconds * 1000.0# + 0.5)
+    end if
+    paused = state = "paused"
+    progress = plan.started and not ending
+    if progress and plan.paused = paused and Abs(plan.positionMs - plan.lastMs) < 10000 then return invalid
+    plan.lastMs = plan.positionMs
+    plan.paused = paused
+    plan.started = true
+    plan.stopped = ending
+    if plan.plex
+        if ending then state = "stopped"
+        path = "/:/timeline?ratingKey=" + plan.id + "&key=%2Flibrary%2Fmetadata%2F" + plan.id + "&state=" + state
+        path = path + "&time=" + plan.positionMs.ToStr() + "&duration=" + plan.durationMs.ToStr()
+        return {path:path, body:invalid, progress:progress}
+    end if
+    path = "/Sessions/Playing"
+    if progress then path = path + "/Progress"
+    if ending then path = path + "/Stopped"
+    payload = {ItemId:plan.id, PlaySessionId:plan.session, PlayMethod:plan.method, PositionTicks:plan.positionMs * 10000&, IsPaused:paused, CanSeek:true}
+    if plan.source <> invalid then payload.MediaSourceId = plan.source
+    return {path:path, body:payload, progress:progress}
+end function
+
+sub OnVideoPosition()
+    PostVideoState(m.player.state)
+end sub
+
+sub PostVideoState(state as string)
+    update = VideoReport(m.videoPlan, state, m.player.position, m.player.duration)
+    if update = invalid or m.mediaToken = "" then return
+    args = MediaRequestArgs("videoReport", m.server + update.path, update.body, MediaHeaders(m.mediaToken))
+    if args = invalid then return
+    args.progress = update.progress
+    count = m.videoReports.Count()
+    if count > 0 and update.progress
+        if m.videoReports[count-1].progress then m.videoReports.Pop()
+    end if
+    if m.videoReports.Count() >= 32 then return
+    m.videoReports.Push(args)
+    StartNextVideoReport()
+end sub
+
+sub PlayVideo(url as string, format as string, token as string, rowIndex = -1 as integer, backup = invalid as dynamic, resume = 0 as float, sourceId = invalid as dynamic)
     m.videoBackup = invalid
-    ' Keep library identity stable. Assign a new session only when the
-    ' server encode is actually opened, before applying the private route.
-    if rowIndex >= 0 and format = "hls" and m.mediaSource = "plex" and Instr(1, url, m.server + "/video/:/transcode/universal/start.m3u8?") = 1
-        url = url + "&session=" + CreateObject("roDeviceInfo").GetRandomUUID()
+    m.videoPlan = invalid
+    session = ""
+    if rowIndex >= 0 and rowIndex < m.entries.Count() and m.screen = "library"
+        session = CreateObject("roDeviceInfo").GetRandomUUID()
+        if m.mediaSource = "plex" and format = "hls" and Instr(1, url, m.server + "/video/:/transcode/universal/start.m3u8?") = 1
+            url = url + "&session=" + session
+        else if (m.mediaSource = "jellyfin" or m.mediaSource = "emby") and Instr(1, url, m.server + "/Videos/") = 1
+            url = url + "&DeviceId=PleazyngRoku&PlaySessionId=" + session
+        end if
     end if
     originalUrl = url
     certificatePath = ""
@@ -1207,6 +1310,7 @@ sub PlayVideo(url as string, format as string, token as string, rowIndex = -1 as
         item.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
         item.HttpHeaders = RokuPrivateHeaderArray(headers)
     end if
+    if session <> "" then m.videoPlan = VideoReportPlan(m.entries[rowIndex], m.mediaSource = "plex", session, sourceId, format = "hls")
     m.videoRow = rowIndex
     ResetResumeAudio()
     m.player.content = item
@@ -1217,6 +1321,8 @@ sub PlayVideo(url as string, format as string, token as string, rowIndex = -1 as
 end sub
 
 sub StopVideo()
+    PostVideoState("stopped")
+    m.videoPlan = invalid
     RoomEnd()
     ResetResumeAudio()
     m.videoBackup = invalid
@@ -1302,6 +1408,7 @@ sub OnResumeAudioTrack(event as object)
 end sub
 
 sub OnPlayerState(event as object)
+    PostVideoState(event.GetData())
     if event.GetData() = "paused"
         if m.roomTask <> invalid
             if m.roomSummary <> "" then RoomNotice(m.roomSummary)
@@ -1323,7 +1430,7 @@ sub OnPlayerState(event as object)
         if resumeAt <= 0 then resumeAt = m.videoResume
         row = m.videoRow
         StopVideo()
-        PlayVideo(m.server + nextVideo.path, nextVideo.format, m.mediaToken, row, nextVideo.backup, resumeAt)
+        PlayVideo(m.server + nextVideo.path, nextVideo.format, m.mediaToken, row, nextVideo.backup, resumeAt, nextVideo.sourceId)
         return
     end if
     if event.GetData() = "finished" and m.screen = "library" and m.videoRow >= 0 and m.videoRow < m.entries.Count()
