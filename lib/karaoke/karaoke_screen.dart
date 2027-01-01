@@ -93,7 +93,7 @@ class KaraokeScreen extends StatefulWidget {
 class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserver {
   final _query = TextEditingController();
   String? _singer;
-  String _genre = '', _language = '', _decade = '', _difficulty = '', _tag = '';
+  String _genre = '', _language = '', _decade = '', _difficulty = '', _disc = '', _tag = '';
   bool _busy = false,
       _offline = false,
       _duet = false,
@@ -206,6 +206,7 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
       _language = '';
       _decade = '';
       _difficulty = '';
+      _disc = '';
       _tag = '';
       _offline = false;
       _duet = false;
@@ -701,6 +702,7 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
       language: _language.isEmpty ? null : _language,
       decade: int.tryParse(_decade),
       difficulty: int.tryParse(_difficulty),
+      discNumber: int.tryParse(_disc),
       tag: tags.contains(_tag) ? _tag : null,
     );
     final hasFilters =
@@ -716,6 +718,7 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
         _language.isNotEmpty ||
         _decade.isNotEmpty ||
         _difficulty.isNotEmpty ||
+        _disc.isNotEmpty ||
         tags.contains(_tag);
     final genres = s.catalog.values.map((t) => t.genre.trim()).where((v) => v.isNotEmpty).toSet().toList()..sort();
     final languages = s.catalog.values.map((t) => t.language.trim()).where((v) => v.isNotEmpty).toSet().toList()
@@ -723,6 +726,8 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
     final decades = s.catalog.values.where((t) => t.year != null).map((t) => (t.year! ~/ 10) * 10).toSet().toList()
       ..sort();
     final difficulties = s.catalog.values.where((t) => t.difficulty != null).map((t) => t.difficulty!).toSet().toList()
+      ..sort();
+    final discs = s.catalog.values.where((t) => t.discNumber != null).map((t) => t.discNumber!).toSet().toList()
       ..sort();
     final singer = s.singers.where((p) => p.id == _singer).firstOrNull;
     return Column(
@@ -809,6 +814,7 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
                   languages.isNotEmpty ||
                   decades.isNotEmpty ||
                   difficulties.isNotEmpty ||
+                  discs.isNotEmpty ||
                   tags.isNotEmpty)
                 Wrap(
                   spacing: 12,
@@ -854,6 +860,15 @@ class _KaraokeScreenState extends State<KaraokeScreen> with WidgetsBindingObserv
                           ),
                         ],
                         onChanged: (v) => setState(() => _difficulty = v ?? ''),
+                      ),
+                    if (discs.isNotEmpty)
+                      DropdownButton<String>(
+                        value: discs.map((v) => '$v').contains(_disc) ? _disc : '',
+                        items: [
+                          DropdownMenuItem(value: '', child: Text(l10n.t.common.all)),
+                          ...discs.map((v) => DropdownMenuItem(value: '$v', child: Text('Disc $v'))),
+                        ],
+                        onChanged: (v) => setState(() => _disc = v ?? ''),
                       ),
                     if (tags.isNotEmpty)
                       DropdownButton<String>(

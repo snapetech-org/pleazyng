@@ -531,6 +531,7 @@ class KaraokeSession extends ChangeNotifier {
     String? genre,
     int? decade,
     int? difficulty,
+    int? discNumber,
     String? tag,
     String? singerId,
   }) {
@@ -562,6 +563,7 @@ class KaraokeSession extends ChangeNotifier {
           (genre != null && t.genre != genre) ||
           (decade != null && (t.year == null || (t.year! ~/ 10) * 10 != decade)) ||
           (difficulty != null && t.difficulty != difficulty) ||
+          (discNumber != null && t.discNumber != discNumber) ||
           (tag != null && !t.tags.contains(tag)) ||
           (favoritesOnly && singer?.favorites.contains(t.id) != true) ||
           (recentlyPlayed && !playedOrder.containsKey(t.id)) ||
