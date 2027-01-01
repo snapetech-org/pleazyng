@@ -425,7 +425,7 @@
         "PRIVACY.md",
         "docs/FILES_AND_BOOKS.md"
       ],
-      "qualification": "The capability ledger and repository guard cover the current findings, privacy disclosure, and release facts. GitHub lists v3.0.33 as the latest published release (source commit 240994590dd3e5411ee3b02c2bcfc0a1fd51a431); its recorded platform coverage is complete. Structural localization totals are summarized in the canonical coverage report and checked against this manifest; native-speaker fluency review is still not established. See docs/maintainers/releases/v3.0.33.json and docs/localization/coverage.json."
+      "qualification": "The capability ledger and repository guard cover the current findings, privacy disclosure, and release facts. GitHub lists v3.0.61 as the latest published release (source commit 0c8dbb685fafe6cb6af65e152f853143391c1ec7); its recorded required-platform coverage is complete. Structural localization totals are summarized in the canonical coverage report and checked against this manifest; native-speaker fluency review is still not established. See docs/maintainers/releases/v3.0.61.json and docs/localization/coverage.json."
     },
     {
       "id": "F16",
