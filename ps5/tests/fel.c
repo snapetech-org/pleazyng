@@ -420,6 +420,9 @@ int main(int argc,char **argv){
     plz_fel_reset(&f,0);
     plz_fel_feed(&f,&p);plz_fel_feed(&f,NULL);
     assert(f.count==1);plz_fel_reset(&f,0);assert(!f.count);
+    p.flags=AV_PKT_FLAG_CORRUPT;
+    plz_fel_feed(&f,&p);
+    assert(!f.count && !f.pending && !f.unresolved);
     p.flags=AV_PKT_FLAG_DISCARD;
     plz_fel_feed(&f,&p);plz_fel_feed(&f,NULL);
     assert(!f.count);

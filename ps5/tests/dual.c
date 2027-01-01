@@ -81,6 +81,21 @@ int main(int argc,char **argv){
     assert(!plz_pop_base(&d,p,0));
     assert(plz_pop_base(&d,p,1) && p->size==sizeof(bl) && p->pts==45000);av_packet_unref(p);
     assert(plz_pop_base(&d,p,0) && p->size>sizeof(bl) && p->pts==90000 && !d.bytes);av_packet_unref(p);
+    // Never promote a decode-only EL to visible output. When the base
+    // is also preroll, preserve the pair for decoder reference state.
+    for(int preroll=0;preroll<=1;preroll++){
+        d.nb=d.ne=1;
+        d.bytes=sizeof(bl)+sizeof(el);
+        d.bl[0]=packet(90000,bl,sizeof(bl));
+        d.el[0]=packet(1000,el,sizeof(el));
+        d.el[0]->flags=AV_PKT_FLAG_DISCARD;
+        if(preroll)d.bl[0]->flags=AV_PKT_FLAG_DISCARD;
+        assert(plz_pop_base(&d,p,0) && !d.bytes && !d.ne && !d.nb);
+        assert(preroll ? p->size>sizeof(bl) : p->size==sizeof(bl));
+        assert(!!(p->flags&AV_PKT_FLAG_DISCARD)==preroll);
+        assert(!memcmp(p->data,bl,sizeof(bl)));
+        av_packet_unref(p);
+    }
     for(int duplicate_base=0;duplicate_base<2;duplicate_base++){
         d.nb=1+duplicate_base;d.ne=3-duplicate_base;
         d.bytes=d.nb*sizeof(bl)+d.ne*sizeof(el);

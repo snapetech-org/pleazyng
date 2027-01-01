@@ -156,7 +156,10 @@ static int plz_pop_base(plz_dual *d,AVPacket *out,int force){
     if(el)for(int i=1;i<d->nb;i++)if(d->bl[i]->pts==base->pts)matches++;
     base=plz_take_packet(d,d->bl,&d->nb,0);
     if(matches==1){
-        if(!((el->flags|base->flags)&AV_PKT_FLAG_CORRUPT)){
+        // The joined packet carries only the base flags. Do not strip
+        // a discard marker from a decode-only enhancement picture.
+        int visibleMismatch=(el->flags&AV_PKT_FLAG_DISCARD) && !(base->flags&AV_PKT_FLAG_DISCARD);
+        if(!visibleMismatch && !((el->flags|base->flags)&AV_PKT_FLAG_CORRUPT)){
             int size=plz_pack_el(el,d->prefix,NULL),old=base->size;
             if(size && old>0 && old<=PLZ_WINDOW_BYTES-size && av_grow_packet(base,size)>=0)
                 plz_pack_el(el,d->prefix,base->data+old);

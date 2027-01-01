@@ -200,6 +200,9 @@ bad:
 // Nested pictures inherit the access unit's presentation eligibility.
 // Still send preroll packets so later pictures can reference them.
 static AVPacket *plz_el_from_packet(const AVPacket *base,int bytes){
+    // A corrupt access unit cannot establish a reliable residual, even
+    // when the nested NAL headers still parse.
+    if(base->flags&AV_PKT_FLAG_CORRUPT)return NULL;
     AVPacket *unit=plz_el_packet(base->data,base->size,bytes);
     if(unit){
         unit->pts=base->pts;
