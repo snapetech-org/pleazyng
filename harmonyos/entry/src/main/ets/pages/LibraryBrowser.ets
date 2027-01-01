@@ -6,7 +6,7 @@ import { PrivateConnection, PrivateProfile, PrivateRoute } from './PrivateConnec
 
 @Component
 export struct LibraryBrowser {
-  openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[], resumeMs: number) => void = () => {};
+  openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[], resumeMs: number, progress: (time: number, duration: number) => void) => void = () => {};
   @State private address: string = '';
   @State private user: string = '';
   @State private credential: string = '';
@@ -259,11 +259,14 @@ export struct LibraryBrowser {
   private play(server: Library, item: Entry): void {
     this.openMedia(server.mediaUrl(item), server.headers(), () => {
       if (this.server !== server) return;
+      const completed = server.markComplete(item);
       this.entries = this.entries.map((row: Entry): Entry => {
         if (row.id !== item.id || row.sourceId !== item.sourceId) return row;
-        return server.markComplete(row);
+        return completed;
       });
-    }, server.fallbackUrls(item), item.resumeMs ?? 0);
+    }, server.fallbackUrls(item), server.resumePosition(item), (time: number, duration: number) => {
+      if (this.server === server) server.savePosition(item, time, duration);
+    });
   }
 
   private async connect(): Promise<void> {

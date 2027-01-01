@@ -187,7 +187,9 @@ export async function connect(provider, address, username, password, privateProx
 
   // Keep local finishes scoped to this connection. Server titles and stream
   // URLs stay unchanged, even when a title starts with a check of its own.
-  const finished = new Set();
+  // A zero checkpoint denotes completion. Keys exclude the connection token.
+  const checkpoints = new Map();
+  const resumable = new WeakSet();
   const recovery = new WeakMap();
   const refused = new WeakSet();
   function remember(row, signal, path) {
@@ -213,8 +215,13 @@ export async function connect(provider, address, username, password, privateProx
   }
   function video(title, path, played, position, duration, singlePart) {
     const resuming = position > 0 && !(duration > 0 && position >= duration);
-    const row = {title, path, watched: finished.has(path) || (played && !resuming)};
-    if (singlePart && !row.watched && Number.isSafeInteger(position) && Number.isSafeInteger(duration) &&
+    const local = checkpoints.get(path);
+    const row = {title, path, watched: local === 0 || (played && !resuming)};
+    if (singlePart) resumable.add(row);
+    if (singlePart && local > 0 && (!(duration > 0) || local < duration / (plex ? 1000 : 10000000))) {
+      row.watched = false;
+      row.resumeSeconds = local;
+    } else if (singlePart && !row.watched && Number.isSafeInteger(position) && Number.isSafeInteger(duration) &&
         position > 0 && position < duration) {
       row.resumeSeconds = position / (plex ? 1000 : 10000000);
     }
@@ -433,9 +440,19 @@ export async function connect(provider, address, username, password, privateProx
       return base + tracks.get(item) + encodeURIComponent(token);
     },
     dvr: provider === "Jellyfin" || provider === "Emby" ? createDvr(request, user, () => !!token) : null,
+    resumePosition(item) {
+      return resumable.has(item) ? checkpoints.get(item.path) ?? item.resumeSeconds : undefined;
+    },
+    progress(item, seconds, duration) {
+      if (!token || !resumable.has(item) || !Number.isFinite(seconds) || !Number.isFinite(duration) ||
+          seconds <= 0 || seconds >= duration) return;
+      checkpoints.set(item.path, seconds);
+      item.watched = false;
+      item.resumeSeconds = seconds;
+    },
     complete(item) {
       if (!token) return;
-      finished.add(item.path);
+      checkpoints.set(item.path, 0);
       item.watched = true;
       delete item.resumeSeconds;
     },
@@ -448,7 +465,7 @@ export async function connect(provider, address, username, password, privateProx
     fallbacks,
     fallback(item) { return fallbacks(item)[0] ?? null; },
     async logout() {
-      finished.clear();
+      checkpoints.clear();
       token = "";
       if (provider === "Jellyfin" || provider === "Emby") await request("/Sessions/Logout", "POST").catch(() => {});
     },
@@ -847,13 +864,21 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       message.textContent = "No compatible video copy or server conversion is available.";
       return;
     }
-    play(first, () => {
-      if (owner !== session) return;
-      owner.complete(item);
+    function refreshLabel() {
       page.items.forEach((row, index) => {
         if (row.path === item.path) list.options[index].text = optionLabel(item);
       });
-    }, remaining, item.resumeSeconds);
+    }
+    play(first, () => {
+      if (owner !== session) return;
+      owner.complete(item);
+      refreshLabel();
+    }, remaining, owner.resumePosition(item), (seconds, duration) => {
+      if (owner !== session) return;
+      const watched = item.watched;
+      owner.progress(item, seconds, duration);
+      if (watched !== item.watched) refreshLabel();
+    });
     byId("toggle").focus();
   };
 }

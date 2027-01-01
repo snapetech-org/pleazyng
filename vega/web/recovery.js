@@ -1,6 +1,6 @@
 // A bounded list for format and decoder failures. The library owns every
 // alternate URL. An arbitrary address never gets sent to a media server.
-export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 0, current, source, onComplete, start, message}) {
+export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 0, current, source, onComplete, onProgress, start, message}) {
   const choices = Array.isArray(fallbackURL) ? fallbackURL : [fallbackURL];
   const pending = [...new Set(choices.filter(url => url && url !== mediaURL))].slice(0, 6);
   let attempt = 0;
@@ -18,7 +18,18 @@ export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 
       }
       message("Playback failed.");
     }
-    video.onended = () => { if (active() && video.ended) onComplete?.(); };
+    let completed = false;
+    video.ontimeupdate = () => {
+      if (!active() || video.ended || video.seeking || !(video.currentTime > 0) ||
+          !Number.isFinite(video.duration) || video.currentTime >= video.duration) return;
+      completed = false;
+      onProgress?.(video.currentTime, video.duration);
+    };
+    video.onended = () => {
+      if (!active() || !video.ended || completed) return;
+      completed = true;
+      onComplete?.();
+    };
     video.onerror = fail;
     video.onloadedmetadata = () => {
       if (active() && resume > 0 && video.duration > resume && Number.isFinite(video.duration))

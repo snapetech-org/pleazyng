@@ -417,3 +417,30 @@ for (const provider of ["Jellyfin", "Emby"]) {
     assert.deepEqual(items.map(item => item.resumeSeconds ?? 0), [12.5, 0, 0, 0, 0, 0, 0]);
   });
 }
+
+test("local rewatch checkpoints survive page reloads until completion or disconnect", async t => {
+  const movie = {title: "Film", viewOffset: 1000, duration: 60000,
+    Media: [{Part: [{key: "/library/parts/1/1/movie.mp4"}]}]};
+  const reply = {MediaContainer: {Metadata: [movie]}};
+  mockServer(t, reply, reply, reply, reply, reply);
+  const client = await connect("Plex", "https://host", "", "token");
+  const load = async () => (await client.videos()).items[0];
+  const row = await load();
+  client.progress(row, 26.5, 60);
+  client.progress(row, 14, 60);
+  for (const invalid of [0, NaN, Infinity, 60, 61]) client.progress(row, invalid, 60);
+  const refreshed = await load();
+  assert.equal(refreshed.resumeSeconds, 14);
+  client.complete(row);
+  assert.equal((await load()).resumeSeconds, undefined);
+  client.progress(row, 7, 60);
+  assert.equal(client.resumePosition(refreshed), 7);
+  const replay = await load();
+  assert.equal(replay.watched, false);
+  assert.equal(replay.resumeSeconds, 7);
+  await client.logout();
+  client.progress(row, 25, 60);
+  assert.equal(row.resumeSeconds, 7);
+  const other = await connect("Plex", "https://host", "", "other");
+  assert.equal((await other.videos()).items[0].resumeSeconds, 1);
+});

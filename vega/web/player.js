@@ -114,18 +114,18 @@ setupLibrary(playVideo, () => {
   ++openSequence;
   retireFile();
   smoothing.setSource("");
-  video.onended = video.onerror = video.onloadedmetadata = null;
+  video.onended = video.onerror = video.ontimeupdate = video.onloadedmetadata = null;
   video.pause();
   video.removeAttribute("src");
   video.load();
 }, privateRequest, privateStorage);
 
-function playVideo(mediaURL, onComplete, fallbackURL, resumeSeconds) {
+function playVideo(mediaURL, onComplete, fallbackURL, resumeSeconds, onProgress) {
   retireFile();
   if (mediaURL.startsWith("blob:")) objectURL = mediaURL;
   const sequence = ++openSequence;
   return playWithRecovery({
-    mediaURL, fallbackURL, video, onComplete, resumeSeconds,
+    mediaURL, fallbackURL, video, onComplete, resumeSeconds, onProgress,
     current: () => sequence === openSequence,
     source: url => smoothing.setSource(url),
     start: () => { if (strength.value !== "off") smoothing.start().catch(() => {}); },

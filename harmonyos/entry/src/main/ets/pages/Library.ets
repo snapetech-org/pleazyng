@@ -157,7 +157,7 @@ interface PlexItem {
 }
 interface Container { Directory?: PlexItem[]; Metadata?: PlexItem[]; totalSize?: number; size?: number; }
 interface PlexReply { MediaContainer: Container; }
-export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
+export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; resumable?: boolean; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
 
 // Bind the last retry to the original single-part library version. Keep
 // authentication in the player's existing headers, including on a proxy.
@@ -206,12 +206,34 @@ export class Library {
     choices.push({ url: path, signal: signal });
     this.alternate.set(id, choices);
   }
-  private finished: Set<string> = new Set<string>();
+  // Zero means this source finished during the current connection.
+  private positions: Map<string, number> = new Map<string, number>();
+
+  resumePosition(entry: Entry): number {
+    if (!entry.resumable) return 0;
+    return this.positions.get(entry.id + this.selectedSource(entry)) ?? entry.resumeMs ?? 0;
+  }
+
+  savePosition(entry: Entry, time: number, duration: number): void {
+    if (!entry.resumable || !checkpoint(time, duration)) return;
+    this.positions.set(entry.id + this.selectedSource(entry), time);
+  }
+
+  private restorePosition(entry: Entry): void {
+    const time = this.positions.get(entry.id + this.selectedSource(entry));
+    if (time === 0) {
+      entry.watched = true;
+      entry.resumeMs = undefined;
+    } else if (entry.resumable && time !== undefined && time > 0) {
+      entry.watched = false;
+      entry.resumeMs = time;
+    }
+  }
 
   markComplete(entry: Entry): Entry {
     if (!entry.playable) return entry;
-    this.finished.add(entry.id);
-    return { id: entry.id, title: entry.title, playable: true, watched: true, sourceId: entry.sourceId,
+    this.positions.set(entry.id + this.selectedSource(entry), 0);
+    return { id: entry.id, title: entry.title, playable: true, watched: true, sourceId: entry.sourceId, resumable: entry.resumable,
       canTranscode: entry.canTranscode, canDirectPlay: entry.canDirectPlay };
   }
 
@@ -306,6 +328,7 @@ export class Library {
 
   async login(user: string, credential: string): Promise<void> {
     this.invalidateDvr();
+    this.positions.clear();
     if (this.plex) { this.secret = credential; return; }
     const data = JSON.parse(await this.request('/Users/AuthenticateByName',
       JSON.stringify({ Username: user, Pw: credential }))) as Login;
@@ -348,11 +371,13 @@ export class Library {
               this.remember(part, key, alternateSignal(track, codec));
             }
           }
-          const entry: Entry = { id: part, title: node.title, playable: true, watched: this.finished.has(part) || plexWatched(node) };
-          if (!entry.watched && node.Media[0].Part.length === 1 && ['movie', 'episode', 'clip'].includes(node.type)) {
+          const entry: Entry = { id: part, title: node.title, playable: true, watched: plexWatched(node) };
+          if (node.Media[0].Part.length === 1 && ['movie', 'episode', 'clip'].includes(node.type)) {
+            entry.resumable = true;
             const position = checkpoint(node.viewOffset, node.duration);
-            if (position > 0) entry.resumeMs = position;
+            if (!entry.watched && position > 0) entry.resumeMs = position;
           }
+          this.restorePosition(entry);
           entries.push(entry);
         } else if (node.ratingKey && /^\d+$/.test(node.ratingKey)) {
           entries.push({ id: '/library/metadata/' + node.ratingKey + '/children', title: node.title, playable: false, watched: plexWatched(node) });
@@ -382,10 +407,11 @@ export class Library {
             this.remember(path, path + '&MediaSourceId=' + copy.Id, alternateSignal(track, track?.Codec));
           }
         }
-        const entry: Entry = { id: path, title: row.Name, playable: true, watched: this.finished.has(path) || userWatched(row) };
-        if (!entry.watched && row.MediaType === 'Video' && (row.PartCount ?? 1) === 1) {
+        const entry: Entry = { id: path, title: row.Name, playable: true, watched: userWatched(row) };
+        if (row.MediaType === 'Video' && (row.PartCount ?? 1) === 1) {
+          entry.resumable = true;
           const position = checkpoint(row.UserData?.PlaybackPositionTicks, row.RunTimeTicks, 10000);
-          if (position > 0) entry.resumeMs = position;
+          if (!entry.watched && position > 0) entry.resumeMs = position;
         }
         const original = row.MediaSources?.[0]?.Id;
         const direct = row.MediaSources?.[0]?.SupportsDirectPlay;
@@ -393,6 +419,7 @@ export class Library {
         const transcode = row.MediaSources?.[0]?.SupportsTranscoding;
         if (transcode !== undefined && transcode !== null) entry.canTranscode = streamFlag(transcode);
         if (row.MediaType === 'Video' && original && /^[\w-]+$/.test(original)) entry.sourceId = original;
+        this.restorePosition(entry);
         entries.push(entry);
       }
     }

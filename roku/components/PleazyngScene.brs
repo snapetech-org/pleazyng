@@ -16,7 +16,7 @@ sub Init()
     m.audio.ObserveField("state", "OnAudioState")
     m.audioCurrent = invalid
     m.audioPositions = {}
-    m.finishedMedia = {}
+    m.videoCheckpoints = {}
     m.videoRow = -1
     m.episodes = []
     m.offlineTask = invalid
@@ -78,6 +78,26 @@ function VideoResumeSeconds(position as dynamic, duration as dynamic, units as i
     if position <= 0 or position >= duration then return 0
     return position / units
 end function
+
+function VideoCheckpointKey(entry as object) as string
+    if entry.sourceId <> invalid then return entry.mediaKey + ":" + entry.sourceId
+    return entry.mediaKey
+end function
+
+sub ApplyVideoCheckpoint(entry as object, checkpoints as object)
+    seconds = checkpoints.Lookup(VideoCheckpointKey(entry))
+    if seconds = invalid then return
+    if seconds > 0 and entry.multipart = true then return
+    entry.resumeSeconds = seconds
+    entry.completed = (seconds = 0)
+end sub
+
+sub SaveVideoCheckpoint(entry as object, checkpoints as object, position as float, duration as float)
+    if entry.multipart = true or entry.mediaKey = invalid then return
+    if position < 1 or position >= duration then return
+    checkpoints[VideoCheckpointKey(entry)] = Int(position)
+    ApplyVideoCheckpoint(entry, checkpoints)
+end sub
 
 function MediaCompleted(data as dynamic, duration as dynamic, plex as boolean) as boolean
     if data = invalid then return false
@@ -225,7 +245,7 @@ sub OnMenuSelection(event as object)
         m.highBitrate = false
         m.mediaToken = ""
         m.pendingToken = ""
-        m.finishedMedia = {}
+        m.videoCheckpoints = {}
         m.server = ""
         m.musicRows = invalid
         m.musicQuery = ""
@@ -679,7 +699,7 @@ sub OnResponse(event as object)
         m.pendingServer = ""
         m.mediaSource = "opensubsonic"
         m.mediaUserId = ""
-        m.finishedMedia = {}
+        m.videoCheckpoints = {}
         m.mediaToken = m.pendingToken
         m.pendingToken = ""
         m.musicQuery = ""
@@ -704,7 +724,7 @@ sub OnResponse(event as object)
         m.server = m.pendingServer
         m.mediaSource = m.pendingSource
         m.mediaUserId = data.User.Id
-        m.finishedMedia = {}
+        m.videoCheckpoints = {}
         m.mediaToken = data.AccessToken
         LoadLibrary(0)
     else if operation = "music"
@@ -743,7 +763,7 @@ sub OnResponse(event as object)
         end if
         if operation = "plexLogin"
             m.server = m.pendingServer
-            m.finishedMedia = {}
+            m.videoCheckpoints = {}
             m.mediaToken = m.pendingToken
             m.pendingToken = ""
             m.mediaSource = "plex"
@@ -771,10 +791,12 @@ sub OnResponse(event as object)
             for each video in videos
                 choice = PlexVideoChoice(video)
                 if choice <> invalid and video.title <> invalid
-                    completed = m.finishedMedia.DoesExist(choice.path) or MediaCompleted(video, video.duration, true)
+                    completed = MediaCompleted(video, video.duration, true)
                     seconds = 0
                     if not completed then seconds = VideoResumeSeconds(video.viewOffset, video.duration, 1000)
-                    entries.Push({title:video.title, resumeSeconds:seconds, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:choice.path, completed:completed})
+                    row = {title:video.title, resumeSeconds:seconds, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:choice.path, completed:completed}
+                    ApplyVideoCheckpoint(row, m.videoCheckpoints)
+                    entries.Push(row)
                 end if
             end for
         end if
@@ -787,7 +809,7 @@ sub OnResponse(event as object)
         entries = []
         for each item in data.Items
             if RokuID(item.Id, 64) and item.Name <> invalid
-                completed = m.finishedMedia.DoesExist(item.Id) or MediaCompleted(item.UserData, item.RunTimeTicks, false)
+                completed = MediaCompleted(item.UserData, item.RunTimeTicks, false)
                 row = {title:item.Name, id:item.Id, action:"play", mediaKey:item.Id, completed:completed, copies:[], resumeSeconds:0}
                 if not completed and item.UserData <> invalid and (item.PartCount = invalid or item.PartCount = 1)
                     row.resumeSeconds = VideoResumeSeconds(item.UserData.PlaybackPositionTicks, item.RunTimeTicks, 10000000)
@@ -811,6 +833,8 @@ sub OnResponse(event as object)
                         end if
                     end for
                 end if
+                row.multipart = (item.PartCount <> invalid and item.PartCount <> 1)
+                ApplyVideoCheckpoint(row, m.videoCheckpoints)
                 entries.Push(row)
             end if
         end for
@@ -1285,7 +1309,7 @@ sub OnPlayerState(event as object)
         if entry.mediaKey <> invalid
             entry.completed = true
             entry.resumeSeconds = 0
-            m.finishedMedia[entry.mediaKey] = true
+            m.videoCheckpoints[VideoCheckpointKey(entry)] = 0
             row = m.menu.content.GetChild(m.videoRow)
             row.title = MenuTitle(entry)
             UpdateSpotlight(m.videoRow)
@@ -1404,6 +1428,13 @@ function OnKeyEvent(key as string, press as boolean) as boolean
     end if
     if key <> "back" then return false
     if m.player.visible
+        if m.screen = "library" and m.videoRow >= 0 and m.videoRow < m.entries.Count()
+            entry = m.entries[m.videoRow]
+            SaveVideoCheckpoint(entry, m.videoCheckpoints, m.player.position, m.player.duration)
+            row = m.menu.content.GetChild(m.videoRow)
+            row.title = MenuTitle(entry)
+            UpdateSpotlight(m.videoRow)
+        end if
         StopVideo()
         return true
     end if

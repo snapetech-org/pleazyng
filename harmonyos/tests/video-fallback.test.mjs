@@ -245,7 +245,35 @@ for (const plex of [true, false]) {
     const load = async () => (await client.browse("shelf", 0)).entries;
     const entries = await load();
     assert.deepEqual(entries.map(e => e.resumeMs ?? 0), [12500, 0, 0, 0, 0]);
-    assert.equal(client.markComplete(entries[0]).resumeMs, undefined);
+    client.savePosition(entries[0], 23000, 60000);
+    client.savePosition(entries[0], 8000, 60000);
+    client.savePosition(entries[0], 60000, 60000);
+    client.savePosition(entries[3], 7000, 60000);
+    assert.equal(client.resumePosition(entries[0]), 8000);
+    assert.equal((await load())[0].resumeMs, 8000);
+    assert.equal(client.resumePosition(entries[3]), 0);
+    const completed = client.markComplete(entries[0]);
+    assert.equal(completed.resumeMs, undefined);
+    assert.equal(client.resumePosition(entries[0]), 0);
     assert.equal((await load())[0].resumeMs, undefined);
+    client.savePosition(completed, 9000, 60000);
+    const replay = (await load())[0];
+    assert.equal(replay.resumeMs, 9000);
+    assert.equal(replay.watched, false);
   });
 }
+
+test("progress and completion follow the selected MediaBrowser source", async () => {
+  const client = new Library("https://host", false);
+  let source = "original";
+  client.request = async () => JSON.stringify({Items: [{Id: "id", Name: "Film", MediaType: "Video",
+    MediaSources: [{Id: source}], RunTimeTicks: 600000000, UserData: {PlaybackPositionTicks: 10000000}}]});
+  const load = async () => (await client.browse("shelf", 0)).entries[0];
+  client.savePosition(await load(), 34000, 60000);
+  source = "alternate";
+  assert.equal((await load()).resumeMs, 1000);
+  client.markComplete(await load());
+  assert.equal((await load()).watched, true);
+  source = "original";
+  assert.equal((await load()).resumeMs, 34000);
+});

@@ -1,5 +1,23 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    checkpoints = {}
+    film = {mediaKey:"film", sourceId:"A", completed:true, resumeSeconds:0}
+    SaveVideoCheckpoint(film, checkpoints, 27.5, 100)
+    SaveVideoCheckpoint(film, checkpoints, 8.5, 100)
+    SaveVideoCheckpoint(film, checkpoints, 100, 100)
+    if film.completed or film.resumeSeconds <> 8 then FailVideo("rewatch checkpoint")
+    reload = {mediaKey:"film", sourceId:"B", resumeSeconds:4}
+    ApplyVideoCheckpoint(reload, checkpoints)
+    if reload.resumeSeconds <> 4 then FailVideo("different copy")
+    reload.sourceId = "A"
+    ApplyVideoCheckpoint(reload, checkpoints)
+    if reload.resumeSeconds <> 8 then FailVideo("reopened checkpoint")
+    checkpoints[VideoCheckpointKey(reload)] = 0
+    ApplyVideoCheckpoint(reload, checkpoints)
+    if not reload.completed or reload.resumeSeconds <> 0 then FailVideo("completion")
+    reload.multipart = true
+    SaveVideoCheckpoint(reload, checkpoints, 32, 100)
+    if reload.resumeSeconds <> 0 then FailVideo("multipart checkpoint")
     if VideoResumeSeconds(12500, 60000, 1000) <> 12.5 then FailVideo("Plex milliseconds")
     if VideoResumeSeconds(125000000, 600000000, 10000000) <> 12.5 then FailVideo("MediaBrowser ticks")
     if VideoResumeSeconds(36000000000&, 72000000000&, 10000000) <> 3600 then FailVideo("long movie")

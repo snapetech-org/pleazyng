@@ -67,3 +67,28 @@ test("server checkpoint survives a failed open and yields to later user seeks", 
   video.onloadedmetadata();
   assert.equal(video.currentTime, 5);
 });
+
+test("only active, settled playback can update a checkpoint", async () => {
+  const seen = [];
+  let active = true;
+  const video = {play: async () => {}, currentTime: 3, duration: 60, error: {code: 3}};
+  await playWithRecovery({video, mediaURL: "direct", fallbackURL: "copy", current: () => active,
+    source() {}, start() {}, message() {}, onProgress: t => seen.push(t), onComplete: () => seen.push("end")});
+  const old = video.ontimeupdate;
+  old();
+  await video.onerror();
+  old();
+  video.seeking = true;
+  video.ontimeupdate();
+  video.seeking = false;
+  video.currentTime = 10;
+  video.ontimeupdate();
+  video.ended = true;
+  video.onended();
+  video.ontimeupdate();
+  video.onended();
+  video.ended = false;
+  active = false;
+  video.ontimeupdate();
+  assert.deepEqual(seen, [3, 10, "end"]);
+});

@@ -229,7 +229,8 @@ struct Player {
 
   private async open(
     source: string, local: boolean, headers: Record<string, string> = {}, preferSdr: boolean = false,
-    audioOnly: boolean = false, finished?: () => void, fallback: Alternate[] = [], resumeMs: number = 0
+    audioOnly: boolean = false, finished?: () => void, fallback: Alternate[] = [], resumeMs: number = 0,
+    progress?: (time: number, duration: number) => void
   ): Promise<void> {
     let preferredHdr = false;
     let canPq = false;
@@ -270,11 +271,11 @@ struct Player {
       if (i >= 0) {
         const copy = fallback[i];
         const sdr = isSdrAlternate(copy);
-        this.open(copy.url, false, headers, sdr, false, finished, fallback.slice(i + 1), position);
+        this.open(copy.url, false, headers, sdr, false, finished, fallback.slice(i + 1), position, progress);
         return true;
       }
       if (preferSdr || !preferredHdr || !/\.(m3u8|mpd)$/i.test(source.split(/[?#]/)[0])) return false;
-      this.open(source, false, headers, true, false, finished, [], position);
+      this.open(source, false, headers, true, false, finished, [], position, progress);
       return true;
     };
     try {
@@ -305,10 +306,8 @@ struct Player {
             await player.prepare();
           } else if (state === 'prepared') {
             this.duration = Math.max(0, player.duration);
-            if (preferSdr || resumeMs > 0) {
-              this.status = 'Using compatibility playback.';
-              if (resumeMs > 0 && this.duration > resumeMs) player.seek(Math.floor(resumeMs));
-            }
+            if (preferSdr) this.status = 'Using compatibility playback.';
+            if (resumeMs > 0 && this.duration > resumeMs) player.seek(Math.floor(resumeMs));
             if (detailRequested) {
               const smaller = player.width > 0 && player.width < 1920 && player.height > 0 && player.height < 1080;
               try {
@@ -342,7 +341,10 @@ struct Player {
         if (this.player !== player) return;
         this.elapsedMs = time;
         if (this.captionCount > 0) this.updateSubtitles();
-        if (time > 0) position = time;
+        if (time > 0 && generation === this.generation && player.state !== 'completed') {
+          position = time;
+          if (progress) progress(time, this.duration);
+        }
       });
       player.on('error', (error: BusinessError) => {
         if (this.player === player) this.room?.leave();
@@ -554,8 +556,8 @@ struct Player {
               }
             })
           }
-          LibraryBrowser({ openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[], resumeMs: number) => {
-            this.open(url, false, headers, false, false, finished, fallback, resumeMs);
+          LibraryBrowser({ openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[], resumeMs: number, progress: (time: number, duration: number) => void) => {
+            this.open(url, false, headers, false, false, finished, fallback, resumeMs, progress);
           } }).visibility(this.showLibrary ? Visibility.Visible : Visibility.None)
           PodcastBrowser({ pageActive: this.showPodcasts && !this.inBackground, onLocal: (path: string, title: string, audio: boolean) => {
             this.podcastTitle = title;
