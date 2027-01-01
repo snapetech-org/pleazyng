@@ -158,7 +158,7 @@ interface PlexItem {
 interface Container { Directory?: PlexItem[]; Metadata?: PlexItem[]; totalSize?: number; size?: number; }
 interface PlexReply { MediaContainer: Container; }
 interface SavedPosition { time: number; duration: number; }
-export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; resumable?: boolean; durationMs?: number; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
+export interface Entry { id: string; reportId?: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; resumable?: boolean; durationMs?: number; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
 
 // Bind the last retry to the original single-part library version. Keep
 // authentication in the player's existing headers, including on a proxy.
@@ -192,6 +192,14 @@ function userWatched(row: Item): boolean {
   return complete(data.Played ?? ((data.PlayCount ?? 0) > 0), data.PlaybackPositionTicks, row.RunTimeTicks);
 }
 export interface Page { entries: Entry[]; more: boolean; }
+
+interface ReportRoute { session: string; source?: string; method: string; }
+interface PendingReport { path: string; body?: string; }
+export interface LibraryPlan {
+  url: string;
+  fallback: Alternate[];
+  report: (url: string, state: string, time: number, duration: number) => void;
+}
 
 export class Library {
   private base: string;
@@ -245,7 +253,7 @@ export class Library {
   markComplete(entry: Entry): Entry {
     if (!entry.playable) return entry;
     this.positions.set(entry.id + this.selectedSource(entry), { time: 0, duration: entry.durationMs ?? 0 });
-    return { id: entry.id, title: entry.title, playable: true, watched: true, sourceId: entry.sourceId, resumable: entry.resumable, durationMs: entry.durationMs,
+    return { id: entry.id, title: entry.title, playable: true, watched: true, reportId: entry.reportId, sourceId: entry.sourceId, resumable: entry.resumable, durationMs: entry.durationMs,
       canTranscode: entry.canTranscode, canDirectPlay: entry.canDirectPlay };
   }
 
@@ -272,6 +280,26 @@ export class Library {
     return header;
   }
 
+  private reportTail: Promise<void> = Promise.resolve();
+  private pendingProgress?: PendingReport;
+  private accountVersion: number = 0;
+
+  private enqueueReport(path: string, body: string | undefined, progress: boolean): void {
+    if (progress && this.pendingProgress) {
+      this.pendingProgress.path = path;
+      this.pendingProgress.body = body;
+      return;
+    }
+    const version = this.accountVersion;
+    const task: PendingReport = { path: path, body: body };
+    this.pendingProgress = progress ? task : undefined;
+    this.reportTail = this.reportTail.then(async (): Promise<void> => {
+      if (task === this.pendingProgress) this.pendingProgress = undefined;
+      if (version !== this.accountVersion) return;
+      try { await this.request(task.path, task.body); } catch (_) { /* Keep playback independent of reporting. */ }
+    });
+  }
+
   private dvrVersion: number = 0;
   private async request(path: string, body?: string, remove: boolean = false): Promise<string> {
     const request = http.createHttp();
@@ -286,6 +314,7 @@ export class Library {
           usingProxy: { host: this.privateRoute.httpHost, port: this.privateRoute.httpPort } as connection.HttpProxy
         } : {})
       });
+      if (path.startsWith('/Sessions/Playing') && result.responseCode === 204) return '';
       if (path.startsWith('/LiveTv/') && (remove || body !== undefined) &&
         (result.responseCode === 204 || result.responseCode === 201)) return '';
       if (result.responseCode !== 200 || typeof result.result !== 'string') throw new Error('Server request failed');
@@ -340,6 +369,8 @@ export class Library {
 
   async login(user: string, credential: string): Promise<void> {
     this.invalidateDvr();
+    this.accountVersion++;
+    this.pendingProgress = undefined;
     this.positions.clear();
     if (this.plex) { this.secret = credential; return; }
     const data = JSON.parse(await this.request('/Users/AuthenticateByName',
@@ -386,6 +417,7 @@ export class Library {
           const entry: Entry = { id: part, title: node.title, playable: true, watched: plexWatched(node) };
           if (node.Media[0].Part.length === 1 && ['movie', 'episode', 'clip'].includes(node.type)) {
             entry.resumable = true;
+            if (node.ratingKey && /^[1-9]\d{0,18}$/.test(node.ratingKey)) entry.reportId = node.ratingKey;
             entry.durationMs = duration;
             const position = node.duration && !sameVideoLength(node.duration, duration, 1000)
               ? 0 : checkpoint(node.viewOffset, duration);
@@ -424,6 +456,7 @@ export class Library {
         const entry: Entry = { id: path, title: row.Name, playable: true, watched: userWatched(row) };
         if (row.MediaType === 'Video' && (row.PartCount ?? 1) === 1) {
           entry.resumable = true;
+          if (/^[\w-]+$/.test(row.Id)) entry.reportId = row.Id;
           const length = row.MediaSources?.[0]?.RunTimeTicks ?? row.RunTimeTicks ?? 0;
           entry.durationMs = Math.round(length / 10000);
           const position = row.RunTimeTicks && !sameVideoLength(row.RunTimeTicks, length, 10000000)
@@ -435,7 +468,10 @@ export class Library {
         if (row.MediaType === 'Video' && direct !== undefined && direct !== null) entry.canDirectPlay = streamFlag(direct);
         const transcode = row.MediaSources?.[0]?.SupportsTranscoding;
         if (transcode !== undefined && transcode !== null) entry.canTranscode = streamFlag(transcode);
-        if (row.MediaType === 'Video' && original && /^[\w-]+$/.test(original)) entry.sourceId = original;
+        if (row.MediaType === 'Video' && original) {
+          if (typeof original === 'string' && /^[\x21-\x7e]{1,128}$/.test(original)) entry.sourceId = original;
+          else { entry.canDirectPlay = false; entry.canTranscode = false; }
+        }
         this.restorePosition(entry);
         entries.push(entry);
       }
@@ -460,6 +496,51 @@ export class Library {
       result.push({ url: this.routeUrl(path), signal: 'encode' });
     }
     return result;
+  }
+
+  playbackPlan(entry: Entry): LibraryPlan {
+    const id = entry.reportId;
+    const version = this.accountVersion;
+    const routes = new Map<string, ReportRoute>();
+    const bind = (url: string, method: string): string => {
+      if (!url || !id) return url;
+      const session = util.generateRandomUUID();
+      const match = /[?&]MediaSourceId=([^&]+)/.exec(url);
+      const source = match ? decodeURIComponent(match[1]) : undefined;
+      const bound = this.plex ? url : url + '&PlaySessionId=' + session +
+        (method === 'DirectPlay' ? '&DeviceId=' + this.device : '');
+      routes.set(bound, { session: session, source: source, method: method });
+      return bound;
+    };
+    const url = bind(this.mediaUrl(entry), 'DirectPlay');
+    const fallback = this.fallbackUrls(entry);
+    for (const copy of fallback) copy.url = bind(copy.url, copy.signal === 'encode' ? 'Transcode' : 'DirectPlay');
+    let active = '';
+    let last = 0;
+    let paused = false;
+    const report = (address: string, state: string, time: number, duration: number): void => {
+      const route = routes.get(address);
+      if (!route || !id || version !== this.accountVersion || !Number.isSafeInteger(time) || time < 0 ||
+          !Number.isSafeInteger(duration) || duration <= 0 || !Number.isSafeInteger(duration * 10000)) return;
+      const start = !active;
+      if (start ? state !== 'playing' : active !== address) return;
+      const stop = state === 'stopped' || state === 'completed';
+      const now = Date.now();
+      if (!start && !stop && paused === (state === 'paused') && now - last < 10000) return;
+      last = now;
+      active = stop ? '' : address;
+      paused = state === 'paused';
+      const position = state === 'completed' ? duration : Math.min(time, duration);
+      if (this.plex) {
+        this.enqueueReport('/:/timeline?ratingKey=' + id + '&key=%2Flibrary%2Fmetadata%2F' + id +
+          '&time=' + position + '&duration=' + duration + '&state=' + (stop ? 'stopped' : state), undefined, !start && !stop);
+      } else {
+        const body = JSON.stringify({ ItemId: id, MediaSourceId: route.source, PlaySessionId: route.session,
+          PositionTicks: position * 10000, IsPaused: paused, CanSeek: true, PlayMethod: route.method });
+        this.enqueueReport('/Sessions/Playing' + (stop ? '/Stopped' : start ? '' : '/Progress'), body, !start && !stop);
+      }
+    };
+    return { url: url, fallback: fallback, report: report };
   }
 
   private selectedSource(entry: Entry): string {

@@ -7,7 +7,7 @@ import { fileIo as fs, picker } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { Pane, splitPanes } from './Pane';
 import { hdrCapability } from '@kit.ArkGraphics2D';
-import { Alternate, nextAlternate, isSdrAlternate } from './Library';
+import { Alternate, LibraryPlan, nextAlternate, isSdrAlternate } from './Library';
 import { LibraryBrowser } from './LibraryBrowser';
 import { WatchRoom } from './WatchRoom';
 import { PodcastBrowser } from './PodcastBrowser';
@@ -19,6 +19,7 @@ struct Player {
   private surface: XComponentController = new XComponentController();
   private surfaceId: string = '';
   private player?: media.AVPlayer;
+  private stopReport?: () => void;
   private lastAudioIndex: number = -1;
   private resumeRequest: number = 0;
   private pip?: PiPWindow.PiPController;
@@ -206,6 +207,8 @@ struct Player {
   }
 
   private async releasePlayer(): Promise<void> {
+    this.stopReport?.();
+    this.stopReport = undefined;
     this.clearSubtitles();
     this.room?.leave();
     const old = this.player;
@@ -230,7 +233,7 @@ struct Player {
   private async open(
     source: string, local: boolean, headers: Record<string, string> = {}, preferSdr: boolean = false,
     audioOnly: boolean = false, finished?: () => void, fallback: Alternate[] = [], resumeMs: number = 0,
-    progress?: (time: number, duration: number) => void
+    plan?: LibraryPlan
   ): Promise<void> {
     let preferredHdr = false;
     let canPq = false;
@@ -271,11 +274,11 @@ struct Player {
       if (i >= 0) {
         const copy = fallback[i];
         const sdr = isSdrAlternate(copy);
-        this.open(copy.url, false, headers, sdr, false, finished, fallback.slice(i + 1), position, progress);
+        this.open(copy.url, false, headers, sdr, false, finished, fallback.slice(i + 1), position, plan);
         return true;
       }
       if (preferSdr || !preferredHdr || !/\.(m3u8|mpd)$/i.test(source.split(/[?#]/)[0])) return false;
-      this.open(source, false, headers, true, false, finished, [], position, progress);
+      this.open(source, false, headers, true, false, finished, [], position, plan);
       return true;
     };
     try {
@@ -289,6 +292,7 @@ struct Player {
       const player = await media.createAVPlayer();
       if (!this.alive || generation !== this.generation) { await player.release(); return; }
       this.player = player;
+      this.stopReport = (): void => plan?.report(source, 'stopped', position, this.duration);
       this.lastAudioIndex = -1;
       player.on('stateChange', async (state: string) => {
         if (this.player !== player) return;
@@ -321,8 +325,10 @@ struct Player {
           } else if (state === 'completed' && generation === this.generation) {
             this.subtitle = '';
             this.room?.leave();
+            plan?.report(source, 'completed', position, this.duration);
             if (finished) finished();
           } else if (state === 'playing' || state === 'paused') {
+            plan?.report(source, state, position, this.duration);
             if (!audioOnly && state === 'playing') this.rememberAudio(player);
             this.pip?.updatePiPControlStatus(PiPWindow.PiPControlType.VIDEO_PLAY_PAUSE,
               state === 'playing' ? PiPWindow.PiPControlStatus.PLAY : PiPWindow.PiPControlStatus.PAUSE);
@@ -343,11 +349,11 @@ struct Player {
         if (this.captionCount > 0) this.updateSubtitles();
         if (time > 0 && generation === this.generation && player.state !== 'completed') {
           position = time;
-          if (progress) progress(time, this.duration);
+          if (player.state === 'playing' || player.state === 'paused') plan?.report(source, player.state, time, this.duration);
         }
       });
       player.on('error', (error: BusinessError) => {
-        if (this.player === player) this.room?.leave();
+        if (this.player === player) { this.stopReport?.(); this.room?.leave(); }
         if (this.player === player && !retryFormat(error)) this.status = 'This source could not be played.';
       });
       if (local) {
@@ -556,8 +562,8 @@ struct Player {
               }
             })
           }
-          LibraryBrowser({ openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[], resumeMs: number, progress: (time: number, duration: number) => void) => {
-            this.open(url, false, headers, false, false, finished, fallback, resumeMs, progress);
+          LibraryBrowser({ openMedia: (plan: LibraryPlan, headers: Record<string, string>, finished: () => void, resumeMs: number) => {
+            this.open(plan.url, false, headers, false, false, finished, plan.fallback, resumeMs, plan);
           } }).visibility(this.showLibrary ? Visibility.Visible : Visibility.None)
           PodcastBrowser({ pageActive: this.showPodcasts && !this.inBackground, onLocal: (path: string, title: string, audio: boolean) => {
             this.podcastTitle = title;

@@ -299,3 +299,60 @@ test("a reused MediaBrowser source ID does not transfer progress across cuts", a
   assert.equal(replacement.watched, false);
   assert.equal(client.resumePosition(replacement), 3000);
 });
+
+test("library playback reports each private route in order and stops rejected copies", async () => {
+  const proxy = "http://127.0.0.1:9000/route/";
+  const client = new Library("https://host/media", false, {proxy});
+  const rows = [];
+  const id = "a+/b&x=1%2F";
+  client.request = async (path, body) => {
+    if (!body) return JSON.stringify({Items:[{Id:"movie", MediaType:"Video", Name:"Film", MediaSources:[
+      {Id:id, RunTimeTicks:600000000},
+      {Id:"alternate", Container:"mp4", RunTimeTicks:600000000, MediaStreams:[{Type:"Video",Codec:"h264",VideoRangeType:"SDR"}]},
+    ]}]});
+    rows.push({path, ...JSON.parse(body)});
+    if (rows.length === 1) throw Error("unavailable");
+    return "";
+  };
+  const entry = (await client.browse("shelf",0)).entries[0];
+  const plan = client.playbackPlan(entry);
+  const urls = [plan.url, ...plan.fallback.map(c => c.url)];
+  assert.equal(urls.length,3);
+  for (const [index,url] of urls.entries()) {
+    assert.ok(url.startsWith(proxy));
+    const query = new URL(url).searchParams;
+    assert.equal(query.get("MediaSourceId"),index === 1 ? "alternate" : id);
+    assert.equal(query.has("x"),false);
+    assert.ok(query.get("PlaySessionId"));
+    plan.report(url,"playing",1000,60000);
+    plan.report(url,"playing",2000,60000);
+    plan.report(url,"paused",3500,60000);
+    plan.report(url,index === 2 ? "completed" : "stopped",4000,60000);
+    plan.report(url,"stopped",5000,60000);
+  }
+  await client.reportTail;
+  assert.deepEqual(rows.map(r=>r.path),Array(3).fill(["/Sessions/Playing","/Sessions/Playing/Progress","/Sessions/Playing/Stopped"]).flat());
+  assert.deepEqual(rows.filter(r=>r.IsPaused).map(r=>r.MediaSourceId),[id,"alternate",id]);
+  assert.equal(rows.at(-1).PlayMethod,"Transcode");
+  assert.equal(rows.at(-1).PositionTicks,600000000);
+});
+
+test("Plex progress stays with the item and expires at account change", async () => {
+  const client = new Library("https://host",true);
+  const rows = [];
+  client.request = async path => {
+    if (path.startsWith("/:/timeline")) { rows.push(new URL("https://host" + path)); return ""; }
+    return JSON.stringify({MediaContainer:{Metadata:[{title:"Film",type:"movie",ratingKey:"42",duration:60000,
+      Media:[{Part:[{key:"/library/parts/1/1/movie.mp4"}]}]}]}});
+  };
+  const plan = client.playbackPlan((await client.browse("shelf",0)).entries[0]);
+  plan.report(plan.url,"playing",0,60000);
+  plan.report(plan.url,"completed",59000,60000);
+  await client.reportTail;
+  await client.login("","other");
+  plan.report(plan.url,"playing",10,60000);
+  await client.reportTail;
+  assert.deepEqual(rows.map(row=>row.searchParams.get("state")),["playing","stopped"]);
+  assert.equal(rows[1].searchParams.get("time"),"60000");
+  assert.equal(rows[1].searchParams.get("key"),"/library/metadata/42");
+});
