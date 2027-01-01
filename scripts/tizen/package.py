@@ -830,13 +830,13 @@ def resign(args):
     print(result)
 
 
-def development_certificate_command(cli, name, password):
+def development_certificate_command(cli, name, password, certificate):
     """Build a non-interactive self-signed certificate request for a tester."""
     return [
         str(cli), 'certificate', '-a', name, '-p', password,
         '-c', 'CA', '-s', 'Saskatchewan', '-ct', 'Regina',
         '-o', 'PleazyNG', '-u', 'Tester', '-n', 'Pleazyng development handoff',
-        '-e', 'tester-build@example.invalid', '-f', name,
+        '-e', 'tester-build@example.invalid', '-f', str(certificate),
     ]
 
 
@@ -913,6 +913,7 @@ def tester_profile(args):
     if certificate.exists():
         raise ValueError('Development certificate already exists; use a fresh isolated SDK data directory')
     private.mkdir(mode=0o700, parents=True, exist_ok=False)
+    certificate.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     password = development_certificate_password()
     cli = sdk / 'tools/ide/bin/tizen'
     if os.name == 'nt':
@@ -921,11 +922,13 @@ def tester_profile(args):
     # The CLI logs its arguments locally. Never upload SDK logs or this private
     # directory; these credentials are disposable and are not Samsung keys.
     result = subprocess.run(
-        development_certificate_command(cli, args.name, password),
+        development_certificate_command(cli, args.name, password, certificate),
         capture_output=True, env=sdk_environment,
     )
     if result.returncode:
-        details = safe_tool_diagnostics(result, password, str(private), str(cli), str(sdk))
+        details = safe_tool_diagnostics(
+            result, password, str(private), str(certificate), str(cli), str(sdk),
+        )
         raise ValueError(
             f'Development certificate creation failed (exit {result.returncode}): {details}'
         )

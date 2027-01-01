@@ -80,15 +80,16 @@ class PackageTest(unittest.TestCase):
             ])
 
     def test_development_certificate_is_noninteractive_and_has_complete_identity(self):
+        certificate = Path('/sdk/tizen-studio-data/keystore/author/Pleazyng-Tester.p12')
         command = package.development_certificate_command(
-            Path('/sdk/tools/ide/bin/tizen'), 'Pleazyng-Tester', 'task-secret',
+            Path('/sdk/tools/ide/bin/tizen'), 'Pleazyng-Tester', 'task-secret', certificate,
         )
         self.assertEqual(command[1], 'certificate')
         for option, value in (
             ('-a', 'Pleazyng-Tester'), ('-p', 'task-secret'), ('-c', 'CA'),
             ('-s', 'Saskatchewan'), ('-ct', 'Regina'), ('-o', 'PleazyNG'),
             ('-u', 'Tester'), ('-n', 'Pleazyng development handoff'),
-            ('-e', 'tester-build@example.invalid'), ('-f', 'Pleazyng-Tester'),
+            ('-e', 'tester-build@example.invalid'), ('-f', str(certificate)),
         ):
             with self.subTest(option=option):
                 self.assertEqual(command[command.index(option) + 1], value)
