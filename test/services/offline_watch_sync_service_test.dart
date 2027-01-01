@@ -686,6 +686,7 @@ void main() {
     test('returns null when no local action exists', () async {
       final svc = _makeService().svc;
       expect(await svc.getLocalViewOffset('srv:none'), isNull);
+      expect(await svc.getLocalPlaybackOffset('srv:none'), isNull);
     });
 
     test('returns null for a "watched" or "unwatched" action (no offset)', () async {
@@ -696,6 +697,8 @@ void main() {
 
       await svc.queueMarkUnwatched(serverId: ServerId('srv'), itemId: '2');
       expect(await svc.getLocalViewOffset('srv:2'), isNull);
+      expect(await svc.getLocalPlaybackOffset('srv:1'), 0);
+      expect(await svc.getLocalPlaybackOffset('srv:2'), 0);
     });
 
     test('returns the stored offset for a "progress" action', () async {

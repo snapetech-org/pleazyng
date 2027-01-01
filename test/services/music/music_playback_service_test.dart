@@ -1038,7 +1038,7 @@ class _AgentResume extends Fake with ChangeNotifier implements OfflineWatchSyncS
   final result = Completer<int?>();
 
   @override
-  Future<int?> getLocalViewOffset(String globalKey, {String? clientScopeId}) {
+  Future<int?> getLocalPlaybackOffset(String globalKey, {String? clientScopeId}) {
     entered.complete();
     return result.future;
   }

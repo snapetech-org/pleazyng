@@ -33,9 +33,29 @@ void main() {
       expect(resolveOpenResumePosition(viewOffsetMs: 120_000), const Duration(minutes: 2));
     });
 
+    test('completed local progress supersedes an older server checkpoint', () {
+      expect(resolveOpenResumePosition(offlineOffsetMs: 60000, viewOffsetMs: 12000, durationMs: 60000), Duration.zero);
+    });
+
+    test('automatic seeks cannot start before zero or at or past the end', () {
+      for (final offset in [-1, 0, 60000, 60001]) {
+        expect(resolveOpenResumePosition(viewOffsetMs: offset, durationMs: 60000), Duration.zero);
+      }
+      expect(resolveOpenResumePosition(viewOffsetMs: 59999, durationMs: 60000), const Duration(milliseconds: 59999));
+    });
+
+    test('unknown length and explicit recovery requests preserve the checkpoint', () {
+      const seek = Duration(minutes: 1);
+      expect(resolveOpenResumePosition(viewOffsetMs: 60000, durationMs: 0), seek);
+      expect(resolveOpenResumePosition(requested: seek, durationMs: 59000), seek);
+    });
+
+    test('an explicit offline reset wins over stale server progress', () {
+      expect(resolveOpenResumePosition(offlineOffsetMs: 0, viewOffsetMs: 60000), Duration.zero);
+    });
+
     test('returns null when nothing is known', () {
       expect(resolveOpenResumePosition(), isNull);
-      expect(resolveOpenResumePosition(offlineOffsetMs: 0), isNull);
     });
   });
 }

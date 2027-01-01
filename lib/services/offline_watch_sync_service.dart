@@ -529,9 +529,15 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
 
   /// Get the local view offset (resume position) for a media item.
   ///
-  /// Returns the locally tracked position, or null if none exists. Explicit
-  /// watched/unwatched actions clear resume by resolving to a zero offset.
+  /// A positive position for callers that only surface resumable titles.
   Future<int?> getLocalViewOffset(String globalKey, {String? clientScopeId}) async {
+    final offset = await getLocalPlaybackOffset(globalKey, clientScopeId: clientScopeId);
+    return offset != null && offset > 0 ? offset : null;
+  }
+
+  /// Playback needs to distinguish an explicit local reset (zero) from
+  /// absence of a local decision (null), which permits server resume.
+  Future<int?> getLocalPlaybackOffset(String globalKey, {String? clientScopeId}) async {
     await _adoptLegacyWatchActionsForActiveProfile();
     final expectedScope = clientScopeId ?? _activeClientScopeIdForGlobalKey(globalKey);
     final profileId = _activeProfileId;
@@ -543,8 +549,7 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
       filterClientScope: expectedScope != null,
     );
     final snapshot = WatchStateResolver.fromActions(await _visibleActions(actions));
-    final offset = snapshot.hasViewOffsetMs ? snapshot.viewOffsetMs : null;
-    return offset != null && offset > 0 ? offset : null;
+    return snapshot.hasViewOffsetMs ? snapshot.viewOffsetMs : null;
   }
 
   Future<int> getPendingSyncCount() async {

@@ -2460,6 +2460,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
                     widget.initialPosition == null &&
                     _opensShuffledFromBeginning(settingsService),
                 viewOffsetMs: _currentMetadata.viewOffsetMs,
+                durationMs: _currentMetadata.durationMs,
               ),
             ),
             offlineLibraryMode: false,

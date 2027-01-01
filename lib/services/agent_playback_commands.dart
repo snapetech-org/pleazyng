@@ -300,7 +300,7 @@ class AgentPlaybackCommands {
       if (initialPosition == null) {
         final fresh = context.context.readFreshWatchState(metadata);
         final local = offline
-            ? await context.context.read<OfflineWatchSyncService>().getLocalViewOffset(metadata.globalKey)
+            ? await context.context.read<OfflineWatchSyncService>().getLocalPlaybackOffset(metadata.globalKey)
             : null;
         checkIdentity();
         initialPosition = Duration(milliseconds: local ?? fresh.viewOffsetMs ?? 0);

@@ -96,13 +96,16 @@ Duration? resolveOpenResumePosition({
   bool shuffleFromBeginning = false,
   int? offlineOffsetMs,
   int? viewOffsetMs,
+  int? durationMs,
 }) {
   if (requested != null) return requested;
   if (shuffleFromBeginning) return Duration.zero;
-  if (offlineOffsetMs != null && offlineOffsetMs > 0) {
-    return Duration(milliseconds: offlineOffsetMs);
-  }
-  return viewOffsetMs != null ? Duration(milliseconds: viewOffsetMs) : null;
+  // An end marker in newer offline progress overrides a stale server seek.
+  // Return explicit zero so source negotiation cannot restore the bad offset.
+  final offset = offlineOffsetMs ?? viewOffsetMs;
+  if (offset == null) return null;
+  if (offset <= 0 || (durationMs != null && durationMs > 0 && offset >= durationMs)) return Duration.zero;
+  return Duration(milliseconds: offset);
 }
 
 /// Shared building blocks for opening media on the live player.
@@ -550,16 +553,14 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     // queue before the last server snapshot. Remote viewing writes progress
     // there without opening a false server playback session.
     if (requested == null && !shuffleFromBeginning && (isOffline || _externalSourceFor(metadata) != null)) {
-      offlineOffsetMs = await offlineWatchService.getLocalViewOffset(metadata.globalKey);
-      if (offlineOffsetMs != null && offlineOffsetMs > 0) {
-        appLogger.d('Resuming from local playback progress: ${offlineOffsetMs}ms');
-      }
+      offlineOffsetMs = await offlineWatchService.getLocalPlaybackOffset(metadata.globalKey);
     }
     return resolveOpenResumePosition(
       requested: requested,
       shuffleFromBeginning: shuffleFromBeginning,
       offlineOffsetMs: offlineOffsetMs,
       viewOffsetMs: metadata.viewOffsetMs,
+      durationMs: metadata.durationMs,
     );
   }
 
