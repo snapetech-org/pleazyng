@@ -12,6 +12,7 @@ from prepare_panes import prepare_panes
 from prepare_gl import prepare_gl
 from prepare_hdr import prepare_hdr
 from prepare_hevc import prepare_hevc
+from prepare_sessions import prepare_sessions
 
 tree = Path(sys.argv[1])
 src = tree / "source"
@@ -519,6 +520,7 @@ edit("main.c","    VideoStats s = playerStats(app->player);",r'''    VideoStats 
         fclose(stats_file);
     }''')
 
+prepare_sessions(src, edit)
 prepare_panes(src, edit)
 prepare_gl(src, edit)
 prepare_hdr(src, edit, tree)

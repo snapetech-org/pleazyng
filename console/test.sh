@@ -6,6 +6,8 @@ trap 'rm -rf -- "$tmp"' EXIT
 # Host tests share the measured console capability model and both probe
 # logic paths, so CI verifies the platform decisions without the SDKs.
 cpp="g++ -std=c++17 -Wall -Wextra -Werror -pedantic"
+cc -std=c11 -Wall -Wextra -Werror -pedantic console/tests/encoder_session.c -o "$tmp/encoder-session"
+"$tmp/encoder-session"
 $cpp -Iconsole/common console/tests/console_caps.cpp console/common/console_caps.cpp -o "$tmp/caps"
 "$tmp/caps"
 $cpp -Iconsole/common -Iconsole/xbox -Iconsole/switch2 console/tests/probes.cpp \

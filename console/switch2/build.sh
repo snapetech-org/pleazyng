@@ -20,6 +20,11 @@ fetch_source ouncebrew/ounce-devkit devkit
 fetch_source DaveGamble/cJSON cjson
 app=$work/player
 python3 -B console/switch2/prepare.py "$app" "$work/cjson"
+if pkg-config --exists jansson; then
+  bash console/tests/switch_sessions.sh "$app/source"
+else
+  echo "Switch 2 session fixture skipped (host Jansson headers unavailable)"
+fi
 if pkg-config --exists libavformat && command -v ffmpeg >/dev/null && ffmpeg -hide_banner -encoders 2>/dev/null | grep -w libx265 >/dev/null; then
   bash console/tests/hevc_service.sh "$app/source"
 else
@@ -76,7 +81,7 @@ mkdir -p "$work/pleazyng/ps5/native"
 cp LICENSE "$work/pleazyng/"
 mkdir -p "$work/pleazyng/console"
 cp -r console/{common,direct,switch2,video,tests} "$work/pleazyng/console/"
-cp ps5/native/{dv_base.h,fel.hpp,motion_weights.hpp,party.hpp,party_socket.hpp} "$work/pleazyng/ps5/native/"
+cp ps5/native/{dv_base.h,encoder_session.h,fel.hpp,motion_weights.hpp,party.hpp,party_socket.hpp} "$work/pleazyng/ps5/native/"
 mkdir -p "$work/pleazyng/native/games" "$work/pleazyng/scripts/games"
 cp -r native/games/{moonlight,steam} "$work/pleazyng/native/games/"
 mkdir -p "$work/pleazyng/native/video"
