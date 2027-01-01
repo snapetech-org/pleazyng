@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../database/app_database.dart' show OfflineWatchProgressItem, SyncRuleItem;
+import '../../../database/app_database.dart' show SyncRuleItem;
+import '../../../providers/offline_watch_recovery.dart';
+import '../../../utils/offline_watch_labels.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../models/transcode_quality_preset.dart';
 import '../../../providers/download_provider.dart';
@@ -55,6 +57,8 @@ abstract class NgAutoSource implements Listenable {
 
   /// One line per watch change made offline that the server has not taken yet.
   List<String> get unsent;
+  bool get watchBusy;
+  bool get watchLoadFailed;
 
   bool get running;
 
@@ -75,7 +79,7 @@ class AppNgAutoSource extends ChangeNotifier implements NgAutoSource {
   AppNgAutoSource({required this.downloads, required this.servers, this.sync}) {
     downloads.addListener(_onChanged);
     _rebuild();
-    unawaited(_loadUnsent());
+    _recovery?.addListener(notifyListeners);
   }
 
   final DownloadProvider downloads;
@@ -83,15 +87,23 @@ class AppNgAutoSource extends ChangeNotifier implements NgAutoSource {
   final OfflineWatchSyncService? sync;
 
   List<NgAutoRule> _rules = const [];
-  List<OfflineWatchProgressItem> _stalled = const [];
-  List<String> _unsent = const [];
+  late final OfflineWatchRecovery? _recovery = sync == null ? null : OfflineWatchRecovery(sync!);
   bool _disposed = false;
 
   @override
   List<NgAutoRule> get rules => _rules;
 
   @override
-  List<String> get unsent => _unsent;
+  bool get watchBusy => _recovery?.busy ?? false;
+
+  @override
+  bool get watchLoadFailed => _recovery?.loadFailed ?? false;
+
+  @override
+  List<String> get unsent => [
+    for (final row in _recovery?.rows ?? const [])
+      '${downloads.getMetadata(row.globalKey)?.displayTitle ?? row.ratingKey} · ${offlineWatchLabel(row)}',
+  ];
 
   @override
   bool get running => downloads.isReconciling;
@@ -104,6 +116,7 @@ class AppNgAutoSource extends ChangeNotifier implements NgAutoSource {
   @override
   void dispose() {
     _disposed = true;
+    _recovery?.dispose();
     downloads.removeListener(_onChanged);
     super.dispose();
   }
@@ -146,23 +159,6 @@ class AppNgAutoSource extends ChangeNotifier implements NgAutoSource {
             isStation: rule.targetType == ContentTypes.musicStation,
           ),
     ];
-  }
-
-  Future<void> _loadUnsent() async {
-    final s = sync;
-    if (s == null) return;
-    try {
-      final rows = await s.stalledWatchActions();
-      if (_disposed) return;
-      _stalled = rows;
-      _unsent = [
-        for (final row in rows)
-          '${downloads.getMetadata(row.globalKey)?.displayTitle ?? row.ratingKey} · ${row.actionType}',
-      ];
-      notifyListeners();
-    } on Object {
-      // The panel stays hidden.
-    }
   }
 
   @override
@@ -220,12 +216,11 @@ class AppNgAutoSource extends ChangeNotifier implements NgAutoSource {
 
   @override
   Future<void> sendNow() async {
-    final s = sync;
-    if (s == null) return;
-    for (final row in _stalled) {
-      await s.retryWatchAction(row);
+    if (watchLoadFailed) {
+      await _recovery?.refresh();
+    } else {
+      await _recovery?.send();
     }
-    await _loadUnsent();
   }
 }
 
@@ -245,6 +240,19 @@ class NgAutoDownloadsPage extends StatefulWidget {
 class _NgAutoDownloadsPageState extends State<NgAutoDownloadsPage> {
   late NgAutoSource _source;
   bool _owns = false;
+  bool _sending = false;
+
+  Future<void> _sendNow() async {
+    if (_sending || _source.watchBusy) return;
+    setState(() => _sending = true);
+    try {
+      await _source.sendNow();
+    } on Object {
+      if (mounted) showErrorSnackBar(context, t.errors.connectionFailed);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   @override
   void initState() {
@@ -303,6 +311,8 @@ class _NgAutoDownloadsPageState extends State<NgAutoDownloadsPage> {
     final d = t.ng.b6.downloads.auto;
     final rules = _source.rules;
     final unsent = _source.unsent;
+    final sending = _sending || _source.watchBusy;
+    final failed = _source.watchLoadFailed;
     const left = 48.0;
     final right = tokens.contentRightInset;
     return Material(
@@ -389,7 +399,7 @@ class _NgAutoDownloadsPageState extends State<NgAutoDownloadsPage> {
                       ],
                     ),
             ),
-            if (unsent.isNotEmpty)
+            if (failed || unsent.isNotEmpty)
               Positioned(
                 right: right,
                 top: 140,
@@ -406,14 +416,15 @@ class _NgAutoDownloadsPageState extends State<NgAutoDownloadsPage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              d.unsentTitle(n: unsent.length),
+                              failed ? t.errors.reasonUnexpected : d.unsentTitle(n: unsent.length),
                               style: NgKit.text(15, 20, NgKit.warning, weight: FontWeight.w700),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(d.unsentBody, style: NgKit.text(13, 18, tokens.textSecondary, weight: FontWeight.w500)),
+                      if (!failed)
+                        Text(d.unsentBody, style: NgKit.text(13, 18, tokens.textSecondary, weight: FontWeight.w500)),
                       const SizedBox(height: 10),
                       for (final line in unsent.take(4))
                         Padding(
@@ -426,7 +437,13 @@ class _NgAutoDownloadsPageState extends State<NgAutoDownloadsPage> {
                           ),
                         ),
                       const SizedBox(height: 10),
-                      NgPill(label: d.sendNow, icon: 'send', onPressed: () => unawaited(_source.sendNow())),
+                      NgPill(
+                        label: failed ? t.common.retry : d.sendNow,
+                        icon: failed ? 'refresh' : 'send',
+                        busy: sending,
+                        enabled: !sending,
+                        onPressed: _sendNow,
+                      ),
                     ],
                   ),
                 ),

@@ -1,7 +1,23 @@
 part of 'offline_watch_sync_service.dart';
 
+enum OfflineWatchFailure {
+  signIn,
+  network,
+  other;
+
+  // Older databases may contain full exception strings. Never display them.
+  static OfflineWatchFailure classify(String? error) {
+    if (error == null) return other;
+    if (error == signIn.name || RegExp(r'\b(401|403)\b|unauth', caseSensitive: false).hasMatch(error)) return signIn;
+    if (RegExp(r'timeout|timed out|socket|network|connection refused', caseSensitive: false).hasMatch(error)) {
+      return network;
+    }
+    return other;
+  }
+}
+
 extension _PendingWatchReplay on OfflineWatchSyncService {
-  Future<void> _pushPendingItems() async {
+  Future<void> _pushPendingItems({Map<int, OfflineWatchProgressItem>? retries}) async {
     if (_backgroundSyncStopped || isDisposed) return;
     _isSyncing = true;
     safeNotifyListeners();
@@ -24,11 +40,19 @@ extension _PendingWatchReplay on OfflineWatchSyncService {
         return;
       }
 
-      appLogger.i('Syncing ${pendingActions.length} pending watch actions');
-
+      // Match the entire row, including attempt count. A second queued tap
+      // must not retry an already failed attempt or a newer edit. Preserve
+      // ordering for earlier and later actions on the same title and owner.
+      final selected = retries == null
+          ? null
+          : {
+              for (final row in pendingActions)
+                if (retries[row.id] == row) (row.globalKey, row.clientScopeId, row.accountScope),
+            };
       final blocked = <(String, String?, String?)>{};
       for (final action in pendingActions) {
         final lineage = (action.globalKey, action.clientScopeId, action.accountScope);
+        if (selected != null && !selected.contains(lineage)) continue;
         if (blocked.contains(lineage)) continue;
         if (_backgroundSyncStopped) return;
         if (isDisposed || generation != _profileGeneration) {
@@ -39,12 +63,8 @@ extension _PendingWatchReplay on OfflineWatchSyncService {
           appLogger.i('Active profile changed mid-sync — requeueing remaining watch actions');
           return;
         }
-        if (action.syncAttempts >= OfflineWatchSyncService.maxSyncAttempts) {
+        if (action.syncAttempts >= OfflineWatchSyncService.maxSyncAttempts && retries?[action.id] != action) {
           blocked.add(lineage);
-          appLogger.w(
-            'Skipping action ${action.id} - exceeded retry limit '
-            '(${action.syncAttempts} attempts). Last error: ${action.lastError}',
-          );
           continue;
         }
 
@@ -76,8 +96,9 @@ extension _PendingWatchReplay on OfflineWatchSyncService {
               return;
             } catch (e) {
               blocked.add(lineage);
-              appLogger.w('Failed to sync action ${action.id}: $e');
-              await _database.updateSyncAttemptIfUnchanged(action.id, action.updatedAt, e.toString());
+              final failure = OfflineWatchFailure.classify(e.toString());
+              appLogger.w('Failed to sync action ${action.id} (${failure.name})');
+              await _database.updateSyncAttemptIfUnchanged(action.id, action.updatedAt, failure.name);
             }
           });
         });

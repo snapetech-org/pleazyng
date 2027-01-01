@@ -248,6 +248,7 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
   void setActiveProfileId(String? profileId, {int? availableProfileCount}) {
     if (profileId != _activeProfileId) {
       _profileGeneration++;
+      if (hasListeners) scheduleMicrotask(safeNotifyListeners);
       // The startup sync and the pull throttle covered the previous profile's
       // queued actions and downloads. The servers-connected signal that
       // follows the switch (once the new profile's clients are bound) must
@@ -567,24 +568,35 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
 
   Future<List<OfflineWatchProgressItem>> stalledWatchActions() async {
     final profile = _activeProfileId, epoch = _profileGeneration;
-    if (profile == null || profile.isEmpty) return [];
-    final rows = await _database.getPendingWatchActions(profileId: profile);
+    if (_backgroundSyncStopped || isDisposed || profile == null || profile.isEmpty) return [];
+    await _adoptLegacyWatchActionsForActiveProfile();
+    if (_backgroundSyncStopped || isDisposed || epoch != _profileGeneration) return [];
+    final rows = await _database.getPendingWatchActions(profileId: profile, minSyncAttempts: maxSyncAttempts);
     final owned = <OfflineWatchProgressItem>[];
     for (final row in rows) {
-      if (epoch != _profileGeneration) return [];
+      if (_backgroundSyncStopped || isDisposed || epoch != _profileGeneration) return [];
       if (await _canRetry(row)) owned.add(row);
     }
     return epoch == _profileGeneration ? owned : [];
   }
 
-  Future<void> retryWatchAction(OfflineWatchProgressItem row) => _pushes.run(() async {
-    if (_backgroundSyncStopped || isDisposed || !await _canRetry(row)) return;
-    if (_backgroundSyncStopped || isDisposed) return;
-    if (await _database.resetWatchAttempts(row.id, row.updatedAt, row.profileId!, row.clientScopeId)) {
-      safeNotifyListeners();
-      if (_activeProfileId == row.profileId) await _pushPendingItems();
-    }
-  });
+  Future<void> retryWatchAction(OfflineWatchProgressItem row) => retryWatchActions([row]);
+
+  /// Grant one extra attempt to the selected snapshots. Never reset their
+  /// automatic retry budget, even when the server is currently offline.
+  Future<void> retryWatchActions(Iterable<OfflineWatchProgressItem> rows) {
+    final epoch = _profileGeneration;
+    final selected = {for (final row in rows) row.id: row};
+    if (selected.isEmpty || isDisposed || _backgroundSyncStopped) return Future.value();
+    return _pushes.run(() async {
+      final owned = <int, OfflineWatchProgressItem>{};
+      for (final row in selected.values) {
+        if (isDisposed || _backgroundSyncStopped || epoch != _profileGeneration) return;
+        if (await _canRetry(row)) owned[row.id] = row;
+      }
+      if (owned.isNotEmpty && epoch == _profileGeneration) await _pushPendingItems(retries: owned);
+    });
+  }
 
   /// A caller arriving during replay needs a fresh database snapshot after
   /// that pass. All callers waiting for that next snapshot share its result.

@@ -80,6 +80,8 @@ class _RecordingMediaClient with PlaybackReportRecorder implements MediaServerCl
   final started = <({String itemId, int positionMs, int? durationMs})>[];
   final stopped = <({String itemId, int positionMs, int? durationMs, PlaybackReportMetadata report})>[];
   final watched = <String>[];
+  String? failStop;
+  int failures = 0;
 
   @override
   Future<MediaItem?> fetchItem(String id) async =>
@@ -97,6 +99,10 @@ class _RecordingMediaClient with PlaybackReportRecorder implements MediaServerCl
       case PlaybackReportKind.progress:
         throw UnimplementedError();
       case PlaybackReportKind.stopped:
+        if (call.itemId == failStop) {
+          failures++;
+          throw StateError('HTTP 401 private-response');
+        }
         stopped.add((
           itemId: call.itemId,
           positionMs: call.position.inMilliseconds,
@@ -130,6 +136,8 @@ class _RecordingPlexClient extends _RecordingMediaClient implements PlexClient, 
 
   @override
   PlexConfig config;
+  @override
+  Map<String, dynamic> get serverPrefs => const {};
   @override
   String? plexAccountId = 'plex-direct-plex-machine';
   @override
@@ -185,6 +193,134 @@ JellyfinConnection _jellyfinConnection(String userId) => testJellyfinConnection(
 
 void main() {
   setUp(resetSharedPreferencesForTest);
+
+  group('manual watch recovery', () {
+    late OfflineWatchSyncService svc;
+    late AppDatabase db;
+    late MultiServerManager mgr;
+    late _RecordingMediaClient client;
+    setUp(() {
+      final fixture = _makeService();
+      svc = fixture.svc;
+      db = fixture.db;
+      mgr = fixture.mgr;
+      svc.setActiveProfileId('p1');
+      client = _RecordingMediaClient(serverId: ServerId('srv'), backend: MediaBackend.plex);
+      mgr.debugRegisterClientForTesting(client);
+    });
+
+    Future<OfflineWatchProgressItem> stall(String id, {int position = 10000}) async {
+      final queued = await svc.queueProgressUpdate(
+        serverId: client.serverId,
+        itemId: id,
+        viewOffset: position,
+        duration: 100000,
+        startSession: true,
+      );
+      for (var i = 0; i < OfflineWatchSyncService.maxSyncAttempts; i++) {
+        await db.updateSyncAttemptIfUnchanged(queued.rowId, queued.revision, 'network');
+      }
+      return (await db.getPendingWatchActions()).singleWhere((row) => row.id == queued.rowId);
+    }
+
+    test('one retry leaves unrelated automatic and stalled work untouched', () async {
+      final a = await stall('a');
+      final b = await stall('b');
+      await svc.queueMarkWatched(serverId: client.serverId, itemId: 'c');
+      expect(await svc.stalledWatchActions(), [a, b]);
+      await svc.retryWatchAction(a);
+      expect(client.stopped.single.itemId, 'a');
+      expect(client.watched, isEmpty);
+      expect(await svc.stalledWatchActions(), [b]);
+      expect(await svc.getPendingSyncCount(), 2);
+    });
+
+    test('duplicates and concurrent taps grant one attempt, failed rows stay visible', () async {
+      client.failStop = 'bad';
+      final bad = await stall('bad');
+      final ok = await stall('ok');
+      final rows = [bad, ok, bad];
+      await Future.wait([svc.retryWatchActions(rows), svc.retryWatchActions(rows)]);
+      await svc.syncPendingItems();
+      expect(client.failures, 1);
+      expect(client.stopped.single.itemId, 'ok');
+      final retained = (await svc.stalledWatchActions()).single;
+      expect(retained.syncAttempts, bad.syncAttempts + 1);
+      expect(retained.lastError, 'signIn');
+      client.failStop = null;
+      await svc.retryWatchAction(retained);
+      expect(await svc.getPendingSyncCount(), 0);
+    });
+
+    test('later sessions cannot pass a stalled predecessor', () async {
+      final a = await stall('same');
+      final b = await stall('same', position: 20000);
+      await svc.retryWatchAction(b);
+      expect(client.stopped, isEmpty);
+      await svc.retryWatchActions([b, a]);
+      expect(client.stopped.map((call) => call.positionMs), [10000, 20000]);
+    });
+
+    test('an offline retry retains the original failure until reconnect', () async {
+      mgr.debugRegisterClientForTesting(client, online: false);
+      final row = await stall('a');
+      await svc.retryWatchAction(row);
+      expect(await svc.stalledWatchActions(), [row]);
+      mgr.debugRegisterClientForTesting(client);
+      await svc.retryWatchAction(row);
+      expect(client.stopped.single.itemId, 'a');
+    });
+
+    test('a queued request expires across an A-B-A profile switch', () async {
+      final row = await stall('a');
+      final retry = svc.retryWatchAction(row);
+      svc.setActiveProfileId('p2');
+      svc.setActiveProfileId('p1');
+      await retry;
+      expect(client.stopped, isEmpty);
+      expect(await svc.stalledWatchActions(), [row]);
+    });
+
+    test('a stale selection cannot send a newer edit on the same row', () async {
+      final row = await stall('a');
+      final updated = await svc.queueProgressUpdate(
+        serverId: client.serverId,
+        itemId: 'a',
+        viewOffset: 33000,
+        duration: 100000,
+        sessionRowId: row.id,
+      );
+      expect(updated.rowId, row.id);
+      await svc.retryWatchAction(row);
+      expect(client.stopped, isEmpty);
+      expect(await svc.stalledWatchActions(), isEmpty);
+      await svc.syncPendingItems();
+      expect(client.stopped.single.positionMs, 33000);
+    });
+
+    test('shutdown retires queued and future retries', () async {
+      final row = await stall('a');
+      final pending = svc.retryWatchAction(row);
+      await svc.stopBackgroundSync();
+      await pending;
+      await svc.retryWatchAction(row);
+      expect(client.stopped, isEmpty);
+      expect(await db.getPendingWatchActions(), [row]);
+    });
+
+    test('rebound Plex accounts cannot see or send an old selection', () async {
+      final plex = _RecordingPlexClient(serverId: ServerId('plex-machine'), profileId: 'p1');
+      client = plex;
+      mgr.debugRegisterClientForTesting(plex);
+      final row = await stall('a');
+      expect(await svc.stalledWatchActions(), [row]);
+      plex.plexAccountId = 'other';
+      expect(await svc.stalledWatchActions(), isEmpty);
+      await svc.retryWatchAction(row);
+      expect(client.stopped, isEmpty);
+      expect(await db.getPendingWatchActions(), [row]);
+    });
+  });
 
   group('initial state', () {
     test('a freshly constructed service is not syncing and has no pending count', () async {

@@ -1876,11 +1876,14 @@ class AppDatabase extends _$AppDatabase {
     return value == null ? column.isNull() : column.equals(value);
   }
 
-  Future<List<OfflineWatchProgressItem>> getPendingWatchActions({String? profileId}) {
+  Future<List<OfflineWatchProgressItem>> getPendingWatchActions({String? profileId, int? minSyncAttempts}) {
     final query = select(offlineWatchProgress)
       ..orderBy([(t) => OrderingTerm.asc(t.updatedAt), (t) => OrderingTerm.asc(t.id)]);
     if (profileId != null) {
       query.where((t) => t.profileId.equals(profileId));
+    }
+    if (minSyncAttempts != null) {
+      query.where((t) => t.syncAttempts.isBiggerOrEqualValue(minSyncAttempts));
     }
     return query.get();
   }
@@ -2211,19 +2214,6 @@ class AppDatabase extends _$AppDatabase {
       return updated != 0;
     });
   }
-
-  Future<bool> resetWatchAttempts(int id, int revision, String profile, String? account) => _runPendingMutation(
-    () async =>
-        await (update(offlineWatchProgress)..where(
-              (r) =>
-                  r.id.equals(id) &
-                  r.updatedAt.equals(revision) &
-                  r.profileId.equals(profile) &
-                  _nullableTextPredicate(r.clientScopeId, account),
-            ))
-            .write(const OfflineWatchProgressCompanion(syncAttempts: Value(0), lastError: Value(null))) ==
-        1,
-  );
 
   Future<int> getPendingSyncCount({String? profileId, int? maxSyncAttempts}) async {
     final query = selectOnly(offlineWatchProgress)..addColumns([offlineWatchProgress.id.count()]);

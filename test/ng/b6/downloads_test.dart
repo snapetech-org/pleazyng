@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -382,7 +384,15 @@ class FakeAuto extends ChangeNotifier implements NgAutoSource {
   Future<void> runAll(BuildContext context) async => calls.add('runAll');
 
   @override
-  Future<void> sendNow() async => calls.add('sendNow');
+  bool watchBusy = false;
+  @override
+  bool watchLoadFailed = false;
+  Completer<void>? pending;
+  @override
+  Future<void> sendNow() async {
+    calls.add('sendNow');
+    await pending?.future;
+  }
 }
 
 const _rules = [
@@ -427,6 +437,20 @@ void autoTests() {
     await tester.pumpAndSettle();
     expect(find.text('Downloads home'), findsOneWidget);
     expect(find.text('Auto-downloads'), findsNothing);
+  });
+
+  testWidgets('Send now ignores repeat activation while sending', (tester) async {
+    final source = FakeAuto(unsent: ['History'])..pending = Completer<void>();
+    await pumpAuto(tester, source);
+    await tester.tap(find.text('Send now'));
+    await tester.pump();
+    await tester.tap(find.text('Send now'), warnIfMissed: false);
+    expect(source.calls, ['sendNow']);
+    source.pending!.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send now'));
+    await tester.pumpAndSettle();
+    expect(source.calls, ['sendNow', 'sendNow']);
   });
 
   testWidgets('auto-downloads lists rules, runs all, sends unsent changes', (tester) async {

@@ -11,6 +11,7 @@ This index points to the main product guides, implementation records, and mainta
 
 ## Product and setup guides
 
+- [Recover offline watch history](features/offline-watch-recovery.md)
 - [Files, books, and listening](FILES_AND_BOOKS.md)
 - [Public-library setup](LENDING_SETUP.md)
 - [Universal media](UNIVERSAL_MEDIA.md)
