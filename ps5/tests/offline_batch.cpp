@@ -2,6 +2,7 @@
 // Run the actual download progress store, conflict review, request ordering
 // and batch controls in a private working directory with a scripted server.
 #include "cJSON.h"
+#include "../../console/common/resume_ticks.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdlib>
@@ -89,6 +90,15 @@ struct Console {
 int main(){
     assert(mkdir("Downloads",0700)==0);
     Console c;
+    Json movie(cJSON_Parse(R"({"MediaContainer":{"Metadata":[{"duration":61000}]}})"),cJSON_Delete);
+    assert(Console::offlineLengthMatches(movie.get(),true,60000));
+    assert(!Console::offlineLengthMatches(movie.get(),true,45000));
+    c.start();
+    c.busy=false;
+    auto changed=std::move(c.accept);
+    changed(R"({"Id":"a","RunTimeTicks":450000000,"UserData":{"PlaybackPositionTicks":0,"Played":false}})");
+    assert(!c.busy && c.method=="GET" && c.state("a").pending && c.page.title=="Playback sync paused");
+    c.click("Stop sync");
     c.start();c.reply("a",31000);c.click("Keep server position");c.reply("a",33000);
     assert(!c.busy && c.page.title=="Review playback");
     c.click("Keep server position");c.reply("a",33000);

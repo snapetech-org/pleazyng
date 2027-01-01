@@ -153,6 +153,13 @@
         played=plex?views && views->valuedouble>0:cJSON_IsTrue(views);
         return true;
     }
+    static bool offlineLengthMatches(cJSON *root,bool plex,long long localMs){
+        auto *items=plex?prop(prop(root,"MediaContainer"),"Metadata"):nullptr;
+        auto *length=prop(plex?cJSON_GetArrayItem(items,0):root,plex?"duration":"RunTimeTicks");
+        if(!length || cJSON_IsNull(length))return true;
+        return cJSON_IsNumber(length) && length->valuedouble>=0 &&
+            pleazyng::compatibleResumeLength(localMs,length->valuedouble/(plex?1.:10000.));
+    }
     struct SyncBatch {vector<OfflineCopy> items;size_t index=0,skipped=0;};
     using SyncPtr=std::shared_ptr<SyncBatch>;
     void nextOffline(SyncPtr batch,bool skip=false){
@@ -243,6 +250,9 @@
             long long remote=0;bool played=false;
             if(!remoteProgress(j.get(),plex,key,remote,played) || remote>c.duration){
                 offlineFailure(c,batch,"Cannot verify the server position. Update still pending.");return;
+            }
+            if(!offlineLengthMatches(j.get(),plex,c.duration)){
+                offlineFailure(c,batch,"The server runtime differs from the download. Update still pending.");return;
             }
             if(reviewed>=0){
                 if(remote!=reviewed || played!=wasPlayed){syncConflict(c,remote,played,batch);return;}

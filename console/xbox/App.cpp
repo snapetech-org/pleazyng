@@ -215,7 +215,7 @@ Source inspect(JsonObject const& media, bool plex) {
     return s;
 }
 struct LibraryPage { S id, title, query; unsigned offset{}; bool live{}; };
-struct Entry { S id, title, type; int64_t ticks{}; bool folder{}; S extension; };
+struct Entry { S id, title, type; int64_t ticks{}; bool folder{}; S extension; double durationMs{}; };
 struct Artwork { S path; Image image{nullptr}; };
 struct SourceLink { S original, fallback; Source info; };
 
@@ -755,6 +755,7 @@ struct App : ApplicationT<App> {
                 if(top && plex) e.id=L"section:"+e.id;
                 auto state=row.GetNamedObject(L"UserData",nullptr);
                 e.ticks=mediaResume(row,state,plex);
+                e.durationMs=plex?mediaTime(row,L"duration"):mediaTime(row,L"RunTimeTicks")/10000;
                 bool watched=plex?integer(row,L"viewCount")>0:flag(state,L"Played");
                 S parent=str(row,plex?L"grandparentTitle":L"SeriesName");
                 if(!parent.empty() && e.type==L"episode")e.title=parent+L"   /   "+e.title;
@@ -857,6 +858,7 @@ struct App : ApplicationT<App> {
                     throw hresult_invalid_argument();
                 src.original=origin+path+L"?X-Plex-Token="+encode(token);
                 src.info=inspect(media,true);
+                if(!compatibleResumeLength(e.durationMs,mediaTime(media,L"duration")))e.ticks=0;
                 if(e.type!=L"track") src.fallback=origin+L"/video/:/transcode/universal/start.m3u8?path="+
                     encode(L"/library/metadata/"+e.id)+L"&mediaIndex=0&partIndex=0&protocol=hls&directPlay=0&directStream=0&videoResolution=1920x1080&maxVideoBitrate=14000&videoQuality=100&session="+session+
                     L"&X-Plex-Client-Identifier="+agent+L"&X-Plex-Platform=Xbox&X-Plex-Product=Pleazyng&X-Plex-Token="+encode(token);
@@ -865,6 +867,8 @@ struct App : ApplicationT<App> {
                 if(id!=generation) co_return;
                 auto media=first(r,L"MediaSources");
                 src.info=inspect(media?media:r,false);
+                const double length=mediaTime(media,L"RunTimeTicks");
+                if(!compatibleResumeLength(e.durationMs,(length>0?length:mediaTime(r,L"RunTimeTicks"))/10000))e.ticks=0;
                 S base=origin+(e.type==L"audio"?L"/Audio/":L"/Videos/")+encode(e.id);
                 S params=L"api_key="+encode(token)+L"&DeviceId="+agent+L"&PlaySessionId="+session;
                 S mediaId=str(media,L"Id");

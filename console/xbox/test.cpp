@@ -2,6 +2,9 @@
 #include "../common/resume_ticks.h"
 #include <cassert>
 using namespace pleazyng;
+static_assert(compatibleResumeLength(0,60000) && compatibleResumeLength(60000,0));
+static_assert(compatibleResumeLength(60000,61000) && !compatibleResumeLength(61001,60000));
+static_assert(compatibleResumeLength(2000,2040) && !compatibleResumeLength(2041,2000));
 static_assert(resumeTicks(12500,60000,true)==125000000);
 static_assert(resumeTicks(36000000000.,72000000000.)==36000000000LL);
 static_assert(resumeTicks(125000000,0)==125000000);
