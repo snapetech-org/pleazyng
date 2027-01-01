@@ -554,11 +554,14 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         // TranscodingUrl is server-relative and already encodes container,
         // codecs, MediaSourceId, and PlaySessionId; we just append the
         // dialect's token query parameter for auth.
-        final urlSessionId = Uri.tryParse(transcodingUrl)?.queryParameters['PlaySessionId'];
+        // The URL was checked for conflicting or duplicate IDs above. Use
+        // the same case-insensitive lookup for reports and failed-probe cleanup.
+        final route = Uri.parse(transcodingUrl);
         final negotiatedSessionId = negotiation!['PlaySessionId'];
-        playSessionId = urlSessionId != null && urlSessionId.isNotEmpty
-            ? urlSessionId
-            : (negotiatedSessionId is String ? negotiatedSessionId : null);
+        playSessionId =
+            jellyfinQueryId(route, 'PlaySessionId') ??
+            (negotiatedSessionId is String && negotiatedSessionId.trim().isNotEmpty ? negotiatedSessionId : null);
+        effectiveSourceId = jellyfinQueryId(route, 'MediaSourceId') ?? effectiveSourceId;
         videoOperation = mediaBrowserVideoOperation(transcodingUrl);
         if (forceCompatibleDolbyVisionTranscode ||
             (originalMediaInfo.displayCriteria?.hasDolbyVision == true && videoOperation != VideoOperation.copy)) {
@@ -567,6 +570,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
             operation: videoOperation,
             itemId: itemId,
             playSessionId: playSessionId,
+            mediaSourceId: _normalizedSourceId(effectiveSourceId),
             position: position - (partTimeline?.current.start ?? Duration.zero),
             source: originalMediaInfo,
             container: bundle.container,
@@ -624,6 +628,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
             isTranscoding: isTranscoding,
             burnedSourceStreamId: burnedSourceStreamId,
           );
+    if (effectiveSourceId != null && effectiveSourceId != mediaInfo.mediaSourceId) {
+      mediaInfo = mediaInfo.copyWith(mediaSourceId: _normalizedSourceId(effectiveSourceId));
+    }
     mediaInfo = _withSidecarBackedSubtitleIdentity(mediaInfo, subtitleSidecars);
     // Jellyfin's streaming endpoint resolves a blank MediaSourceId to its own
     // first sorted source, which for an item with alternate versions is a
@@ -661,6 +668,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     required VideoOperation operation,
     required String itemId,
     required String? playSessionId,
+    required String? mediaSourceId,
     required Duration position,
     required MediaSourceInfo source,
     required String? container,
@@ -695,7 +703,12 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       return range;
     } catch (error, stackTrace) {
       try {
-        await reportPlaybackStopped(itemId: itemId, position: position, playSessionId: playSessionId);
+        await reportPlaybackStopped(
+          itemId: itemId,
+          position: position,
+          playSessionId: playSessionId,
+          mediaSourceId: mediaSourceId,
+        );
       } catch (stopError, stopStackTrace) {
         appLogger.d(
           'Failed to stop an unverified Jellyfin Dolby Vision transcode',

@@ -1404,6 +1404,40 @@ void main() {
       });
     }
 
+    for (final emby in [false, true]) {
+      test('mixed-case HLS identifiers survive negotiation and reporting metadata (emby=$emby)', () async {
+        final client = _clientWithPlaybackInfo(
+          (_) async => jsonResponse({
+            'PlaySessionId': 'older',
+            'MediaSources': [
+              {
+                'Id': 'SRC-1',
+                'TranscodingUrl': '/Videos/item-1/master.m3u8?mediasourceid=SRC-1&playsessionid=a%2Bb%26c%3D1',
+              },
+            ],
+          }),
+          emby: emby,
+        );
+        addTearDown(client.close);
+        final result = await client.getPlaybackInitialization(
+          PlaybackInitializationOptions(
+            metadata: testMediaItem(
+              id: 'item-1',
+              backend: emby ? MediaBackend.emby : MediaBackend.jellyfin,
+              kind: MediaKind.movie,
+              serverId: 'srv-1',
+            ),
+            selectedMediaIndex: 0,
+            qualityPreset: TranscodeQualityPreset.p720_2mbps,
+          ),
+        );
+        expect(result.playSessionId, 'a+b&c=1');
+        expect(result.mediaInfo!.mediaSourceId, 'SRC-1');
+        expect(result.selectedMediaSourceId, 'src-1');
+        expect(Uri.parse(result.videoUrl!).queryParameters['playsessionid'], 'a+b&c=1');
+      });
+    }
+
     test('getPlaybackInitialization sends resume ticks without rewriting TranscodingUrl', () async {
       final playbackInfoUris = <Uri>[];
       final playbackInfoBodies = <String>[];

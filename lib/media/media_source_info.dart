@@ -69,10 +69,9 @@ class MediaSourceInfo {
     );
   }
 
-  /// Field-preserving rebuild. Track lists are the only members that the
-  /// playback pipeline rewrites after construction; every other field must
-  /// survive those rewrites untouched.
+  /// Preserve metadata across track selection and source negotiation.
   MediaSourceInfo copyWith({
+    String? mediaSourceId,
     List<MediaAudioTrack>? audioTracks,
     List<MediaSubtitleTrack>? subtitleTracks,
     bool? hasRequestedAudioTrack,
@@ -88,7 +87,7 @@ class MediaSourceInfo {
       chapters: chapters,
       partId: partId,
       displayCriteria: displayCriteria ?? this.displayCriteria,
-      mediaSourceId: mediaSourceId,
+      mediaSourceId: mediaSourceId ?? this.mediaSourceId,
       mediaIndex: mediaIndex,
       partIndex: partTimeline?.currentIndex ?? partIndex,
       partTimeline: partTimeline ?? this.partTimeline,
