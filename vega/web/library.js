@@ -189,7 +189,15 @@ export async function connect(provider, address, username, password, privateProx
   // URLs stay unchanged, even when a title starts with a check of its own.
   // A zero checkpoint denotes completion. Keys exclude the connection token.
   const checkpoints = new Map();
-  const resumable = new WeakSet();
+  const sourceLengths = new WeakMap();
+  function checkpoint(row) {
+    const saved = checkpoints.get(row.path);
+    const length = sourceLengths.get(row);
+    if (!saved || (length > 0 && saved.duration > 0 &&
+        !sameVideoLength(length, saved.duration, 1000))) return undefined;
+    if (length > 0 && saved.seconds * 1000 >= length) return undefined;
+    return saved.seconds;
+  }
   const recovery = new WeakMap();
   const refused = new WeakSet();
   function remember(row, signal, path) {
@@ -213,17 +221,20 @@ export async function connect(provider, address, username, password, privateProx
     if (!token || !/^\/(Videos|library\/parts)\//.test(item.path)) throw new Error("Invalid video");
     return refused.has(item) ? null : base + item.path + encodeURIComponent(token);
   }
-  function video(title, path, played, position, duration, singlePart) {
+  function video(title, path, played, position, duration, singlePart, sourceDuration) {
     const resuming = position > 0 && !(duration > 0 && position >= duration);
-    const local = checkpoints.get(path);
-    const row = {title, path, watched: local === 0 || (played && !resuming)};
-    if (singlePart) resumable.add(row);
-    if (singlePart && local > 0 && (!(duration > 0) || local < duration / (plex ? 1000 : 10000000))) {
+    const row = {title, path, watched: played && !resuming};
+    const units = plex ? 1000 : 10000000;
+    const length = sourceDuration ?? duration;
+    if (singlePart) sourceLengths.set(row, Number.isSafeInteger(length) ? Math.round(length / (units / 1000)) : 0);
+    const local = checkpoint(row);
+    if (local === 0) row.watched = true;
+    else if (singlePart && local > 0) {
       row.watched = false;
       row.resumeSeconds = local;
-    } else if (singlePart && !row.watched && Number.isSafeInteger(position) && Number.isSafeInteger(duration) &&
-        position > 0 && position < duration) {
-      row.resumeSeconds = position / (plex ? 1000 : 10000000);
+    } else if (singlePart && !row.watched && Number.isSafeInteger(position) && Number.isSafeInteger(length) &&
+        position > 0 && position < length && (!(duration > 0) || sameVideoLength(duration, length, units))) {
+      row.resumeSeconds = position / units;
     }
     return row;
   }
@@ -369,7 +380,7 @@ export async function connect(provider, address, username, password, privateProx
           !/^(?:\.|%2e){1,2}$/i.test(path.split("/").pop());
         if (!valid(part)) continue;
         const row = video(item.title, part + "?X-Plex-Token=", Number(item.viewCount) > 0,
-          item.viewOffset, item.duration, item.Media[0].Part.length === 1);
+          item.viewOffset, item.duration, item.Media[0].Part.length === 1, item.Media[0].duration);
         items.push(row);
         // A different encode of the same item, never the next file of a stack.
         const duration = item.Media[0].duration ?? item.duration;
@@ -402,7 +413,7 @@ export async function connect(provider, address, username, password, privateProx
       items.push(video([item.SeriesName, item.Name].filter(Boolean).join(" · "),
         "/Videos/" + item.Id + "/stream?Static=true" + selected + "&api_key=",
         data?.Played ?? (data?.PlayCount > 0), data?.PlaybackPositionTicks, item.RunTimeTicks,
-        (item.PartCount ?? 1) === 1));
+        (item.PartCount ?? 1) === 1, sources[0]?.RunTimeTicks));
       const direct = sources[0]?.SupportsDirectPlay;
       if (direct != null && !streamFlag(direct)) refused.add(items.at(-1));
       const duration = sources[0]?.RunTimeTicks ?? item.RunTimeTicks;
@@ -441,18 +452,21 @@ export async function connect(provider, address, username, password, privateProx
     },
     dvr: provider === "Jellyfin" || provider === "Emby" ? createDvr(request, user, () => !!token) : null,
     resumePosition(item) {
-      return resumable.has(item) ? checkpoints.get(item.path) ?? item.resumeSeconds : undefined;
+      return sourceLengths.has(item) ? checkpoint(item) ?? item.resumeSeconds : undefined;
     },
     progress(item, seconds, duration) {
-      if (!token || !resumable.has(item) || !Number.isFinite(seconds) || !Number.isFinite(duration) ||
+      if (!token || !sourceLengths.has(item) || !Number.isFinite(seconds) || !Number.isFinite(duration) ||
           seconds <= 0 || seconds >= duration) return;
-      checkpoints.set(item.path, seconds);
+      const length = sourceLengths.get(item);
+      const actual = Math.round(duration * 1000);
+      if (length > 0 && (seconds * 1000 >= length || !sameVideoLength(length, actual, 1000))) return;
+      checkpoints.set(item.path, {seconds, duration: actual});
       item.watched = false;
       item.resumeSeconds = seconds;
     },
     complete(item) {
       if (!token) return;
-      checkpoints.set(item.path, 0);
+      checkpoints.set(item.path, {seconds: 0, duration: sourceLengths.get(item)});
       item.watched = true;
       delete item.resumeSeconds;
     },

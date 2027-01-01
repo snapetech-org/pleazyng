@@ -444,3 +444,25 @@ test("local rewatch checkpoints survive page reloads until completion or disconn
   const other = await connect("Plex", "https://host", "", "other");
   assert.equal((await other.videos()).items[0].resumeSeconds, 1);
 });
+
+test("a replacement cut cannot inherit a seek or completion for a reused Plex path", async t => {
+  const movie = (duration, mediaDuration) => ({MediaContainer: {Metadata: [{
+    title: "Film", viewOffset: 3000, duration,
+    Media: [{duration: mediaDuration, Part: [{key: "/library/parts/1/1/movie.mp4"}]}],
+  }]}});
+  mockServer(t, movie(60000, 60000), movie(60000, 60500), movie(60000, 45000), movie(45000, 45000));
+  const client = await connect("Plex", "https://host", "", "token");
+  const load = async () => (await client.videos()).items[0];
+  const film = await load();
+  client.progress(film, 15, 60);
+  client.progress(film, 25, 45);
+  assert.equal(client.resumePosition(film), 15);
+  assert.equal(client.resumePosition(await load()), 15);
+  const changed = await load();
+  assert.equal(changed.resumeSeconds, undefined);
+  assert.equal(client.resumePosition(changed), undefined);
+  client.complete(film);
+  const replacement = await load();
+  assert.equal(replacement.watched, false);
+  assert.equal(client.resumePosition(replacement), 3);
+});

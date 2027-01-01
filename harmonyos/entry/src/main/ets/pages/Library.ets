@@ -157,7 +157,8 @@ interface PlexItem {
 }
 interface Container { Directory?: PlexItem[]; Metadata?: PlexItem[]; totalSize?: number; size?: number; }
 interface PlexReply { MediaContainer: Container; }
-export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; resumable?: boolean; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
+interface SavedPosition { time: number; duration: number; }
+export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; resumable?: boolean; durationMs?: number; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
 
 // Bind the last retry to the original single-part library version. Keep
 // authentication in the player's existing headers, including on a proxy.
@@ -207,20 +208,31 @@ export class Library {
     this.alternate.set(id, choices);
   }
   // Zero means this source finished during the current connection.
-  private positions: Map<string, number> = new Map<string, number>();
+  private positions: Map<string, SavedPosition> = new Map<string, SavedPosition>();
+
+  private savedPosition(entry: Entry): number | undefined {
+    const saved = this.positions.get(entry.id + this.selectedSource(entry));
+    if (!saved) return undefined;
+    const length = entry.durationMs ?? 0;
+    if (length > 0 && (saved.time >= length ||
+        (saved.duration > 0 && !sameVideoLength(length, saved.duration, 1000)))) return undefined;
+    return saved.time;
+  }
 
   resumePosition(entry: Entry): number {
     if (!entry.resumable) return 0;
-    return this.positions.get(entry.id + this.selectedSource(entry)) ?? entry.resumeMs ?? 0;
+    return this.savedPosition(entry) ?? entry.resumeMs ?? 0;
   }
 
   savePosition(entry: Entry, time: number, duration: number): void {
     if (!entry.resumable || !checkpoint(time, duration)) return;
-    this.positions.set(entry.id + this.selectedSource(entry), time);
+    const length = entry.durationMs ?? 0;
+    if (length > 0 && (time >= length || !sameVideoLength(length, duration, 1000))) return;
+    this.positions.set(entry.id + this.selectedSource(entry), { time: time, duration: duration });
   }
 
   private restorePosition(entry: Entry): void {
-    const time = this.positions.get(entry.id + this.selectedSource(entry));
+    const time = this.savedPosition(entry);
     if (time === 0) {
       entry.watched = true;
       entry.resumeMs = undefined;
@@ -232,8 +244,8 @@ export class Library {
 
   markComplete(entry: Entry): Entry {
     if (!entry.playable) return entry;
-    this.positions.set(entry.id + this.selectedSource(entry), 0);
-    return { id: entry.id, title: entry.title, playable: true, watched: true, sourceId: entry.sourceId, resumable: entry.resumable,
+    this.positions.set(entry.id + this.selectedSource(entry), { time: 0, duration: entry.durationMs ?? 0 });
+    return { id: entry.id, title: entry.title, playable: true, watched: true, sourceId: entry.sourceId, resumable: entry.resumable, durationMs: entry.durationMs,
       canTranscode: entry.canTranscode, canDirectPlay: entry.canDirectPlay };
   }
 
@@ -374,7 +386,9 @@ export class Library {
           const entry: Entry = { id: part, title: node.title, playable: true, watched: plexWatched(node) };
           if (node.Media[0].Part.length === 1 && ['movie', 'episode', 'clip'].includes(node.type)) {
             entry.resumable = true;
-            const position = checkpoint(node.viewOffset, node.duration);
+            entry.durationMs = duration;
+            const position = node.duration && !sameVideoLength(node.duration, duration, 1000)
+              ? 0 : checkpoint(node.viewOffset, duration);
             if (!entry.watched && position > 0) entry.resumeMs = position;
           }
           this.restorePosition(entry);
@@ -410,7 +424,10 @@ export class Library {
         const entry: Entry = { id: path, title: row.Name, playable: true, watched: userWatched(row) };
         if (row.MediaType === 'Video' && (row.PartCount ?? 1) === 1) {
           entry.resumable = true;
-          const position = checkpoint(row.UserData?.PlaybackPositionTicks, row.RunTimeTicks, 10000);
+          const length = row.MediaSources?.[0]?.RunTimeTicks ?? row.RunTimeTicks ?? 0;
+          entry.durationMs = Math.round(length / 10000);
+          const position = row.RunTimeTicks && !sameVideoLength(row.RunTimeTicks, length, 10000000)
+            ? 0 : checkpoint(row.UserData?.PlaybackPositionTicks, length, 10000);
           if (!entry.watched && position > 0) entry.resumeMs = position;
         }
         const original = row.MediaSources?.[0]?.Id;

@@ -12,7 +12,14 @@ sub Main()
     reload.sourceId = "A"
     ApplyVideoCheckpoint(reload, checkpoints)
     if reload.resumeSeconds <> 8 then FailVideo("reopened checkpoint")
-    checkpoints[VideoCheckpointKey(reload)] = 0
+    SetVideoDuration(reload, 100000, 45000, 1000)
+    ApplyVideoCheckpoint(reload, checkpoints)
+    if reload.resumeSeconds <> 0 then FailVideo("different cut")
+    SetVideoDuration(reload, 1000000000, 1005000000, 10000000)
+    ApplyVideoCheckpoint(reload, checkpoints)
+    SaveVideoCheckpoint(reload, checkpoints, 22, 45)
+    if reload.resumeSeconds <> 8 then FailVideo("container rounding")
+    checkpoints[VideoCheckpointKey(reload)] = {seconds:0, duration:100}
     ApplyVideoCheckpoint(reload, checkpoints)
     if not reload.completed or reload.resumeSeconds <> 0 then FailVideo("completion")
     reload.multipart = true

@@ -277,3 +277,25 @@ test("progress and completion follow the selected MediaBrowser source", async ()
   source = "original";
   assert.equal((await load()).resumeMs, 34000);
 });
+
+test("a reused MediaBrowser source ID does not transfer progress across cuts", async () => {
+  const client = new Library("https://host", false);
+  let length = 600000000;
+  let runtime = length;
+  client.request = async () => JSON.stringify({Items: [{Id: "id", Name: "Movie", MediaType: "Video",
+    MediaSources: [{Id: "A", RunTimeTicks: length}], RunTimeTicks: runtime, UserData: {PlaybackPositionTicks: 30000000}}]});
+  const load = async () => (await client.browse("shelf", 0)).entries[0];
+  const film = await load();
+  client.savePosition(film, 15000, 60000);
+  client.savePosition(film, 25000, 45000);
+  assert.equal(client.resumePosition(film), 15000);
+  length = 605000000;
+  assert.equal(client.resumePosition(await load()), 15000);
+  length = 450000000;
+  assert.equal(client.resumePosition(await load()), 0);
+  client.markComplete(film);
+  runtime = length;
+  const replacement = await load();
+  assert.equal(replacement.watched, false);
+  assert.equal(client.resumePosition(replacement), 3000);
+});

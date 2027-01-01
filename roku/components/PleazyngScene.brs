@@ -79,14 +79,31 @@ function VideoResumeSeconds(position as dynamic, duration as dynamic, units as i
     return position / units
 end function
 
+sub SetVideoDuration(entry as object, total as dynamic, selected as dynamic, units as integer)
+    if not VideoTimeValid(selected) then selected = total
+    if not VideoTimeValid(selected) then return
+    entry.lengthSeconds = selected / units
+    if VideoTimeValid(total) and total > 0
+        if not SameVideoLength(total, selected, units) then entry.resumeSeconds = 0
+    end if
+    if entry.resumeSeconds >= entry.lengthSeconds then entry.resumeSeconds = 0
+end sub
+
 function VideoCheckpointKey(entry as object) as string
     if entry.sourceId <> invalid then return entry.mediaKey + ":" + entry.sourceId
     return entry.mediaKey
 end function
 
 sub ApplyVideoCheckpoint(entry as object, checkpoints as object)
-    seconds = checkpoints.Lookup(VideoCheckpointKey(entry))
-    if seconds = invalid then return
+    saved = checkpoints.Lookup(VideoCheckpointKey(entry))
+    if saved = invalid then return
+    seconds = saved.seconds
+    if entry.lengthSeconds <> invalid and entry.lengthSeconds > 0
+        if seconds >= entry.lengthSeconds then return
+        if saved.duration <> invalid and saved.duration > 0
+            if not SameVideoLength(entry.lengthSeconds, saved.duration, 1) then return
+        end if
+    end if
     if seconds > 0 and entry.multipart = true then return
     entry.resumeSeconds = seconds
     entry.completed = (seconds = 0)
@@ -95,7 +112,10 @@ end sub
 sub SaveVideoCheckpoint(entry as object, checkpoints as object, position as float, duration as float)
     if entry.multipart = true or entry.mediaKey = invalid then return
     if position < 1 or position >= duration then return
-    checkpoints[VideoCheckpointKey(entry)] = Int(position)
+    if entry.lengthSeconds <> invalid and entry.lengthSeconds > 0
+        if position >= entry.lengthSeconds or not SameVideoLength(entry.lengthSeconds, duration, 1) then return
+    end if
+    checkpoints[VideoCheckpointKey(entry)] = {seconds:Int(position), duration:duration}
     ApplyVideoCheckpoint(entry, checkpoints)
 end sub
 
@@ -794,7 +814,8 @@ sub OnResponse(event as object)
                     completed = MediaCompleted(video, video.duration, true)
                     seconds = 0
                     if not completed then seconds = VideoResumeSeconds(video.viewOffset, video.duration, 1000)
-                    row = {title:video.title, resumeSeconds:seconds, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:choice.path, completed:completed}
+                    row = {title:video.title, resumeSeconds:seconds, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:video.Media[0].Part[0].key, completed:completed}
+                    SetVideoDuration(row, video.duration, video.Media[0].duration, 1000)
                     ApplyVideoCheckpoint(row, m.videoCheckpoints)
                     entries.Push(row)
                 end if
@@ -814,6 +835,7 @@ sub OnResponse(event as object)
                 if not completed and item.UserData <> invalid and (item.PartCount = invalid or item.PartCount = 1)
                     row.resumeSeconds = VideoResumeSeconds(item.UserData.PlaybackPositionTicks, item.RunTimeTicks, 10000000)
                 end if
+                duration = item.RunTimeTicks
                 if item.MediaSources <> invalid and item.MediaSources.Count() > 0 and item.MediaSources[0] <> invalid
                     first = item.MediaSources[0]
                     if RokuID(first.Id, 128) then row.sourceId = first.Id
@@ -833,6 +855,7 @@ sub OnResponse(event as object)
                         end if
                     end for
                 end if
+                SetVideoDuration(row, item.RunTimeTicks, duration, 10000000)
                 row.multipart = (item.PartCount <> invalid and item.PartCount <> 1)
                 ApplyVideoCheckpoint(row, m.videoCheckpoints)
                 entries.Push(row)
@@ -1058,8 +1081,7 @@ end function
 
 ' Match the TV clients' tighter relative bound for short clips.
 function SameVideoLength(original as dynamic, candidate as dynamic, second as integer) as boolean
-    if original = invalid or candidate = invalid then return false
-    if GetInterface(original, "ifString") <> invalid or GetInterface(candidate, "ifString") <> invalid then return false
+    if not VideoTimeValid(original) or not VideoTimeValid(candidate) then return false
     if original <= 0 or candidate <= 0 then return false
     delta = Abs(original - candidate)
     return delta <= second and delta <= original / 50 and delta <= candidate / 50
@@ -1309,7 +1331,7 @@ sub OnPlayerState(event as object)
         if entry.mediaKey <> invalid
             entry.completed = true
             entry.resumeSeconds = 0
-            m.videoCheckpoints[VideoCheckpointKey(entry)] = 0
+            m.videoCheckpoints[VideoCheckpointKey(entry)] = {seconds:0, duration:entry.lengthSeconds}
             row = m.menu.content.GetChild(m.videoRow)
             row.title = MenuTitle(entry)
             UpdateSpotlight(m.videoRow)
