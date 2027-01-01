@@ -157,6 +157,15 @@ class _KaraokeStageState extends State<KaraokeStage> {
   @override
   Widget build(BuildContext context) {
     final s = widget.session, song = s.track;
+    final nextRequest = song == null ? s.rotation.firstOrNull : null;
+    final nextSingers = nextRequest?.singers
+        .map((id) => s.singers.where((singer) => singer.id == id).firstOrNull?.name.trim())
+        .whereType<String>()
+        .where((name) => name.isNotEmpty)
+        .join(' + ');
+    final announcement = nextSingers == null || nextSingers.isEmpty
+        ? null
+        : karaokeText(context, 'nextSingerAnnouncement').replaceAll('__VALUE__', nextSingers);
     return ColoredBox(
       color: Color(s.stageColor),
       child: ValueListenableBuilder<int>(
@@ -236,6 +245,30 @@ class _KaraokeStageState extends State<KaraokeStage> {
                             maxLines: 2,
                             textAlign: TextAlign.center,
                           ),
+                          if (announcement != null)
+                            Semantics(
+                              liveRegion: true,
+                              label: announcement,
+                              child: Container(
+                                margin: const EdgeInsets.only(top: 10),
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Text(
+                                  announcement,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: font * .48,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
                           Expanded(
                             child: Center(
                               child: SingleChildScrollView(

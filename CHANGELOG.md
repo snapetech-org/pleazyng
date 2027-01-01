@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - TV music now uses the NG toast host for playback errors, empty results and download feedback, with snackbar fallback outside the app shell.
+- Karaoke stage now announces upcoming singer names during the instrumental interlude.
 
 - PS5 now requests cleanup of foreground library conversions when playback ends or fails to open.
   Internal audio and quality changes keep the same conversion active.
