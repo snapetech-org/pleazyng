@@ -75,8 +75,11 @@ class JellyfinMultipart {
       if (user is! Map) continue;
       final span = timeline.parts[index];
       final ms = jellyfinTicksToMs(user['PlaybackPositionTicks']) ?? 0;
-      if (ms > 0) return span.start.inMilliseconds + ms.clamp(0, span.duration.inMilliseconds);
-      if (user['Played'] == true && resume == span.start.inMilliseconds) resume = span.end.inMilliseconds;
+      // An end marker must not hide a later part's checkpoint or resume at EOF.
+      if (ms > 0 && ms < span.duration.inMilliseconds) return span.start.inMilliseconds + ms;
+      if ((user['Played'] == true || ms == span.duration.inMilliseconds) && resume == span.start.inMilliseconds) {
+        resume = span.end.inMilliseconds;
+      }
     }
     return resume >= timeline.duration.inMilliseconds ? 0 : resume;
   }
