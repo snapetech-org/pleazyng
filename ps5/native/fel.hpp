@@ -197,6 +197,18 @@ bad:
     av_packet_free(&out);return NULL;
 }
 
+// Nested pictures inherit the access unit's presentation eligibility.
+// Still send preroll packets so later pictures can reference them.
+static AVPacket *plz_el_from_packet(const AVPacket *base,int bytes){
+    AVPacket *unit=plz_el_packet(base->data,base->size,bytes);
+    if(unit){
+        unit->pts=base->pts;
+        unit->dts=base->dts;
+        unit->flags|=base->flags&AV_PKT_FLAG_DISCARD;
+    }
+    return unit;
+}
+
 static void plz_fel_drain(plz_fel *f,int sent){
     if(sent<0){f->unresolved=-1;return;}
     for(;;){
@@ -210,7 +222,7 @@ static void plz_fel_drain(plz_fel *f,int sent){
             if(i==f->unresolved)f->unresolved=-1;
             else f->stamps[i]=f->stamps[--f->unresolved];
         }
-        if(a->pts==AV_NOPTS_VALUE || a->decode_error_flags || (a->flags&AV_FRAME_FLAG_CORRUPT)){
+        if(a->pts==AV_NOPTS_VALUE || a->decode_error_flags || (a->flags&(AV_FRAME_FLAG_CORRUPT|AV_FRAME_FLAG_DISCARD))){
             av_frame_free(&a);continue;
         }
         if(f->count==16){
@@ -232,9 +244,8 @@ static void plz_fel_feed(plz_fel *f,const AVPacket *packet){
     plz_fel_sync(f);
     AVPacket *el=NULL;
     if(packet){
-        el=plz_el_packet(packet->data,packet->size,f->length_bytes);
+        el=plz_el_from_packet(packet,f->length_bytes);
         if(!el)return;
-        el->pts=packet->pts;el->dts=packet->dts;
         if(!f->ctx){
             const AVCodec *hevc=avcodec_find_decoder(AV_CODEC_ID_HEVC);
             if(!hevc || !(f->ctx=avcodec_alloc_context3(hevc)))goto done;
@@ -897,10 +908,10 @@ static void plz_rows(void *opaque,int job,int thread,int jobs,int threads){
 
 static int plz_fel_pair_valid(const AVFrame *b,const AVFrame *e){
     if(!b || !e || e->width<=0 || e->height<=0 || e->width>4096 || e->height>2160 ||
-       e->decode_error_flags || (e->flags&AV_FRAME_FLAG_CORRUPT) ||
+       e->decode_error_flags || (e->flags&(AV_FRAME_FLAG_CORRUPT|AV_FRAME_FLAG_DISCARD)) ||
        b->width<=0 || b->height<=0 || b->format!=AV_PIX_FMT_YUV420P10LE || e->format!=b->format ||
        (b->width|b->height)&1 || b->width>4096 || b->height>2160 ||
-       b->decode_error_flags || (b->flags&AV_FRAME_FLAG_CORRUPT))return 0;
+       b->decode_error_flags || (b->flags&(AV_FRAME_FLAG_CORRUPT|AV_FRAME_FLAG_DISCARD)))return 0;
     // The queue matched the EL by packet PTS. A conflicting decoder
     // timestamp can put that residual on the wrong base picture. Calls
     // with a single surface only check its pixel layout.

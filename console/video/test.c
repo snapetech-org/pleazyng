@@ -95,6 +95,9 @@ static void test_main10(void) {
     f->flags|=AV_FRAME_FLAG_CORRUPT;
     assert(!plz_pack_main10(f,y,uv,37));
     f->flags&=~AV_FRAME_FLAG_CORRUPT;
+    f->flags|=AV_FRAME_FLAG_DISCARD;
+    assert(!plz_pack_main10(f,y,uv,37) && y[0]==0xa5 && uv[0]==0xa5);
+    f->flags&=~AV_FRAME_FLAG_DISCARD;
     assert(plz_pack_main10(f,y,uv,37));
     for(int plane=0;plane<2;plane++)for(int j=0;j<(34>>plane);j++){
         const uint8_t *row=(plane?uv:y)+j*74;
@@ -130,7 +133,10 @@ int main(void) {
     cfg.dv_profile=8; cfg.el_present_flag=0; cfg.dv_bl_signal_compatibility_id=4;
     assert(plz_compatible_transfer(&cfg)==AVCOL_TRC_ARIB_STD_B67);
     uint8_t nested[] = {0,0,0,5,126,1,2,1,9};
-    AVPacket *p = plz_el_packet(nested,sizeof(nested),4);
+    AVPacket base={.data=nested,.size=sizeof(nested),.pts=123,.dts=100,
+                   .flags=AV_PKT_FLAG_DISCARD|AV_PKT_FLAG_KEY};
+    AVPacket *p = plz_el_from_packet(&base,4);
+    assert(p && p->pts==123 && p->dts==100 && p->flags==AV_PKT_FLAG_DISCARD);
     assert(p && p->size==7 && p->data[4]==2);
     av_packet_free(&p);
     nested[3]=9;
@@ -145,9 +151,13 @@ int main(void) {
         s.picture[s.count++]=frame(size,100,600);
         s.picture[1]->best_effort_timestamp=101;
         s.picture[s.count++]=frame(size,101,520);
+        s.picture[2]->flags|=AV_FRAME_FLAG_DISCARD;
+        s.picture[s.count++]=frame(size,102,520);
+        assert(!plz_layers_apply(&s,b) && s.count==2);
+        b->best_effort_timestamp=b->pts=101;
         assert(!plz_layers_apply(&s,b) && s.count==1);
         assert(!s.composed && plz_row(b,0,0)[0]==400);
-        b->best_effort_timestamp=b->pts=101;
+        b->best_effort_timestamp=b->pts=102;
         // Compare the actual pitched Switch queue against the 10-bit path.
         uint8_t y[19*16],uv[19*8];
         memset(y,0xff,sizeof y);memset(uv,0xff,sizeof uv);
@@ -157,11 +167,11 @@ int main(void) {
                 plz_row(b,c,row)[x]=(c*200+row*17+x*3)%1000;
         assert(plz_process_to(&s,b,7,y,uv,19)==1 && !s.count && s.composed==1);
         assert(plz_row(b,0,15)[15]==400);
-        s.picture[s.count++]=frame(size,101,520);
+        s.picture[s.count++]=frame(size,102,520);
         uint8_t y10[19*16*2],uv10[19*8*2];
         memset(y10,0xff,sizeof y10);memset(uv10,0xff,sizeof uv10);
         assert(plz_process_packed(&s,b,7,y10,uv10,19,1)==1 && !s.count && s.composed==2);
-        s.picture[s.count++]=frame(size,101,520);
+        s.picture[s.count++]=frame(size,102,520);
         assert(plz_layers_apply(&s,b) && s.composed==3);
         for(int row=0;row<16;row++) {
             for(int x=0;x<16;x++){
@@ -178,7 +188,7 @@ int main(void) {
         }
         assert(plz_row(b,0,15)[15]==415 && plz_row(b,2,7)[7]==415);
         assert(plz_row(ref,0,0)[0]==400);
-        s.picture[s.count++]=frame(size,102,511);
+        s.picture[s.count++]=frame(size,103,511);
         plz_layers_clear(&s);
         assert(!s.count && !s.composed && s.last==AV_NOPTS_VALUE);
         av_frame_free(&ref); av_frame_free(&b);

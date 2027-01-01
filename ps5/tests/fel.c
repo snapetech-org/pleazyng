@@ -420,6 +420,11 @@ int main(int argc,char **argv){
     plz_fel_reset(&f,0);
     plz_fel_feed(&f,&p);plz_fel_feed(&f,NULL);
     assert(f.count==1);plz_fel_reset(&f,0);assert(!f.count);
+    p.flags=AV_PKT_FLAG_DISCARD;
+    plz_fel_feed(&f,&p);plz_fel_feed(&f,NULL);
+    assert(!f.count);
+    plz_fel_reset(&f,0);
+    p.flags=0;
     // A buffered picture allows the next EL send to overlap composition.
     // Exercise seek and close with the packet still owned by the worker.
     for(int trial=0;trial<10;trial++){
@@ -597,6 +602,12 @@ int main(int argc,char **argv){
     assert(!plz_compose(&f,b,e,md));
     assert(!plz_compose_timed(&f,b,e,md,12345) && pleazyng_dv_status().state==PLZ_DV_ARMED);
     e->flags&=~AV_FRAME_FLAG_CORRUPT;
+    e->flags|=AV_FRAME_FLAG_DISCARD;
+    assert(!plz_compose_timed(&f,b,e,md,12345) && !f.frameToken);
+    e->flags&=~AV_FRAME_FLAG_DISCARD;
+    b->flags|=AV_FRAME_FLAG_DISCARD;
+    assert(!plz_compose_timed(&f,b,e,md,12345) && !f.frameToken);
+    b->flags&=~AV_FRAME_FLAG_DISCARD;
     e->best_effort_timestamp=12346;
     assert(!plz_compose_timed(&f,b,e,md,12345) && pleazyng_dv_status().state==PLZ_DV_ARMED);
     e->best_effort_timestamp=AV_NOPTS_VALUE;

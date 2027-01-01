@@ -42,10 +42,8 @@ static void plz_layers_send(PlzLayers *s, const AVPacket *base, AVRational timeb
     AVPacket *unit = NULL;
     if (base) {
         if (base->pts == AV_NOPTS_VALUE) return;
-        unit = plz_el_packet(base->data, base->size, s->lengths);
+        unit = plz_el_from_packet(base, s->lengths);
         if (!unit) return;
-        unit->pts = base->pts;
-        unit->dts = base->dts;
         if (!s->decoder) {
             const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_HEVC);
             if (!codec || !(s->decoder = avcodec_alloc_context3(codec))) goto fail;
@@ -67,6 +65,12 @@ static void plz_layers_send(PlzLayers *s, const AVPacket *base, AVRational timeb
             av_frame_free(&frame);
             if (result == AVERROR(EAGAIN) || result == AVERROR_EOF) return;
             goto fail;
+        }
+        // Decode-only pictures can be references during preroll. They
+        // must not consume a presentation slot or advance the last PTS.
+        if (frame->flags & AV_FRAME_FLAG_DISCARD) {
+            av_frame_free(&frame);
+            continue;
         }
         if (s->count == 16 || frame->pts == AV_NOPTS_VALUE ||
             (s->last != AV_NOPTS_VALUE && frame->pts <= s->last)) {
