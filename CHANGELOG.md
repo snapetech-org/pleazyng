@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Browser, Vega, Roku and HarmonyOS now report library playback progress to the server as you play,
+  pause and stop. Playback retries keep progress tied to the selected copy.
+- Fixed Jellyfin session tracking for mixed-case stream links in the Flutter app, rapid title changes
+  on Xbox and special characters in conversion links on PS5.
+
 - Premiumize torrent preparation now recovers interrupted direct-link requests from the saved info hash without creating a stored cloud transfer.
 
 - Karaoke catalog entries preserve media-server disc numbers through profile storage and CSV/XML songbook exports. Search supports disc numbers and a matching filter, and partial media-server search failures no longer discard results from healthy servers.

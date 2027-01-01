@@ -303,6 +303,27 @@ def reports(catalog):
         if platform in ("switch2", "xboxSeriesS", "xboxSeriesX", "ps5", "browser", "vega", "harmonyos", "roku"):
             cases["localIptvRecording"] += (" Record /window.m3u8 and verify all 12 seconds without repeats. "
                                              "Reject /gap.m3u8. Stop during /stall.m3u8 and verify a four-second clip.")
+        if platform != "switch2":
+            cases["library"] += (
+                ". Play a Jellyfin title with two versions. Pause, seek, resume and stop. Check server "
+                "reports against the playing version and position. Compare MediaSourceId and PlaySessionId "
+                "where supplied. Record matches only, without tokens, identifiers or URLs.")
+            if platform in ("browser", "vega", "roku", "harmonyos"):
+                cases["library"] += (
+                    " Force a supported retry and switch titles. Verify one stop per started attempt, "
+                    "no progress on the previous title and no reports sent to another account.")
+            elif platform in ("xboxSeriesS", "xboxSeriesX"):
+                cases["library"] += (
+                    " Open two titles in quick succession. Delay the first response and verify the "
+                    "second title keeps its own session through conversion.")
+            elif platform == "ps5":
+                cases["library"] += (
+                    " Use a test server with a session containing +, / and &. Verify conversion "
+                    "receives one intact session value and the report contains the same value.")
+            else:
+                cases["library"] += (
+                    " Have a test server return mixed-case HLS query keys. Verify converted playback "
+                    "and probe cleanup use the server's session and source.")
         yield platform, {"model": "", "firmware": "", "build": "", "distribution": "", "display": "",
                          "platform": platform, "catalog": catalog["revision"],
                          "cases": {k: {"test": v, "status": "untested", "evidence": ""} for k, v in cases.items()}}

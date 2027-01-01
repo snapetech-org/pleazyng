@@ -28,6 +28,19 @@ class Reports(unittest.TestCase):
         self.assertIn("watchTogether", self.templates["switch2"]["cases"])
         self.assertNotIn("modeTest", self.templates["switch2"]["cases"])
 
+    def test_library_session_checks(self):
+        def instructions(platform):
+            return self.templates[platform]["cases"]["library"]["test"]
+
+        self.assertNotIn("PlaySessionId", instructions("switch2"))
+        for platform in ("browser", "vega", "roku", "harmonyos"):
+            self.assertIn("one stop per started attempt", instructions(platform))
+        for platform in ("xboxSeriesS", "xboxSeriesX"):
+            self.assertIn("Delay the first response", instructions(platform))
+        self.assertIn("one intact session value", instructions("ps5"))
+        for platform in ("android", "ios", "linux", "windows", "macos"):
+            self.assertIn("mixed-case HLS", instructions(platform))
+
     def test_distribution_coverage(self):
         catalog = json.loads((hardware.HERE.parents[1] / "docs/product/capabilities.json").read_text())
         editions = dict(hardware.edition_reports(catalog, self.templates))
