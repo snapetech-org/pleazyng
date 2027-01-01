@@ -2,6 +2,7 @@ import '../media/media_part.dart';
 import '../media/media_part_timeline.dart';
 import '../utils/jellyfin_time.dart';
 import '../utils/json_utils.dart';
+import 'jellyfin_source.dart';
 
 /// Full detail DTOs for the ordered children returned by AdditionalParts.
 /// Kept in the account-scoped item cache so downloaded playback needs no server.
@@ -16,6 +17,7 @@ class JellyfinVideoPart {
     : itemId = item['Id'] as String,
       part = MediaPart(
         id: item['Id'] as String,
+        streams: jellyfinSourceStreams(source),
         file: source['Path'] as String?,
         container: source['Container'] as String?,
         durationMs: jellyfinTicksToMs(source['RunTimeTicks'] ?? item['RunTimeTicks']),
@@ -32,18 +34,18 @@ class JellyfinMultipart {
   JellyfinMultipart._(this.files, this.parts, this.timeline);
 
   /// AdditionalParts is attached to the primary video item, not every alternate cut.
-  static JellyfinMultipart? fromItem(Map<String, dynamic> raw, int index) {
+  static JellyfinMultipart? fromItem(Map<String, dynamic> raw, int index, {List<Map<String, dynamic>>? sources}) {
     final count = flexibleInt(raw['PartCount']) ?? 1;
     if (count < 2) return null;
-    final roots = raw['MediaSources'];
-    if (roots is! List || index < 0 || index >= roots.length) return null;
-    final ownIndex = roots.indexWhere((s) => s is Map && s['Id'] == raw['Id']);
+    final roots = sources ?? jellyfinSourceRows(raw['MediaSources']);
+    if (index < 0 || index >= roots.length) return null;
+    final ownIndex = roots.indexWhere((s) => s['Id'] == raw['Id']);
     if (index != (ownIndex < 0 ? 0 : ownIndex)) return null;
     final children = raw[jellyfinAdditionalPartDetails];
     if (children is! List || children.length != count - 1) {
       throw const FormatException('Incomplete MediaBrowser video parts');
     }
-    final root = roots[index] as Map<String, dynamic>;
+    final root = roots[index];
     final files = [JellyfinVideoPart(raw, root)];
     final ids = {raw['Id']};
     for (final child in children.whereType<Map<String, dynamic>>()) {

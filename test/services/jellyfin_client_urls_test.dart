@@ -2534,6 +2534,7 @@ void main() {
           playbackInfoBody = request.body;
           return jsonResponse({
             'MediaSources': [
+              {'Id': 'SRC-1080', 'Container': 'mkv'},
               {'Id': 'src-1080'},
             ],
           });

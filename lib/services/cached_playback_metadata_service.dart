@@ -13,6 +13,7 @@ import 'jellyfin_cache_resolver.dart';
 import 'jellyfin_media_info_mapper.dart';
 import 'jellyfin_multipart.dart';
 import 'plex_mappers.dart';
+import 'jellyfin_source.dart';
 
 class CachedPlaybackMetadataService {
   const CachedPlaybackMetadataService._();
@@ -144,9 +145,9 @@ class CachedPlaybackMetadataService {
   }) async {
     final resolved = await _jellyfinRawItem(cacheServerId, itemId, backend: backend);
     final raw = resolved.raw;
-    final sources = raw['MediaSources'];
-    if (sources is! List || sources.isEmpty) return null;
-    final byId = mediaSourceId == null ? -1 : sources.indexWhere((s) => s is Map && s['Id'] == mediaSourceId);
+    final sources = jellyfinSourceRows(raw['MediaSources']);
+    if (sources.isEmpty) return null;
+    final byId = mediaSourceId == null ? -1 : jellyfinSourceIndex(sources, mediaSourceId);
     if (mediaSourceId != null && byId < 0) return null;
     final index = byId >= 0
         ? byId
@@ -154,8 +155,7 @@ class CachedPlaybackMetadataService {
         ? mediaIndex
         : 0;
     final selected = sources[index];
-    if (selected is! Map<String, dynamic>) return null;
-    final stack = JellyfinMultipart.fromItem(raw, index);
+    final stack = JellyfinMultipart.fromItem(raw, index, sources: sources);
     final timeline = stack?.at(position);
     final file = timeline == null ? null : stack!.files[timeline.currentIndex];
     final item = file?.item ?? raw;

@@ -99,6 +99,7 @@ import '../mpv/mpv.dart';
 import '../utils/codec_utils.dart';
 import '../media/tizen_playback_profile.dart';
 import '../media/webos_playback_profile.dart';
+import 'jellyfin_source.dart';
 
 part 'jellyfin_client/parts/account_preferences.dart';
 part 'jellyfin_client/parts/browse.dart';

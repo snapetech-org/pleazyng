@@ -16,7 +16,7 @@ import '../utils/json_utils.dart';
 import '../utils/resolution_label.dart';
 import 'file_info_parser.dart';
 import 'jellyfin_multipart.dart';
-import 'jellyfin_display_metadata.dart';
+import 'jellyfin_source.dart';
 
 Map<String, dynamic>? jellyfinFirstVideoStream(Object? streams) {
   if (streams is! List) return null;
@@ -224,11 +224,14 @@ class JellyfinMappers {
         ? const <String>[]
         : <String>[seriesBackdropPath];
 
-    final versions = _mediaVersions(item['MediaSources']);
+    final sources = jellyfinSourceRows(
+      item['MediaSources'],
+    ).where((s) => s['Id'] is String && (s['Id'] as String).isNotEmpty).toList(growable: false);
+    final versions = _mediaVersions(sources);
     JellyfinMultipart? multipart;
     if (versions != null && item[jellyfinAdditionalPartDetails] is List) {
       for (var i = 0; i < versions.length; i++) {
-        multipart = JellyfinMultipart.fromItem(item, i);
+        multipart = JellyfinMultipart.fromItem(item, i, sources: sources);
         if (multipart != null) {
           versions[i] = versions[i].copyWith(parts: multipart.parts);
           break;
@@ -563,14 +566,11 @@ class JellyfinMappers {
     return _itemImagePath(id, 'Primary', tag: tag);
   }
 
-  static List<MediaVersion>? _mediaVersions(Object? sources) {
-    if (sources is! List) return null;
+  static List<MediaVersion>? _mediaVersions(List<Map<String, dynamic>> sources) {
     final result = <MediaVersion>[];
     for (final src in sources) {
-      if (src is! Map<String, dynamic>) continue;
-      final id = src['Id'] as String?;
-      if (id == null || id.isEmpty) continue;
-      final streams = _mediaStreams(src['MediaStreams'], source: src);
+      final id = src['Id'] as String;
+      final streams = jellyfinSourceStreams(src);
       result.add(
         jellyfinMediaSourceToVersion(
           src,
@@ -585,70 +585,6 @@ class JellyfinMappers {
       );
     }
     return nullIfEmptyList(result);
-  }
-
-  static List<MediaStream> _mediaStreams(Object? raw, {Map<String, dynamic>? source}) {
-    if (raw is! List) return const [];
-    final result = <MediaStream>[];
-    final defaultAudioStreamIndex = flexibleInt(source?['DefaultAudioStreamIndex']);
-    final defaultSubtitleStreamIndex = flexibleInt(source?['DefaultSubtitleStreamIndex']);
-    for (final s in raw) {
-      if (s is! Map<String, dynamic>) continue;
-      final f = parseJellyfinStreamFields(s, fallbackIndex: result.length);
-      final kind = switch (f.type) {
-        'video' => MediaStreamKind.video,
-        'audio' => MediaStreamKind.audio,
-        'subtitle' => MediaStreamKind.subtitle,
-        _ => MediaStreamKind.unknown,
-      };
-      final isVideo = kind == MediaStreamKind.video;
-      final isDolbyVision = isVideo && jellyfinVideoStreamIsDolbyVision(s);
-      result.add(
-        MediaStream(
-          id: '${f.index}',
-          kind: kind,
-          externalVideo: isVideo && flexibleBool(s['IsExternal']),
-          index: f.index,
-          codec: f.codec,
-          language: f.language,
-          languageCode: f.languageCode,
-          title: f.title,
-          displayTitle: f.displayTitle,
-          selected: _jellyfinStreamSelected(
-            kind,
-            f,
-            defaultAudioStreamIndex: defaultAudioStreamIndex,
-            defaultSubtitleStreamIndex: defaultSubtitleStreamIndex,
-          ),
-          isDefault: f.isDefault,
-          channels: f.channels,
-          frameRate: f.frameRate,
-          hdrType: isVideo
-              ? MediaHdrType.fromTags(s['VideoRangeType'], s['ColorTransfer'], secondary: s['VideoRange'])
-              : null,
-          hdr: isVideo && jellyfinVideoStreamIsHdr(source ?? const <String, dynamic>{}, s),
-          dolbyVision: isDolbyVision,
-          dolbyVisionProfile: isDolbyVision ? jellyfinDolbyVisionProfile(s) : null,
-          interlaced: isVideo ? flexibleBoolNullable(s['IsInterlaced']) : null,
-          forced: f.isForced,
-          sidecarPath: f.isExternalFile ? f.deliveryUrl : null,
-        ),
-      );
-    }
-    return result;
-  }
-
-  static bool _jellyfinStreamSelected(
-    MediaStreamKind kind,
-    JellyfinStreamFields stream, {
-    int? defaultAudioStreamIndex,
-    int? defaultSubtitleStreamIndex,
-  }) {
-    return switch (kind) {
-      MediaStreamKind.audio when defaultAudioStreamIndex != null => stream.index == defaultAudioStreamIndex,
-      MediaStreamKind.subtitle when defaultSubtitleStreamIndex != null => stream.index == defaultSubtitleStreamIndex,
-      _ => stream.isDefault,
-    };
   }
 
   static String? _selfImagePath(String id, Map<String, dynamic> item, String type) {

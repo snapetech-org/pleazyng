@@ -139,6 +139,7 @@ void main() {
       final movie = (await client.fetchItem('one'))!;
       expect(details, ['one', 'two']);
       expect(movie.durationMs, 30000);
+      expect(movie.mediaVersions!.single.parts.map((p) => p.streams.first.codec), ['h264', 'h264']);
       expect(movie.viewOffsetMs, 13000);
       final result = await client.getPlaybackInitialization(
         PlaybackInitializationOptions(
@@ -336,6 +337,46 @@ void main() {
       expect(mid!.selectedSourceId, 'src-B');
       expect(mid.container, 'mp4');
       client.close();
+    });
+
+    test('malformed rows cannot shift the selected version or discard its stream metadata', () async {
+      final client = buildClient(
+        jsonEncode({
+          'Id': 'reordered',
+          'Type': 'Movie',
+          'MediaSources': [
+            null,
+            {'Id': 'SRC-A'},
+            'bad',
+            {
+              'Id': 'src-a',
+              'DefaultAudioStreamIndex': 0,
+              'MediaStreams': [
+                {'Type': 'Video', 'Index': 2, 'IsExternal': true, 'Codec': 'vp9'},
+                {
+                  'Type': 'Video',
+                  'Index': 3,
+                  'IsDefault': true,
+                  'Codec': 'hevc',
+                  'VideoRangeType': 'DOVI',
+                  'DvProfile': 8,
+                  'IsInterlaced': false,
+                },
+                {'Type': 'Audio', 'Index': 0, 'Codec': 'aac'},
+              ],
+            },
+          ],
+        }),
+      );
+      addTearDown(client.close);
+      final bundle = (await client.fetchPlaybackBundle('reordered', sourceId: 'src-a'))!;
+      expect(bundle.selectedSourceIndex, 1);
+      final version = bundle.availableVersions[bundle.selectedSourceIndex];
+      expect(version.id, bundle.selectedSourceId);
+      expect(version.playbackVideo()?.dolbyVisionProfile, 8);
+      expect(version.playbackVideo()?.interlaced, false);
+      expect(version.parts.single.streams.last.selected, isTrue);
+      expect((await client.fetchPlaybackBundle('reordered', sourceIndex: 1))!.selectedSourceId, 'src-a');
     });
 
     test('selects sourceId before sourceIndex when both are provided', () async {

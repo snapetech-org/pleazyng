@@ -803,15 +803,10 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     if (sources is! List || sources.isEmpty) return null;
     final requestedSourceId = selectedSourceId?.trim();
     if (requestedSourceId != null && requestedSourceId.isNotEmpty) {
-      for (final source in sources) {
-        if (source is! Map<String, dynamic>) {
-          throw const FormatException('Malformed Jellyfin PlaybackInfo media source');
-        }
-        final sourceId = source['Id'];
-        if (sourceId is String && sourceId.toLowerCase() == requestedSourceId.toLowerCase()) {
-          return source;
-        }
-      }
+      final rows = jellyfinSourceRows(sources);
+      final index = jellyfinSourceIndex(rows, requestedSourceId);
+      if (index >= 0) return rows[index];
+      if (rows.length != sources.length) throw const FormatException('Malformed Jellyfin PlaybackInfo media source');
       return null;
     }
     final first = sources.first;
@@ -1008,14 +1003,14 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     String? preferredSignature,
     String? preferredName,
   }) {
-    final sources = raw['MediaSources'];
-    if (sources is! List || sources.isEmpty) return null;
+    final sources = jellyfinSourceRows(raw['MediaSources']);
+    if (sources.isEmpty) return null;
     final availableVersions = jellyfinSourcesToVersions(sources);
     var index = sourceIndex;
     final requestedSourceId = sourceId?.trim();
     var resolvedBySourceId = false;
     if (requestedSourceId != null && requestedSourceId.isNotEmpty) {
-      final byId = sources.indexWhere((source) => source is Map<String, dynamic> && source['Id'] == requestedSourceId);
+      final byId = jellyfinSourceIndex(sources, requestedSourceId);
       if (byId >= 0) {
         index = byId;
         resolvedBySourceId = true;
@@ -1036,8 +1031,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     }
     if (index < 0 || index >= sources.length) index = 0;
     final source = sources[index];
-    if (source is! Map<String, dynamic>) return null;
-    final multipart = JellyfinMultipart.fromItem(raw, index);
+    final multipart = JellyfinMultipart.fromItem(raw, index, sources: sources);
     if (multipart != null) availableVersions[index] = availableVersions[index].copyWith(parts: multipart.parts);
     if ((multipart != null || (flexibleInt(raw['PartCount']) ?? 1) == 1) && raw['Id'] is String) {
       final key = (cacheServerId, raw['Id'] as String);
@@ -1427,10 +1421,10 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       } catch (_) {
         // best-effort: Single-file and live sessions can be reported without metadata.
       }
-      final sources = raw?['MediaSources'];
-      if (raw != null && raw[jellyfinAdditionalPartDetails] is List && sources is List) {
-        final own = sources.indexWhere((source) => source is Map && source['Id'] == itemId);
-        stack = JellyfinMultipart.fromItem(raw, own < 0 ? 0 : own);
+      final sources = jellyfinSourceRows(raw?['MediaSources']);
+      if (raw != null && raw[jellyfinAdditionalPartDetails] is List && sources.isNotEmpty) {
+        final own = sources.indexWhere((source) => source['Id'] == itemId);
+        stack = JellyfinMultipart.fromItem(raw, own < 0 ? 0 : own, sources: sources);
       }
     }
     if (stack == null) return (itemId: itemId, sourceId: sourceId, position: position);

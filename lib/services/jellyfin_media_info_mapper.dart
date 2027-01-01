@@ -6,6 +6,7 @@ import '../utils/json_utils.dart';
 import 'file_info_parser.dart';
 import 'jellyfin_display_metadata.dart';
 import 'jellyfin_mappers.dart';
+import 'jellyfin_source.dart';
 
 /// Translate a Jellyfin `MediaSource` JSON object into [MediaSourceInfo] so the
 /// existing Plex-shaped track picker can render readable labels and the
@@ -272,6 +273,7 @@ List<MediaVersion> jellyfinSourcesToVersions(List<dynamic> sources) {
     versions.add(
       jellyfinMediaSourceToVersion(
         src,
+        streams: jellyfinSourceStreams(src),
         versionId: sourceId.isNotEmpty ? sourceId : i.toString(),
         partId: i.toString(),
         streamPath: sourceId,
