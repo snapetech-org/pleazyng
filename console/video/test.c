@@ -141,8 +141,12 @@ int main(void) {
         attach_rpu(b);
         AVFrame *ref=av_frame_clone(b);
         s.picture[s.count++]=frame(size,99,600);
+        // A decoder-corrected timestamp contradicts this apparent match.
+        s.picture[s.count++]=frame(size,100,600);
+        s.picture[1]->best_effort_timestamp=101;
         s.picture[s.count++]=frame(size,101,520);
         assert(!plz_layers_apply(&s,b) && s.count==1);
+        assert(!s.composed && plz_row(b,0,0)[0]==400);
         b->best_effort_timestamp=b->pts=101;
         // Compare the actual pitched Switch queue against the 10-bit path.
         uint8_t y[19*16],uv[19*8];

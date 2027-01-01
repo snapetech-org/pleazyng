@@ -901,6 +901,11 @@ static int plz_fel_pair_valid(const AVFrame *b,const AVFrame *e){
        b->width<=0 || b->height<=0 || b->format!=AV_PIX_FMT_YUV420P10LE || e->format!=b->format ||
        (b->width|b->height)&1 || b->width>4096 || b->height>2160 ||
        b->decode_error_flags || (b->flags&AV_FRAME_FLAG_CORRUPT))return 0;
+    // The queue matched the EL by packet PTS. A conflicting decoder
+    // timestamp can put that residual on the wrong base picture. Calls
+    // with a single surface only check its pixel layout.
+    if(b!=e && e->best_effort_timestamp!=AV_NOPTS_VALUE &&
+       e->best_effort_timestamp!=e->pts)return 0;
     for(int i=0;i<3;i++){
         if(!b->data[i] || !e->data[i] || b->linesize[i]<2*(b->width>>!!i) ||
            e->linesize[i]<2*(e->width>>!!i) ||

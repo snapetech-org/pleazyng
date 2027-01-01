@@ -597,6 +597,9 @@ int main(int argc,char **argv){
     assert(!plz_compose(&f,b,e,md));
     assert(!plz_compose_timed(&f,b,e,md,12345) && pleazyng_dv_status().state==PLZ_DV_ARMED);
     e->flags&=~AV_FRAME_FLAG_CORRUPT;
+    e->best_effort_timestamp=12346;
+    assert(!plz_compose_timed(&f,b,e,md,12345) && pleazyng_dv_status().state==PLZ_DV_ARMED);
+    e->best_effort_timestamp=AV_NOPTS_VALUE;
     assert(plz_compose_timed(&f,b,e,md,12345));
     assert(pleazyng_dv_status().state==PLZ_DV_UNSUPPORTED_METADATA);
 #if LIBAVUTIL_VERSION_MAJOR >= 59
