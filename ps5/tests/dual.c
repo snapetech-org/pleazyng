@@ -22,11 +22,24 @@ int main(int argc,char **argv){
     assert(sd);
     AVDOVIDecoderConfigurationRecord *dv=(void*)sd->data;
     *dv=(AVDOVIDecoderConfigurationRecord){.dv_profile=7,.dv_version_major=1,.el_present_flag=1,.rpu_present_flag=1};
+    // An incomplete base record must not be replaced as though absent.
+    AVCodecParameters *base=ctx->streams[0]->codecpar;
+    AVPacketSideData *shortRecord=av_packet_side_data_new(&base->coded_side_data,&base->nb_coded_side_data,
+        AV_PKT_DATA_DOVI_CONF,1,0);
+    assert(shortRecord);
+    assert(plz_find_el(ctx,0,1)<0 && shortRecord->size==1);
+    av_packet_side_data_remove(base->coded_side_data,&base->nb_coded_side_data,AV_PKT_DATA_DOVI_CONF);
+    dv->dv_bl_signal_compatibility_id=4;
+    assert(plz_find_el(ctx,0,1)<0 && !plz_dv_config(base));
+    dv->dv_bl_signal_compatibility_id=0;
     dv->bl_present_flag=1;assert(plz_find_el(ctx,0,1)==-1);dv->bl_present_flag=0;
     assert(plz_find_el(ctx,0,1)==1 && plz_dv_config(ctx->streams[0]->codecpar)->bl_present_flag);
     AVDOVIDecoderConfigurationRecord *bc=(void*)plz_dv_config(ctx->streams[0]->codecpar);
     bc->el_present_flag=bc->rpu_present_flag=0;
     bc->dv_level=9;
+    bc->dv_bl_signal_compatibility_id=dv->dv_bl_signal_compatibility_id=4;
+    assert(plz_find_el(ctx,0,1)<0 && !bc->el_present_flag);
+    bc->dv_bl_signal_compatibility_id=0;
     dv->dv_bl_signal_compatibility_id=6;
     assert(plz_find_el(ctx,0,0)==1 && !bc->el_present_flag && !bc->rpu_present_flag);
     assert(plz_find_el(ctx,0,1)==1 && bc->el_present_flag && bc->rpu_present_flag);

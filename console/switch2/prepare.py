@@ -125,8 +125,8 @@ edit("video.c", ".hdr = hdr, .hdr_peak = hdr_peak,", ".hdr = hdr, .hdr_peak = hd
 edit("video.c", "return v->description;", "return v->shown.plz.used ? (v->shown.plz.residual ? v->enhanced : v->mapped) : v->description;")
 edit("video.c", "    openHdr(v, par);", r"""
     const AVPacketSideData *dv = av_packet_side_data_get(par->coded_side_data, par->nb_coded_side_data, AV_PKT_DATA_DOVI_CONF);
-    if (dv) {
-        const AVDOVIDecoderConfigurationRecord *r = dv->size >= sizeof(*r) ? (const void *)dv->data : NULL;
+    if (dv || plz_dolby_sample_entry(par->codec_tag)) {
+        const AVDOVIDecoderConfigurationRecord *r = dv && dv->size >= sizeof(*r) ? (const void *)dv->data : NULL;
         const bool can_map = g_fel_auto && !max_threads && g_hdr_convert && plzHdrShaderReady() &&
                              par->codec_id == AV_CODEC_ID_HEVC;
         const bool profile5 = plz_profile5(r) && can_map;

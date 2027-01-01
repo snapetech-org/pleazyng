@@ -17,6 +17,15 @@ required. HDR-to-SDR still requires tone and gamut mapping.
 
 ### Selection and recovery
 
+A Dolby sample entry or positive enhancement-layer or RPU flag can identify
+Dolby material even when the server omits the profile. Keep these tracks
+out of ordinary HDR and SDR retry slots. A tag alone cannot establish a
+compatible base or qualify native output. Xbox and Switch 2 check the
+compressed sample entry before treating unconfigured PQ as ordinary HDR.
+PS5 split-track pairing accepts a missing compatibility ID or Blu-ray ID 6
+on each Profile 7 track. A truncated record or any other explicit ID leaves
+the original base untouched.
+
 The player keeps three facts separate for each open. The source carries the
 Dolby profile and the base compatibility ID. The server decision describes
 whether it copied or encoded the video. For encodes, the HLS master describes

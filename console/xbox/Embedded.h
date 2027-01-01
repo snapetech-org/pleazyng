@@ -174,9 +174,10 @@ struct Decoder {
         auto params=fmt->streams[selected]->codecpar;
         bool tagged=av_packet_side_data_get(params->coded_side_data,params->nb_coded_side_data,
                                             AV_PKT_DATA_DOVI_CONF)!=nullptr;
+        require(tagged || !plz_dolby_sample_entry(params->codec_tag));
         if(tagged) {
             auto side=av_packet_side_data_get(params->coded_side_data,params->nb_coded_side_data,AV_PKT_DATA_DOVI_CONF);
-            require(side->size>=sizeof(AVDOVIDecoderConfigurationRecord));
+            require(side->data && side->size>=sizeof(AVDOVIDecoderConfigurationRecord));
             profile=reinterpret_cast<const AVDOVIDecoderConfigurationRecord*>(side->data)->dv_profile;
         }
         bool basePQ=autoFEL&&sdr&&!tagged&&params->codec_id==AV_CODEC_ID_HEVC&&
@@ -195,7 +196,7 @@ struct Decoder {
         require(period>=((pane||tagged||basePQ)?160000:300000)&&period<=520000);
         auto sd=av_packet_side_data_get(p->coded_side_data,p->nb_coded_side_data,AV_PKT_DATA_DOVI_CONF);
         if(sd) {
-            require(sd->size>=sizeof(AVDOVIDecoderConfigurationRecord));
+            require(sd->data && sd->size>=sizeof(AVDOVIDecoderConfigurationRecord));
             auto dv=reinterpret_cast<const AVDOVIDecoderConfigurationRecord*>(sd->data);
             profile=dv->dv_profile;
             require(autoFEL&&p->codec_id==AV_CODEC_ID_HEVC&&

@@ -32,6 +32,19 @@ struct MotionBudget {
     }
 };
 
+// Lowercase server codec strings can carry profile and level suffixes.
+// Presence alone permits recovery, never native output negotiation.
+constexpr bool dolbyTag(std::wstring_view tag) {
+    auto first=tag.find_first_not_of(L" \t\r\n");
+    if(first==tag.npos)return false;
+    tag=tag.substr(first,tag.find_last_not_of(L" \t\r\n")-first+1);
+    if(tag==L"dovi" || tag==L"dolbyvision" || tag==L"dolby vision" ||
+       tag==L"dolby-vision" || tag==L"dolby_vision")return true;
+    if(tag.size()>4 && tag[4]!=L'.' && tag[4]!=L'/')return false;
+    auto code=tag.substr(0,4);
+    return code==L"dvhe" || code==L"dvh1" || code==L"dvav" || code==L"dva1" || code==L"dav1";
+}
+
 // Lowercase subtype of the selected, fully supported compressed video
 // track. HEVC and P010 alone must never select a Dolby Vision HDMI mode.
 constexpr bool nativeTrack(unsigned profile,std::wstring_view subtype,bool complete) {
@@ -68,7 +81,7 @@ constexpr Path select(Source s, Capabilities c) {
     if (s.width > 3840 || s.height > 2160 ||
         ((s.width > 1920 || s.height > 1080) && !c.uhd) ||
         (s.hevc && !c.main10)) return recover;
-    if (s.profile || s.dolby) {
+    if (s.profile || s.dolby || s.rpu || s.el || s.compatibility) {
         // The OS player never exposes a decoded enhancement plane. Only
         // negotiate bases identified by the container or server metadata.
         if (!c.automatic || !s.hevc || !s.rpu) return recover;

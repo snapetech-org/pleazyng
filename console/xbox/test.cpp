@@ -33,6 +33,13 @@ constexpr bool routes_work() {
     if (!(select(s,c)==Path::convert)) return false;
     s={1920,1080};
     if (!(select(s,c)==Path::original)) return false;
+    s.rpu=true;
+    if(select(s,c)!=Path::convert)return false;
+    s.rpu=false;s.el=true;
+    if(select(s,c)!=Path::convert)return false;
+    s.el=false;s.compatibility=1;
+    if(select(s,c)!=Path::convert)return false;
+    s.compatibility=0;
     s.hevc=true; s.transfer=Transfer::pq;
     if(select(s,c)!=Path::convert)return false;
     c.automatic=true;
@@ -44,6 +51,9 @@ constexpr bool routes_work() {
     return true;
 }
 static_assert(routes_work());
+static_assert(dolbyTag(L" dvhe.05.06 ") && dolbyTag(L"dvh1") && dolbyTag(L"dav1.10.08"));
+static_assert(dolbyTag(L"dvav") && dolbyTag(L"dva1") && dolbyTag(L"dolby vision"));
+static_assert(!dolbyTag(L"dvhevc") && !dolbyTag(L"hvc1") && !dolbyTag(L" "));
 static_assert(retryPaneDecoder(PanePath::embedded,true,false,0));
 static_assert(!retryPaneDecoder(PanePath::embedded,true,true,0));
 static_assert(!retryPaneDecoder(PanePath::embedded,false,false,0));

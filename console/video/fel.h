@@ -114,6 +114,18 @@ static AVFrame *plz_layers_take(PlzLayers *s, AVFrame *b) {
     return e;
 }
 
+// A Dolby sample entry without a configuration record does not establish
+// a usable base. In particular, its PQ tags cannot rule out Profile 5.
+static inline int plz_dolby_sample_entry(uint32_t tag) {
+    for (unsigned shift=0; shift<32; shift+=8) {
+        unsigned ch=(tag>>shift)&255;
+        if (ch>='A' && ch<='Z') tag |= 32u<<shift;
+    }
+    return tag==MKTAG('d','v','h','e') || tag==MKTAG('d','v','h','1') ||
+           tag==MKTAG('d','v','a','v') || tag==MKTAG('d','v','a','1') ||
+           tag==MKTAG('d','a','v','1');
+}
+
 static inline int plz_profile5(const AVDOVIDecoderConfigurationRecord *dv) {
     return dv && dv->dv_profile==5 && dv->rpu_present_flag && dv->bl_present_flag &&
            !dv->el_present_flag && !dv->dv_bl_signal_compatibility_id;

@@ -11,7 +11,14 @@
 static const AVDOVIDecoderConfigurationRecord *plz_dv_config(const AVCodecParameters *p){
     const AVPacketSideData *sd=av_packet_side_data_get(p->coded_side_data,
         p->nb_coded_side_data,AV_PKT_DATA_DOVI_CONF);
-    return sd && sd->size>=sizeof(AVDOVIDecoderConfigurationRecord)?(const void*)sd->data:NULL;
+    return sd && sd->data && sd->size>=sizeof(AVDOVIDecoderConfigurationRecord)?(const void*)sd->data:NULL;
+}
+
+// Older split tracks may omit the compatibility ID. An explicit ID must
+// describe the Profile 7 HDR10 base, even when both tracks agree.
+static int plz_split_p7(const AVDOVIDecoderConfigurationRecord *r){
+    return r && r->dv_profile==7 &&
+           (!r->dv_bl_signal_compatibility_id || r->dv_bl_signal_compatibility_id==6);
 }
 
 // Do not guess from resolution alone. Alternate encodes and adaptive
@@ -22,7 +29,8 @@ static int plz_find_el(AVFormatContext *fmt,int video,int attach){
     if(bl->codec_id!=AV_CODEC_ID_HEVC || bl->width<2 || bl->height<2 ||
        ((bl->width|bl->height)&1) || bl->width>4096 || bl->height>2160)return -1;
     const AVDOVIDecoderConfigurationRecord *bc=plz_dv_config(bl);
-    if(bc && (bc->dv_profile!=7 || !bc->bl_present_flag))return -1;
+    if(!bc && av_packet_side_data_get(bl->coded_side_data,bl->nb_coded_side_data,AV_PKT_DATA_DOVI_CONF))return -1;
+    if(bc && (!plz_split_p7(bc) || !bc->bl_present_flag))return -1;
     int index=-1;
     for(unsigned i=0;i<fmt->nb_streams;i++){
         AVStream *st=fmt->streams[i];
@@ -30,7 +38,7 @@ static int plz_find_el(AVFormatContext *fmt,int video,int attach){
         const AVCodecParameters *p=st->codecpar;
         if(p->codec_id!=AV_CODEC_ID_HEVC)continue;
         const AVDOVIDecoderConfigurationRecord *ec=plz_dv_config(p);
-        if(index!=-1 || !ec || ec->dv_profile!=7 || !ec->el_present_flag ||
+        if(index!=-1 || !plz_split_p7(ec) || !ec->el_present_flag ||
            ec->bl_present_flag || !ec->rpu_present_flag ||
            ((p->width|p->height)&1))return -1;
         int full=p->width==bl->width && p->height==bl->height;
@@ -39,12 +47,10 @@ static int plz_find_el(AVFormatContext *fmt,int video,int attach){
         index=(int)i;
     }
     if(index<0)return -1;
-    const AVDOVIDecoderConfigurationRecord *ec=plz_dv_config(fmt->streams[index]->codecpar);
-    if(bc && bc->dv_bl_signal_compatibility_id && ec->dv_bl_signal_compatibility_id &&
-       bc->dv_bl_signal_compatibility_id!=ec->dv_bl_signal_compatibility_id)return -1;
     // The decoder sees a single, joined packet stream. A base-only dvcC
     // may already exist, in which case preserve its level and compatibility.
     if(attach){
+        const AVDOVIDecoderConfigurationRecord *ec=plz_dv_config(fmt->streams[index]->codecpar);
         AVDOVIDecoderConfigurationRecord joined=bc?*bc:*ec;
         joined.bl_present_flag=joined.el_present_flag=joined.rpu_present_flag=1;
         if(!joined.dv_bl_signal_compatibility_id)

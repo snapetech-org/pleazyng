@@ -109,6 +109,14 @@ static void test_main10(void) {
 }
 
 int main(void) {
+    assert(plz_dolby_sample_entry(MKTAG('D','V','H','E')));
+    assert(plz_dolby_sample_entry(MKTAG('d','v','h','1')));
+    assert(plz_dolby_sample_entry(MKTAG('d','v','a','v')));
+    assert(plz_dolby_sample_entry(MKTAG('D','V','A','1')));
+    assert(plz_dolby_sample_entry(MKTAG('d','a','v','1')));
+    assert(!plz_dolby_sample_entry(MKTAG('h','v','c','1')));
+    assert(!plz_dolby_sample_entry(MKTAG('a','v','0','1')));
+    assert(!plz_dolby_sample_entry(0));
     test_main10();
     test_single();
     game_test();
