@@ -201,6 +201,42 @@ def media(folder):
         ffmpeg(folder, "-xerror", "-i", name, "-enc_time_base:v", "1:90000", "-f", "null", "-")
 
 
+ENCODER_CLIENTS = {"browser", "vega", "roku", "harmonyos", "xboxSeriesS", "xboxSeriesX", "switch2", "ps5"}
+
+
+def encoder_form(platform):
+    fields = ["directReleases", "failedReleases", "wrongTargetReleases", "jobsBefore", "jobsAfter",
+              "otherBeforeMs", "otherAfterMs"]
+    if platform in ENCODER_CLIENTS:
+        fields.extend(["normalReleases", "replacementBeforeMs", "replacementAfterMs"])
+    if platform == "ps5":
+        fields.append("reopenReleases")
+    if platform == "switch2":
+        fields.append("audioReleases")
+    return dict.fromkeys(fields)
+
+
+def check_encoders(platform, data):
+    # Accept only the expected numeric measurements. Never echo submitted
+    # field names, identifiers or values in an error or in a review.
+    if not isinstance(data, dict) or data.keys() != encoder_form(platform).keys():
+        raise ValueError("Use the unmodified platform encoder form")
+    if any(type(value) is not int or not 0 <= value <= 2**53 - 1 for value in data.values()):
+        raise ValueError("Complete every encoder field with a nonnegative integer")
+    issues = []
+    for field, count in (("directReleases", 0), ("failedReleases", 1), ("wrongTargetReleases", 0),
+                         ("normalReleases", 1), ("reopenReleases", 0), ("audioReleases", 1)):
+        if field in data and data[field] != count:
+            issues.append(f"{field} should be {count}")
+    before = 3 if platform in ENCODER_CLIENTS else 2
+    if data["jobsBefore"] != before or data["jobsAfter"] != before - 1:
+        issues.append("Expected exactly the test jobs and only the abandoned job to end")
+    for stream in ("other", "replacement"):
+        if stream + "BeforeMs" in data and data[stream + "AfterMs"] <= data[stream + "BeforeMs"]:
+            issues.append(f"The {stream} stream did not advance")
+    return issues
+
+
 def reports(catalog):
     for platform in dict.fromkeys([*catalog["platforms"], "freebsd"]):
         cases = dict(CASES)
@@ -303,7 +339,12 @@ def reports(catalog):
         if platform in ("switch2", "xboxSeriesS", "xboxSeriesX", "ps5", "browser", "vega", "harmonyos", "roku"):
             cases["localIptvRecording"] += (" Record /window.m3u8 and verify all 12 seconds without repeats. "
                                              "Reject /gap.m3u8. Stop during /stall.m3u8 and verify a four-second clip.")
-        if platform != "switch2":
+        if platform == "switch2":
+            cases["library"] += (
+                ". Check PlaySessionId across pause, seek and rapid title changes with mixed-case HLS keys. "
+                "Use a session containing reserved characters. Verify the same decoded value in the "
+                "report and encoder release. Record only whether they match.")
+        else:
             cases["library"] += (
                 ". Play a Jellyfin title with two versions. Pause, seek, resume and stop. Check server "
                 "reports against the playing version and position. Compare MediaSourceId and PlaySessionId "
@@ -324,7 +365,7 @@ def reports(catalog):
                 cases["library"] += (
                     " Have a test server return mixed-case HLS query keys. Verify converted playback "
                     "and probe cleanup use the server's session and source.")
-        if platform in ("browser", "vega", "roku", "harmonyos", "xboxSeriesS", "xboxSeriesX"):
+        if platform in ENCODER_CLIENTS:
             cases["encoderRelease"] = (
                 "Use a controlled Plex, Jellyfin or Emby server. Start two independent conversions. "
                 "Delay cleanup of the first while opening its replacement. Verify only the first job "
@@ -335,11 +376,20 @@ def reports(catalog):
                 cases["encoderRelease"] += (
                     " Close and reopen a saved multiview layout. Verify fresh sessions per converted pane "
                     "and no disruption to adjacent panes when one ends.")
-        elif platform not in ("ps5", "switch2"):
+            elif platform == "ps5":
+                cases["encoderRelease"] += (
+                    " Set a foreground bitrate limit and switch audio during conversion. Verify no release "
+                    "on an internal reopen, then one release when leaving the title.")
+            elif platform == "switch2":
+                cases["encoderRelease"] += (
+                    " Change the converted audio track while video continues. Verify the audio job ends "
+                    "independently. Cancel a failed open and check the previous timeline stays intact.")
+        else:
             cases["encoderRelease"] = (
                 "Reject a Jellyfin or Emby Dolby Vision compatibility manifest after conversion starts. "
                 "Fail the stop report and verify the rejected probe still releases its own encoder. "
                 "Check a concurrent job survives and accepted manifests continue playing. Record counts only.")
+        cases["encoderRelease"] += " Run the kit's encoders check on redacted observations."
         yield platform, {"model": "", "firmware": "", "build": "", "distribution": "", "display": "",
                          "platform": platform, "catalog": catalog["revision"],
                          "cases": {k: {"test": v, "status": "untested", "evidence": ""} for k, v in cases.items()}}
@@ -1110,6 +1160,9 @@ def main():
     generated = server.add_mutually_exclusive_group()
     generated.add_argument("--grid", choices=("hevc", "h264", "pq"), help="Four distinct 31-minute UHD videos with audio")
     generated.add_argument("--long", choices=("hevc", "h264"), help="Build and serve a temporary 31-minute UHD test")
+    encoders = commands.add_parser("encoders", help="Check redacted conversion release observations")
+    encoders.add_argument("platform")
+    encoders.add_argument("file", type=Path)
     stats = commands.add_parser("counters")
     stats.add_argument("file", type=Path)
     stats.add_argument("--expect", nargs="+", choices=("fel", "rpuOnly", "tenBit", "baseTenBit", "hevcHardware", "hevcSoftware", "toneMapped", "nativeHdr", "d3d11va", "gpu", "midpoints"), default=[])
@@ -1153,7 +1206,9 @@ def main():
         (out / "editions").mkdir()
         for edition, data in editions.items():
             write_json(out / "editions" / (edition + ".json"), data)
+        (out / "encoders").mkdir()
         for platform, data in templates.items():
+            write_json(out / "encoders" / (platform + ".json"), encoder_form(platform))
             write_json(out / "reports" / (platform + ".json"), data)
         shutil.copy2(__file__, out)
         shutil.copy2(root / "scripts/dv_lab.py", out)
@@ -1163,6 +1218,14 @@ def main():
                    "media": {p.name: digest(p) for p in sorted((out / "media").iterdir())}})
         with serve_files(out.resolve(), json.loads((out / "manifest.json").read_text()), "127.0.0.1", 0):
             pass
+    elif args.action == "encoders":
+        manifest = json.loads((HERE / "manifest.json").read_text())
+        if args.platform not in manifest["templates"]:
+            raise ValueError("Unknown platform for this kit")
+        issues = check_encoders(args.platform, json.loads(args.file.read_text(encoding="utf-8-sig")))
+        print(json.dumps({"platform": args.platform, "kitRevision": manifest["revision"], "review": issues,
+                          "evidence": "Operator observations only", "physicalOutputVerified": False}, indent=2))
+        return 2 if issues else 0
     elif args.action == "matrix":
         manifest = json.loads((HERE / "manifest.json").read_text())
         results = edition_matrix(manifest["editions"], (json.loads(p.read_text(encoding="utf-8-sig")) for p in args.reports))

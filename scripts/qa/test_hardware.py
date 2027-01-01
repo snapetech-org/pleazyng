@@ -32,7 +32,7 @@ class Reports(unittest.TestCase):
         def instructions(platform):
             return self.templates[platform]["cases"]["library"]["test"]
 
-        self.assertNotIn("PlaySessionId", instructions("switch2"))
+        self.assertIn("PlaySessionId", instructions("switch2"))
         for platform in ("browser", "vega", "roku", "harmonyos"):
             self.assertIn("one stop per started attempt", instructions(platform))
         for platform in ("xboxSeriesS", "xboxSeriesX"):
@@ -45,17 +45,47 @@ class Reports(unittest.TestCase):
         catalog = json.loads((hardware.HERE.parents[1] / "docs/product/capabilities.json").read_text())
         for report in [*self.templates.values(), *dict(hardware.edition_reports(catalog, self.templates)).values()]:
             platform = report["platform"]
-            if platform in ("ps5", "switch2"):
-                self.assertNotIn("encoderRelease", report["cases"])
-                continue
             case = report["cases"]["encoderRelease"]
             self.assertEqual(case["status"], "untested")
             if platform in ("xboxSeriesS", "xboxSeriesX"):
                 self.assertIn("fresh sessions per converted pane", case["test"])
+            elif platform == "ps5":
+                self.assertIn("internal reopen", case["test"])
+            elif platform == "switch2":
+                self.assertIn("converted audio", case["test"])
             elif platform in ("browser", "vega", "roku", "harmonyos"):
                 self.assertIn("before the first frame", case["test"])
             else:
                 self.assertIn("rejected probe", case["test"])
+
+    def test_encoder_observations(self):
+        for platform in self.templates:
+            with self.subTest(platform=platform):
+                data = hardware.encoder_form(platform)
+                with self.assertRaises(ValueError):
+                    hardware.check_encoders(platform, data)
+                full = "normalReleases" in data
+                data.update(directReleases=0, failedReleases=1, wrongTargetReleases=0,
+                            jobsBefore=3 if full else 2, jobsAfter=2 if full else 1,
+                            otherBeforeMs=20, otherAfterMs=21)
+                if full:
+                    data.update(normalReleases=1, replacementBeforeMs=1, replacementAfterMs=2)
+                if platform == "ps5":
+                    data["reopenReleases"] = 0
+                if platform == "switch2":
+                    data["audioReleases"] = 1
+                self.assertEqual(hardware.check_encoders(platform, data), [])
+                for field in data:
+                    bad = 100 if field.endswith("BeforeMs") else 0 if data[field] else 1
+                    self.assertTrue(hardware.check_encoders(platform, {**data, field: bad}), field)
+
+    def test_encoder_forms_reject_partial_or_identifying_input(self):
+        form = hardware.encoder_form("linux")
+        for bad in (None, {}, {**form, "url": "private"}, *({**form, "jobsBefore": value}
+                    for value in (True, -1, 2.5, 2**53, "private"))):
+            with self.assertRaises(ValueError) as error:
+                hardware.check_encoders("linux", bad)
+            self.assertNotIn("private", str(error.exception))
 
     def test_distribution_coverage(self):
         catalog = json.loads((hardware.HERE.parents[1] / "docs/product/capabilities.json").read_text())

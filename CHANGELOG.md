@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- PS5 now requests cleanup of foreground library conversions when playback ends or fails to open.
+  Internal audio and quality changes keep the same conversion active.
+- Switch 2 keeps progress separate across rapid title changes, preserves longer playback session
+  identifiers and targets the correct video or audio conversion when stopping.
+
 - Browser, Vega, HarmonyOS, Roku and Xbox now ask the server to release a video conversion when it
   ends or fails to open. Reopening Xbox multiview gives each converted pane a fresh session.
 - The Flutter player now releases rejected Jellyfin and Emby Dolby Vision test conversions even

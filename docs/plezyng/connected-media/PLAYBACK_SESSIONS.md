@@ -59,3 +59,21 @@ On Flutter clients this case covers a rejected Dolby Vision compatibility
 probe. On Xbox repeat with a reopened multiview layout. On Roku and HarmonyOS
 keep the account connected until the queue drains. Disconnecting, a network
 failure or a terminated app can leave cleanup to the server's idle timeout.
+
+## Console verification
+
+On Switch 2, the host fixture uses the prepared player's Jellyfin parser and
+report queue. With Jansson development headers installed, run
+`bash console/tests/switch_sessions.sh PATH_TO_PREPARED_PLAYER/source`.
+Check independent audio conversion shutdown, failed starts, live-stream IDs
+and rapid title changes on the device.
+
+On PS5 the provider fixture in `ps5/tests/controller.sh` exercises quality
+limits, server-relative cleanup paths, failed opens and retained encoder
+ownership on track changes. The transport fixture uses loopback HTTP and TLS
+and rejects redirects. Device testing still needs a foreground library source,
+an audio track change during conversion and a final stop. Live and cast
+sessions retain their existing owners.
+
+See the [hardware kit instructions](../../maintainers/console-hardware.md#check-conversion-cleanup)
+for the per-platform observations and numeric review command.

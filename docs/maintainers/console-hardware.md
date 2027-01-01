@@ -12,6 +12,44 @@ This archive contains generated patterns, a Python 3.11+ fixture server, device 
 - **PS5 and PS5 Pro** — Use the native image from the [PS5 build](https://github.com/snapetech-org/pleazyng/actions/workflows/build-ps5.yml). Check saved games in two local profiles. The Downloads folder is shared on the device.
 - **Other editions** — Use the platform's actual test build. Record store or direct distribution and connected accessories. Use a local file, test library or network source supported by that edition. A report template does not establish that an installer or a particular feature exists.
 
+## Check conversion cleanup
+
+Use a controlled server and a disposable test account. Copy the matching
+`encoders/<platform>.json` form from this kit. Enter whole numbers only.
+Keep URLs, credentials, job IDs and account details out of the report.
+Use separate trials for each release count. Count requests received by the
+server, including repeats.
+
+| Field | Measurement |
+| --- | --- |
+| directReleases | Encoder releases during a direct play and stop |
+| failedReleases | Releases for a conversion rejected before its first frame |
+| wrongTargetReleases | Requests targeting a different job or missing the session across all trials |
+| normalReleases | Releases after stopping a working conversion |
+| reopenReleases | PS5 releases during an internal audio track reopen, before final stop |
+| audioReleases | Switch 2 releases for a replaced audio conversion while video continues |
+| jobsBefore, jobsAfter | Active jobs in the isolation trial immediately before and after allowing the delayed release |
+| otherBeforeMs, otherAfterMs | Position of the independent stream before release and again after playback has had time to advance |
+| replacementBeforeMs, replacementAfterMs | Position of the replacement stream at the same two observations |
+
+For the isolation trial start an independent conversion and another one you
+will stop. Hold that stop at a test proxy until its replacement is playing.
+Confirm three jobs before releasing the held request. Two should remain and
+both should advance without seeking. A server that retires jobs on its own
+before the trial can be measured needs a different fixture. Mark it blocked.
+
+For forms without `normalReleases`, test a rejected Dolby Vision compatibility
+probe instead. Use a server that rejects the playback stop report. Hold the
+encoder release while a second stream plays. Count two jobs before release
+and one after. Check an accepted probe separately. Fill only the fields in
+the supplied form.
+
+Run `python3 hardware.py encoders ps5 observations.json` with the matching
+platform key. Exit 2 flags a measurement for review. An incomplete or changed
+form fails validation. Keep the review with the device report and record the
+server version, distribution and build there. The command checks entered
+measurements and cannot certify playback or HDMI output.
+
 ## Serve the fixtures
 
 Unpack the entire kit. From its directory run `python3 hardware.py serve --bind 192.168.1.20` using the test computer's LAN address. Omit the bind option for loopback only. Use an isolated test LAN. The server uses HTTP on port 8068, verifies media hashes before starting and only serves listed fixtures. No files are uploaded. Stop with Ctrl+C. Use a library server or copy the files locally when a client requires TLS or cannot accept direct URLs.
