@@ -4,6 +4,18 @@ sub Main()
     route = LibraryVideoChoice(video, "8000000")
     if Instr(1, LCase(route.path), "mediasourceid=a%2bb%26c%3dd") = 0 then FailVideo("opaque source URL")
     if not VideoSourceID(video.sourceId) or VideoSourceID("a" + Chr(10) + "b") then FailVideo("source ID validation")
+    for each provider in ["jellyfin", "emby"]
+        cleanup = VideoEncoderRelease(provider, route.path, "owned-1")
+        if not cleanup.remove or cleanup.path <> "/Videos/ActiveEncodings?deviceId=PleazyngRoku&playSessionId=owned-1" then FailVideo("encoder release")
+        if VideoEncoderRelease(provider, route.path, "") <> invalid then FailVideo("device-wide release")
+        if VideoEncoderRelease(provider, "/Videos/film/stream?static=true", "s") <> invalid then FailVideo("direct release")
+        if VideoEncoderRelease(provider, route.path, "s&other=1") <> invalid then FailVideo("invalid session")
+    end for
+    plexPath = "/video/:/transcode/universal/start.m3u8?hasMDE=1"
+    cleanup = VideoEncoderRelease("plex", plexPath, "owned-2")
+    if cleanup.remove or cleanup.path <> "/video/:/transcode/universal/stop?session=owned-2" then FailVideo("Plex release")
+    if VideoEncoderRelease("plex", route.path, "s") <> invalid then FailVideo("wrong provider release")
+    if VideoEncoderRelease("plex", "/library/parts/1/1/movie.m3u8", "s") <> invalid then FailVideo("direct HLS release")
     plan = VideoReportPlan(video, false, "session", route.sourceId, true)
     if VideoReport(plan, "paused", 0, 3601) <> invalid then FailVideo("unconfirmed playback")
     startReport = VideoReport(plan, "playing", 0, 3601)

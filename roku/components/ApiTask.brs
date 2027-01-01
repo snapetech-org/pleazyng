@@ -42,7 +42,7 @@ sub RunRequest()
         transfer.AddHeader("Content-Type", "application/json")
         started = transfer.AsyncPostFromString(FormatJson(args.body))
     else
-        if args.operation = "dvrCancel" then transfer.SetRequest("DELETE")
+        if args.operation = "dvrCancel" or (args.operation = "videoReport" and args.remove = true) then transfer.SetRequest("DELETE")
         started = transfer.AsyncGetToString()
     end if
     if not started

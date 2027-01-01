@@ -1275,10 +1275,28 @@ end sub
 
 sub PostVideoState(state as string)
     update = VideoReport(m.videoPlan, state, m.player.position, m.player.duration)
+    QueueVideoRequest(update)
+end sub
+
+' Cleanup is separate from progress. A manifest may fail before the first
+' frame, when there is no duration or timeline report to send.
+function VideoEncoderRelease(provider as string, path as string, session as string) as dynamic
+    if not RokuID(session, 64) then return invalid
+    if provider = "plex" and Instr(1, path, "/video/:/transcode/universal/start.m3u8?") = 1
+        return {path:"/video/:/transcode/universal/stop?session=" + session, progress:false, remove:false}
+    end if
+    if (provider = "jellyfin" or provider = "emby") and CreateObject("roRegex", "^/Videos/[A-Za-z0-9_-]+/master[.]m3u8[?]", "").IsMatch(path)
+        return {path:"/Videos/ActiveEncodings?deviceId=PleazyngRoku&playSessionId=" + session, progress:false, remove:true}
+    end if
+    return invalid
+end function
+
+sub QueueVideoRequest(update as dynamic)
     if update = invalid or m.mediaToken = "" then return
     args = MediaRequestArgs("videoReport", m.server + update.path, update.body, MediaHeaders(m.mediaToken))
     if args = invalid then return
     args.progress = update.progress
+    args.remove = update.remove = true
     count = m.videoReports.Count()
     if count > 0 and update.progress
         if m.videoReports[count-1].progress then m.videoReports.Pop()
@@ -1291,6 +1309,7 @@ end sub
 sub PlayVideo(url as string, format as string, token as string, rowIndex = -1 as integer, backup = invalid as dynamic, resume = 0 as float, sourceId = invalid as dynamic)
     m.videoBackup = invalid
     m.videoPlan = invalid
+    m.videoRelease = invalid
     session = ""
     if rowIndex >= 0 and rowIndex < m.entries.Count() and m.screen = "library"
         session = CreateObject("roDeviceInfo").GetRandomUUID()
@@ -1339,7 +1358,12 @@ sub PlayVideo(url as string, format as string, token as string, rowIndex = -1 as
         item.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
         item.HttpHeaders = RokuPrivateHeaderArray(headers)
     end if
-    if session <> "" then m.videoPlan = VideoReportPlan(m.entries[rowIndex], m.mediaSource = "plex", session, sourceId, format = "hls")
+    if session <> ""
+        if format = "hls" and Instr(1, originalUrl, m.server + "/") = 1
+            m.videoRelease = VideoEncoderRelease(m.mediaSource, Mid(originalUrl, Len(m.server) + 1), session)
+        end if
+        m.videoPlan = VideoReportPlan(m.entries[rowIndex], m.mediaSource = "plex", session, sourceId, m.videoRelease <> invalid)
+    end if
     m.videoRow = rowIndex
     ResetResumeAudio()
     m.player.content = item
@@ -1351,6 +1375,8 @@ end sub
 
 sub StopVideo()
     PostVideoState("stopped")
+    QueueVideoRequest(m.videoRelease)
+    m.videoRelease = invalid
     m.videoPlan = invalid
     RoomEnd()
     ResetResumeAudio()
