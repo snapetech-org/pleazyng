@@ -120,12 +120,12 @@ setupLibrary(playVideo, () => {
   video.load();
 }, privateRequest, privateStorage);
 
-function playVideo(mediaURL, onComplete, fallbackURL) {
+function playVideo(mediaURL, onComplete, fallbackURL, resumeSeconds) {
   retireFile();
   if (mediaURL.startsWith("blob:")) objectURL = mediaURL;
   const sequence = ++openSequence;
   return playWithRecovery({
-    mediaURL, fallbackURL, video, onComplete,
+    mediaURL, fallbackURL, video, onComplete, resumeSeconds,
     current: () => sequence === openSequence,
     source: url => smoothing.setSource(url),
     start: () => { if (strength.value !== "off") smoothing.start().catch(() => {}); },

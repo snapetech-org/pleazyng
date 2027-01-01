@@ -1,5 +1,12 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    if VideoResumeSeconds(12500, 60000, 1000) <> 12.5 then FailVideo("Plex milliseconds")
+    if VideoResumeSeconds(125000000, 600000000, 10000000) <> 12.5 then FailVideo("MediaBrowser ticks")
+    if VideoResumeSeconds(36000000000&, 72000000000&, 10000000) <> 3600 then FailVideo("long movie")
+    for each offset in [invalid, -1, 0, "12000", true, 60000, 70000]
+        if VideoResumeSeconds(offset, 60000, 1000) <> 0 then FailVideo("invalid checkpoint")
+    end for
+    if VideoResumeSeconds(12500, invalid, 1000) <> 0 then FailVideo("unknown length")
     entry = {id:"movie",sourceId:"original",copies:[],canTranscode:false}
     if LibraryVideoChoice(entry, "8000000") <> invalid then FailVideo("refused encode")
     entry.copies.Push({path:"direct",rank:1,bitrate:1000,format:"mp4"})

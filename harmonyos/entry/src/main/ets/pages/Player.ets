@@ -554,8 +554,8 @@ struct Player {
               }
             })
           }
-          LibraryBrowser({ openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[]) => {
-            this.open(url, false, headers, false, false, finished, fallback);
+          LibraryBrowser({ openMedia: (url: string, headers: Record<string, string>, finished: () => void, fallback: Alternate[], resumeMs: number) => {
+            this.open(url, false, headers, false, false, finished, fallback, resumeMs);
           } }).visibility(this.showLibrary ? Visibility.Visible : Visibility.None)
           PodcastBrowser({ pageActive: this.showPodcasts && !this.inBackground, onLocal: (path: string, title: string, audio: boolean) => {
             this.podcastTitle = title;

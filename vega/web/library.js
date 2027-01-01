@@ -211,9 +211,14 @@ export async function connect(provider, address, username, password, privateProx
     if (!token || !/^\/(Videos|library\/parts)\//.test(item.path)) throw new Error("Invalid video");
     return refused.has(item) ? null : base + item.path + encodeURIComponent(token);
   }
-  function video(title, path, played, position, duration) {
+  function video(title, path, played, position, duration, singlePart) {
     const resuming = position > 0 && !(duration > 0 && position >= duration);
-    return {title, path, watched: finished.has(path) || (played && !resuming)};
+    const row = {title, path, watched: finished.has(path) || (played && !resuming)};
+    if (singlePart && !row.watched && Number.isSafeInteger(position) && Number.isSafeInteger(duration) &&
+        position > 0 && position < duration) {
+      row.resumeSeconds = position / (plex ? 1000 : 10000000);
+    }
+    return row;
   }
   const tracks = new WeakMap();
   const musicTrackIds = new WeakMap();
@@ -357,7 +362,7 @@ export async function connect(provider, address, username, password, privateProx
           !/^(?:\.|%2e){1,2}$/i.test(path.split("/").pop());
         if (!valid(part)) continue;
         const row = video(item.title, part + "?X-Plex-Token=", Number(item.viewCount) > 0,
-          item.viewOffset, item.duration);
+          item.viewOffset, item.duration, item.Media[0].Part.length === 1);
         items.push(row);
         // A different encode of the same item, never the next file of a stack.
         const duration = item.Media[0].duration ?? item.duration;
@@ -389,7 +394,8 @@ export async function connect(provider, address, username, password, privateProx
       const selected = typeof original === "string" && /^[\w-]+$/.test(original) ? "&MediaSourceId=" + original : "";
       items.push(video([item.SeriesName, item.Name].filter(Boolean).join(" · "),
         "/Videos/" + item.Id + "/stream?Static=true" + selected + "&api_key=",
-        data?.Played ?? (data?.PlayCount > 0), data?.PlaybackPositionTicks, item.RunTimeTicks));
+        data?.Played ?? (data?.PlayCount > 0), data?.PlaybackPositionTicks, item.RunTimeTicks,
+        (item.PartCount ?? 1) === 1));
       const direct = sources[0]?.SupportsDirectPlay;
       if (direct != null && !streamFlag(direct)) refused.add(items.at(-1));
       const duration = sources[0]?.RunTimeTicks ?? item.RunTimeTicks;
@@ -431,6 +437,7 @@ export async function connect(provider, address, username, password, privateProx
       if (!token) return;
       finished.add(item.path);
       item.watched = true;
+      delete item.resumeSeconds;
     },
     stream,
     playbackUrls(item, hdr = false) {
@@ -846,7 +853,7 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       page.items.forEach((row, index) => {
         if (row.path === item.path) list.options[index].text = optionLabel(item);
       });
-    }, remaining);
+    }, remaining, item.resumeSeconds);
     byId("toggle").focus();
   };
 }

@@ -180,11 +180,14 @@ test("Plex marks completed movies, preserves a rewatch and scopes local finishes
     Media: [{Part: [{key: "/library/parts/" + id + "/1/file.mp4"}]}],
   });
   const reply = {MediaContainer: {Metadata: [movie(1, 1, 0), movie(2, 2, 45), movie(3)]}};
-  mockServer(t, reply, reply, reply);
+  mockServer(t, reply, reply, reply, reply);
   const client = await connect("Plex", "https://media.example.test", "", "token");
   const {items} = await client.videos();
   assert.deepEqual(items.map(item => item.watched), [true, false, false]);
+  assert.equal(items[1].resumeSeconds, 0.045);
   client.complete(items[1]);
+  assert.equal(items[1].resumeSeconds, undefined);
+  assert.equal((await client.videos()).items[1].resumeSeconds, undefined);
   assert.deepEqual((await client.videos()).items.map(item => item.watched), [true, true, false]);
   const other = await connect("Plex", "https://media.example.test", "", "other");
   assert.equal((await other.videos()).items[1].watched, false);
@@ -401,3 +404,16 @@ test("a refused original is never opened, including after a completed playback",
     return [uri.pathname.split("/").pop(), uri.searchParams.get("MediaSourceId")];
   })), [[["stream","alt"]],[["master.m3u8","main"]],[],[["stream","main"]]]);
 });
+
+for (const provider of ["Jellyfin", "Emby"]) {
+  test(provider + " resumes only valid single-file checkpoints", async t => {
+    const Items = [125000000, 0, -1, 600000000, "10000000", 125000000, 125000000].map((ticks, i) => ({
+      Id: "m" + i, Name: "Film", RunTimeTicks: i === 5 ? undefined : 600000000, PartCount: i === 6 ? 2 : 1,
+      UserData: {PlaybackPositionTicks: ticks},
+    }));
+    mockServer(t, login, {Items});
+    const client = await connect(provider, "https://host", "alex", "pw");
+    const {items} = await client.videos();
+    assert.deepEqual(items.map(item => item.resumeSeconds ?? 0), [12.5, 0, 0, 0, 0, 0, 0]);
+  });
+}

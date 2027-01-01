@@ -157,7 +157,7 @@ interface PlexItem {
 }
 interface Container { Directory?: PlexItem[]; Metadata?: PlexItem[]; totalSize?: number; size?: number; }
 interface PlexReply { MediaContainer: Container; }
-export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
+export interface Entry { id: string; title: string; playable: boolean; watched?: boolean; resumeMs?: number; sourceId?: string; canTranscode?: boolean; canDirectPlay?: boolean; }
 
 // Bind the last retry to the original single-part library version. Keep
 // authentication in the player's existing headers, including on a proxy.
@@ -170,6 +170,11 @@ function plexEncode(key: string): string {
 
 function complete(played: boolean, position: number = 0, duration: number = 0): boolean {
   return played && (position <= 0 || (duration > 0 && position >= duration));
+}
+
+function checkpoint(position: number = 0, duration: number = 0, unitsPerMs: number = 1): number {
+  if (!Number.isSafeInteger(position) || !Number.isSafeInteger(duration) || position <= 0 || position >= duration) return 0;
+  return Math.floor(position / unitsPerMs);
 }
 
 function plexWatched(item: PlexItem): boolean {
@@ -343,7 +348,12 @@ export class Library {
               this.remember(part, key, alternateSignal(track, codec));
             }
           }
-          if (/^\/library\/parts\//.test(part)) entries.push({ id: part, title: node.title, playable: true, watched: this.finished.has(part) || plexWatched(node) });
+          const entry: Entry = { id: part, title: node.title, playable: true, watched: this.finished.has(part) || plexWatched(node) };
+          if (!entry.watched && node.Media[0].Part.length === 1 && ['movie', 'episode', 'clip'].includes(node.type)) {
+            const position = checkpoint(node.viewOffset, node.duration);
+            if (position > 0) entry.resumeMs = position;
+          }
+          entries.push(entry);
         } else if (node.ratingKey && /^\d+$/.test(node.ratingKey)) {
           entries.push({ id: '/library/metadata/' + node.ratingKey + '/children', title: node.title, playable: false, watched: plexWatched(node) });
         }
@@ -373,6 +383,10 @@ export class Library {
           }
         }
         const entry: Entry = { id: path, title: row.Name, playable: true, watched: this.finished.has(path) || userWatched(row) };
+        if (!entry.watched && row.MediaType === 'Video' && (row.PartCount ?? 1) === 1) {
+          const position = checkpoint(row.UserData?.PlaybackPositionTicks, row.RunTimeTicks, 10000);
+          if (position > 0) entry.resumeMs = position;
+        }
         const original = row.MediaSources?.[0]?.Id;
         const direct = row.MediaSources?.[0]?.SupportsDirectPlay;
         if (row.MediaType === 'Video' && direct !== undefined && direct !== null) entry.canDirectPlay = streamFlag(direct);

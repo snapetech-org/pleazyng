@@ -230,3 +230,22 @@ test("a refused original is never opened, including after a completed playback",
   assert.deepEqual(entries.map(row => client.fallbackUrls(row).map(c => c.signal)), [["sdr"],["encode"],[],[]]);
   assert.deepEqual(entries.map(row => Boolean(client.mediaUrl(row))), [false,false,false,true]);
 });
+
+for (const plex of [true, false]) {
+  test((plex ? "Plex" : "MediaBrowser") + " restores a video checkpoint once and clears it on completion", async () => {
+    const client = new Library("https://host", plex);
+    const offsets = [12500, -1, 60000, 12500, "12500"];
+    client.request = async () => JSON.stringify(plex ? {MediaContainer: {Metadata: offsets.map((viewOffset, i) => ({
+      type: "movie", title: "Film", viewOffset, duration: 60000,
+      Media: [{Part: Array(i === 3 ? 2 : 1).fill({key: "/library/parts/" + i + "/1/movie.mp4"})}],
+    }))}} : {Items: offsets.map((ms, i) => ({
+      Id: "m" + i, Name: "Film", MediaType: "Video", RunTimeTicks: 600000000, PartCount: i === 3 ? 2 : 1,
+      UserData: {PlaybackPositionTicks: typeof ms === "string" ? ms : ms * 10000},
+    }))});
+    const load = async () => (await client.browse("shelf", 0)).entries;
+    const entries = await load();
+    assert.deepEqual(entries.map(e => e.resumeMs ?? 0), [12500, 0, 0, 0, 0]);
+    assert.equal(client.markComplete(entries[0]).resumeMs, undefined);
+    assert.equal((await load())[0].resumeMs, undefined);
+  });
+}

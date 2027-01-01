@@ -1,6 +1,6 @@
 // A bounded list for format and decoder failures. The library owns every
 // alternate URL. An arbitrary address never gets sent to a media server.
-export function playWithRecovery({video, mediaURL, fallbackURL, current, source, onComplete, start, message}) {
+export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 0, current, source, onComplete, start, message}) {
   const choices = Array.isArray(fallbackURL) ? fallbackURL : [fallbackURL];
   const pending = [...new Set(choices.filter(url => url && url !== mediaURL))].slice(0, 6);
   let attempt = 0;
@@ -36,5 +36,5 @@ export function playWithRecovery({video, mediaURL, fallbackURL, current, source,
       start();
     }
   }
-  return open(mediaURL);
+  return open(mediaURL, resumeSeconds);
 }

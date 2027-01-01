@@ -50,3 +50,20 @@ test("sequential format rejection preserves the last position and exhausts each 
   await video.onerror();
   assert.deepEqual(opened,["dv","plus","pq","safe"]);
 });
+
+test("server checkpoint survives a failed open and yields to later user seeks", async () => {
+  const video = {play: async () => {}, currentTime: 0, duration: 60, error: {code: 3}};
+  await playWithRecovery({video, mediaURL: "direct", fallbackURL: ["copy", "encode"], resumeSeconds: 12.5,
+    current: () => true, source() {}, start() {}, message() {}});
+  const stale = video.onloadedmetadata;
+  await video.onerror();
+  stale();
+  assert.equal(video.currentTime, 0);
+  video.onloadedmetadata();
+  assert.equal(video.currentTime, 12.5);
+  video.currentTime = 5;
+  await video.onerror();
+  video.currentTime = 0;
+  video.onloadedmetadata();
+  assert.equal(video.currentTime, 5);
+});

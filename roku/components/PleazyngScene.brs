@@ -68,6 +68,17 @@ function MediaNumber(value as dynamic) as double
     return 0
 end function
 
+function VideoTimeValid(value as dynamic) as boolean
+    kind = Type(value)
+    return kind = "Integer" or kind = "roInt" or kind = "LongInteger" or kind = "roLongInteger" or kind = "Double" or kind = "roDouble" or kind = "Float" or kind = "roFloat"
+end function
+
+function VideoResumeSeconds(position as dynamic, duration as dynamic, units as integer) as float
+    if not VideoTimeValid(position) or not VideoTimeValid(duration) then return 0
+    if position <= 0 or position >= duration then return 0
+    return position / units
+end function
+
 function MediaCompleted(data as dynamic, duration as dynamic, plex as boolean) as boolean
     if data = invalid then return false
     if plex
@@ -270,7 +281,7 @@ sub OnMenuSelection(event as object)
         m.plexSection = entry.id
         LoadLibrary(0)
     else if action = "plexPlay"
-        PlayVideo(m.server + entry.part, entry.format, m.mediaToken, index, entry.backup)
+        PlayVideo(m.server + entry.part, entry.format, m.mediaToken, index, entry.backup, entry.resumeSeconds)
     else if action = "textBook"
         Prompt("textBook","Public HTTPS .txt file up to 2 MiB")
     else if action = "setCaption"
@@ -353,7 +364,7 @@ sub OnMenuSelection(event as object)
             m.status.text = "No compatible copy fits the bitrate limit. Server conversion is unavailable."
             return
         end if
-        PlayVideo(m.server + best.path, best.format, m.mediaToken, index, best.backup)
+        PlayVideo(m.server + best.path, best.format, m.mediaToken, index, best.backup, entry.resumeSeconds)
     else if action = "signin" or action = "register"
         m.accountAction = action
         Prompt("handle", "Pleazyng account name")
@@ -761,7 +772,9 @@ sub OnResponse(event as object)
                 choice = PlexVideoChoice(video)
                 if choice <> invalid and video.title <> invalid
                     completed = m.finishedMedia.DoesExist(choice.path) or MediaCompleted(video, video.duration, true)
-                    entries.Push({title:video.title, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:choice.path, completed:completed})
+                    seconds = 0
+                    if not completed then seconds = VideoResumeSeconds(video.viewOffset, video.duration, 1000)
+                    entries.Push({title:video.title, resumeSeconds:seconds, action:"plexPlay", part:choice.path, format:choice.format, backup:choice.backup, mediaKey:choice.path, completed:completed})
                 end if
             end for
         end if
@@ -775,7 +788,10 @@ sub OnResponse(event as object)
         for each item in data.Items
             if RokuID(item.Id, 64) and item.Name <> invalid
                 completed = m.finishedMedia.DoesExist(item.Id) or MediaCompleted(item.UserData, item.RunTimeTicks, false)
-                row = {title:item.Name, id:item.Id, action:"play", mediaKey:item.Id, completed:completed, copies:[]}
+                row = {title:item.Name, id:item.Id, action:"play", mediaKey:item.Id, completed:completed, copies:[], resumeSeconds:0}
+                if not completed and item.UserData <> invalid and (item.PartCount = invalid or item.PartCount = 1)
+                    row.resumeSeconds = VideoResumeSeconds(item.UserData.PlaybackPositionTicks, item.RunTimeTicks, 10000000)
+                end if
                 if item.MediaSources <> invalid and item.MediaSources.Count() > 0 and item.MediaSources[0] <> invalid
                     first = item.MediaSources[0]
                     if RokuID(first.Id, 128) then row.sourceId = first.Id
@@ -1268,6 +1284,7 @@ sub OnPlayerState(event as object)
         entry = m.entries[m.videoRow]
         if entry.mediaKey <> invalid
             entry.completed = true
+            entry.resumeSeconds = 0
             m.finishedMedia[entry.mediaKey] = true
             row = m.menu.content.GetChild(m.videoRow)
             row.title = MenuTitle(entry)
