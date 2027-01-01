@@ -12,15 +12,41 @@ enum MediaHdrType {
   const MediaHdrType(this.label);
   final String label;
 
-  static MediaHdrType? fromTags(Object? range, Object? transfer) {
-    final type = range?.toString().trim().toLowerCase();
-    final trc = transfer?.toString().trim().toLowerCase();
-    if (type == 'hlg' || trc == 'hlg' || trc == 'arib-std-b67') return hlg;
-    if (type == 'hdr10plus' || type == 'hdr10+') return hdr10Plus;
-    if (type == 'hdr10') return hdr10;
-    if (type == 'pq' || trc == 'pq' || trc == 'smpte2084' || trc == 'st2084') return pq;
-    return null;
-  }
+  static MediaHdrType? fromTags(Object? range, Object? transfer, {Object? secondary}) =>
+      sourceRange(range, secondary, transfer).hdrType;
+}
+
+/// Combine both server range labels with the transfer. A PQ curve alone
+/// gives no evidence of HDR10 mastering metadata.
+enum SourceRange {
+  unknown,
+  sdr,
+  hdr,
+  pq(MediaHdrType.pq),
+  hdr10(MediaHdrType.hdr10),
+  hdr10Plus(MediaHdrType.hdr10Plus),
+  hlg(MediaHdrType.hlg);
+
+  const SourceRange([this.hdrType]);
+  final MediaHdrType? hdrType;
+}
+
+SourceRange sourceRange(Object? primary, Object? secondary, Object? transfer) {
+  String tag(Object? value) => value?.toString().trim().toLowerCase() ?? '';
+  final labels = {tag(primary), tag(secondary)};
+  final curve = tag(transfer);
+  final plus = labels.any(const {'hdr10plus', 'hdr10+', 'hdr 10+'}.contains);
+  final hdr10 = plus || labels.contains('hdr10') || labels.contains('hdr 10');
+  final pq = hdr10 || labels.contains('pq') || const {'pq', 'st2084', 'smpte2084', 'smpte-st-2084'}.contains(curve);
+  final hlg = labels.contains('hlg') || curve == 'hlg' || curve == 'arib-std-b67';
+  final sdr =
+      labels.contains('sdr') || const {'bt709', 'bt.709', 'smpte170m', 'bt2020-10', 'bt2020-12'}.contains(curve);
+  if (sdr) return pq || hlg || labels.contains('hdr') ? SourceRange.unknown : SourceRange.sdr;
+  if (hlg) return pq ? SourceRange.hdr : SourceRange.hlg;
+  if (plus) return SourceRange.hdr10Plus;
+  if (hdr10) return SourceRange.hdr10;
+  if (pq) return SourceRange.pq;
+  return labels.contains('hdr') ? SourceRange.hdr : SourceRange.unknown;
 }
 
 /// A single audio, video, or subtitle stream inside a media part.
@@ -97,7 +123,7 @@ class MediaStream {
 }
 
 /// Shared by raw server metadata and mapped tracks. Zero excludes sidecars.
-int videoStreamPriority({required bool selected, required bool isDefault, bool external = false}) => external
+int playbackStreamPriority({required bool selected, required bool isDefault, bool external = false}) => external
     ? 0
     : selected
     ? 3
@@ -113,7 +139,7 @@ extension VideoSelection on Iterable<MediaStream> {
     var tied = false;
     for (final stream in this) {
       if (stream.kind != MediaStreamKind.video) continue;
-      final priority = videoStreamPriority(
+      final priority = playbackStreamPriority(
         selected: stream.selected,
         isDefault: stream.isDefault,
         external: stream.isExternal,

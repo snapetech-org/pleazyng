@@ -38,22 +38,24 @@ MediaFileInfo? parseJellyfinFileInfoFromJson(Map<String, dynamic> json) {
   return versions.isEmpty ? null : MediaFileInfo(versions: versions);
 }
 
-MediaStreamDetails? _firstStreamOfKind(List<MediaStreamDetails> streams, MediaStreamKind kind) {
-  for (final stream in streams) {
-    if (stream.kind == kind) return stream;
-  }
-  return null;
-}
-
 MediaFileVersion _jellyfinFileVersion(Map<String, dynamic> source) {
   final streams = _jellyfinStreamDetailList(source['MediaStreams']);
-  final video = _firstStreamOfKind(streams, MediaStreamKind.video);
-  final audio = _firstStreamOfKind(streams, MediaStreamKind.audio);
-
+  final audioIndex = flexibleInt(source['DefaultAudioStreamIndex']);
+  final durationMs = jellyfinTicksToMs(flexibleInt(source['RunTimeTicks']));
+  final parts = [
+    MediaFilePart(
+      id: _jellyfinText(source['Id']),
+      filePath: _jellyfinText(source['Path']),
+      fileSize: flexibleInt(source['Size']),
+      container: _jellyfinText(source['Container']),
+      durationMs: durationMs,
+      streams: streams,
+    ),
+  ];
+  final video = parts.playbackTrack(MediaStreamKind.video);
+  final audio = parts.playbackTrack(MediaStreamKind.audio, audioIndex: audioIndex);
   final width = video?.width;
   final height = video?.height;
-  final durationMs = jellyfinTicksToMs(flexibleInt(source['RunTimeTicks']));
-
   return MediaFileVersion(
     id: _jellyfinText(source['Id']),
     title: _jellyfinText(source['Name']),
@@ -81,18 +83,9 @@ MediaFileVersion _jellyfinFileVersion(Map<String, dynamic> source) {
     supportsTranscoding: flexibleBoolNullable(source['SupportsTranscoding']),
     eTag: _jellyfinText(source['ETag']),
     transportStreamTimestamp: _jellyfinText(source['Timestamp']),
-    defaultAudioStreamIndex: flexibleInt(source['DefaultAudioStreamIndex']),
+    defaultAudioStreamIndex: audioIndex,
     defaultSubtitleStreamIndex: flexibleInt(source['DefaultSubtitleStreamIndex']),
-    parts: [
-      MediaFilePart(
-        id: _jellyfinText(source['Id']),
-        filePath: _jellyfinText(source['Path']),
-        fileSize: flexibleInt(source['Size']),
-        container: _jellyfinText(source['Container']),
-        durationMs: durationMs,
-        streams: streams,
-      ),
-    ],
+    parts: parts,
     attachments: _jellyfinAttachmentList(source['MediaAttachments']),
   );
 }

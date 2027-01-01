@@ -2,7 +2,7 @@ import 'package:plezy/i18n/presentation_formats.dart';
 import '../i18n/strings.g.dart';
 
 import '../utils/formatters.dart';
-import 'media_stream.dart' show MediaStreamKind;
+import 'media_stream.dart' show MediaStreamKind, playbackStreamPriority;
 
 export 'media_stream.dart' show MediaStreamKind;
 
@@ -155,6 +155,10 @@ class MediaFileVersion {
     this.attachments = const [],
   });
 
+  MediaStreamDetails? get playbackVideo => parts.playbackTrack(MediaStreamKind.video);
+  MediaStreamDetails? get playbackAudio =>
+      parts.playbackTrack(MediaStreamKind.audio, audioIndex: defaultAudioStreamIndex);
+
   String? get bitrateFormatted => bitrateKbps == null ? null : ByteFormatter.formatBitrate(bitrateKbps!);
 
   String? get durationFormatted => formatMediaDuration(durationMs);
@@ -268,6 +272,7 @@ class MediaFileAttachment {
 enum MediaVideoRange {
   sdr,
   hdr,
+  pq,
   hdr10,
   hdr10Plus,
   hlg,
@@ -282,6 +287,7 @@ enum MediaVideoRange {
   String? get label => switch (this) {
     MediaVideoRange.sdr => 'SDR',
     MediaVideoRange.hdr => 'HDR',
+    MediaVideoRange.pq => 'PQ',
     MediaVideoRange.hdr10 => 'HDR10',
     MediaVideoRange.hdr10Plus => 'HDR10+',
     MediaVideoRange.hlg => 'HLG',
@@ -617,4 +623,31 @@ String? formatMediaDuration(int? milliseconds) {
   if (hours > 0) return '${hours}h ${minutes}m ${seconds}s';
   if (minutes > 0) return '${minutes}m ${seconds}s';
   return '${seconds}s';
+}
+
+/// Rank each part independently so a selection in a later segment cannot
+/// replace the opening segment's summary. Keep file order on equal ranks.
+extension FileTrackSelection on Iterable<MediaFilePart> {
+  MediaStreamDetails? playbackTrack(MediaStreamKind kind, {int? audioIndex}) {
+    for (final part in this) {
+      MediaStreamDetails? best;
+      var rank = 0;
+      for (final stream in part.streams) {
+        if (stream.kind != kind) continue;
+        final priority = playbackStreamPriority(
+          selected:
+              stream.isSelected == true ||
+              (kind == MediaStreamKind.audio && audioIndex != null && stream.index == audioIndex),
+          isDefault: stream.isDefault == true,
+          external: kind == MediaStreamKind.video && stream.isExternal == true,
+        );
+        if (priority > rank) {
+          best = stream;
+          rank = priority;
+        }
+      }
+      if (best != null) return best;
+    }
+    return null;
+  }
 }

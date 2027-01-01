@@ -1,7 +1,7 @@
 import '../media/media_display_criteria.dart';
 import '../media/media_file_info.dart';
 import '../media/media_source_info.dart';
-import '../media/media_stream.dart' show videoStreamPriority;
+import '../media/media_stream.dart' show playbackStreamPriority, SourceRange, sourceRange;
 import '../media/media_version.dart' show bitrateKbpsFromBps;
 import '../utils/json_utils.dart';
 import 'jellyfin_display_metadata.dart';
@@ -143,7 +143,10 @@ class PlexFileInfoStreamReader implements FileInfoStreamReader {
 
   @override
   int videoPriority(Map<String, dynamic> stream) {
-    return videoStreamPriority(selected: flexibleBool(stream['selected']), isDefault: flexibleBool(stream['default']));
+    return playbackStreamPriority(
+      selected: flexibleBool(stream['selected']),
+      isDefault: flexibleBool(stream['default']),
+    );
   }
 
   @override
@@ -213,7 +216,7 @@ class JellyfinFileInfoStreamReader implements FileInfoStreamReader {
 
   @override
   int videoPriority(Map<String, dynamic> stream) {
-    return videoStreamPriority(
+    return playbackStreamPriority(
       selected: false,
       isDefault: flexibleBool(stream['IsDefault']),
       external: flexibleBool(stream['IsExternal']),
@@ -503,29 +506,21 @@ MediaVideoRange _dolbyRange(MediaDolbyVisionInfo info, Object? type, Object? ran
 
 MediaVideoRange _plexVideoRange(Map<String, dynamic> s, MediaDolbyVisionInfo? dolbyVision) {
   if (dolbyVision != null) return _dolbyRange(dolbyVision, s['videoRangeType'], s['videoRange']);
-  return switch (_text(s['colorTrc'])?.toLowerCase()) {
-    'smpte2084' => MediaVideoRange.hdr10,
-    'arib-std-b67' => MediaVideoRange.hlg,
-    null => MediaVideoRange.unknown,
-    _ => MediaVideoRange.sdr,
-  };
+  return _fileRange(s['videoRangeType'], s['videoRange'], s['colorTrc']);
 }
 
 MediaVideoRange _jellyfinVideoRange(Map<String, dynamic> s, MediaDolbyVisionInfo? info) {
   if (info != null) return _dolbyRange(info, s['VideoRangeType'], s['VideoRange']);
-  final type = _text(s['VideoRangeType'])?.toLowerCase();
-  if (type != null && type != 'unknown') {
-    return switch (type) {
-      'sdr' => MediaVideoRange.sdr,
-      'hdr10' => MediaVideoRange.hdr10,
-      'hdr10plus' => MediaVideoRange.hdr10Plus,
-      'hlg' => MediaVideoRange.hlg,
-      _ => MediaVideoRange.hdr,
-    };
-  }
-  return switch (_text(s['VideoRange'])?.toLowerCase()) {
-    'sdr' => MediaVideoRange.sdr,
-    'hdr' => MediaVideoRange.hdr,
-    _ => MediaVideoRange.unknown,
-  };
+  return _fileRange(s['VideoRangeType'], s['VideoRange'], s['ColorTransfer']);
 }
+
+MediaVideoRange _fileRange(Object? primary, Object? secondary, Object? transfer) =>
+    switch (sourceRange(primary, secondary, transfer)) {
+      SourceRange.unknown => MediaVideoRange.unknown,
+      SourceRange.sdr => MediaVideoRange.sdr,
+      SourceRange.hdr => MediaVideoRange.hdr,
+      SourceRange.pq => MediaVideoRange.pq,
+      SourceRange.hdr10 => MediaVideoRange.hdr10,
+      SourceRange.hdr10Plus => MediaVideoRange.hdr10Plus,
+      SourceRange.hlg => MediaVideoRange.hlg,
+    };

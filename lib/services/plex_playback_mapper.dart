@@ -128,22 +128,30 @@ DateTime? _plexEpochSeconds(Object? value) {
 }
 
 MediaFileVersion _plexFileVersion(Map<String, dynamic> media) {
+  final parts = [for (final part in _mapList(media['Part'])) _plexFilePart(Map<String, dynamic>.from(part))];
+  final video = parts.playbackTrack(MediaStreamKind.video);
+  final audio = parts.playbackTrack(MediaStreamKind.audio);
+  // A profile from a different codec cannot describe the chosen track.
+  bool matches(String? codec, String key) =>
+      codec == null || media[key] == null || codec.toLowerCase() == media[key].toString().toLowerCase();
+  final sameAudio = matches(audio?.codec, 'audioCodec');
+  final sameVideo = matches(video?.codec, 'videoCodec');
   return MediaFileVersion(
     id: media['id']?.toString(),
     title: media['title'] as String?,
     container: media['container'] as String?,
     bitrateKbps: flexibleInt(media['bitrate']),
     durationMs: flexibleInt(media['duration']),
-    width: flexibleInt(media['width']),
-    height: flexibleInt(media['height']),
+    width: video?.width ?? flexibleInt(media['width']),
+    height: video?.height ?? flexibleInt(media['height']),
     aspectRatio: flexibleDouble(media['aspectRatio']),
     videoResolutionLabel: media['videoResolution'] as String?,
-    videoCodec: media['videoCodec'] as String?,
-    videoProfile: media['videoProfile'] as String?,
-    videoFrameRateLabel: media['videoFrameRate'] as String?,
-    audioCodec: media['audioCodec'] as String?,
-    audioProfile: media['audioProfile'] as String?,
-    audioChannels: flexibleInt(media['audioChannels']),
+    videoCodec: video?.codec ?? media['videoCodec'] as String?,
+    videoProfile: video?.profile ?? (sameVideo ? media['videoProfile'] as String? : null),
+    videoFrameRateLabel: video?.frameRateFormatted ?? (sameVideo ? media['videoFrameRate'] as String? : null),
+    audioCodec: audio?.codec ?? media['audioCodec'] as String?,
+    audioProfile: audio?.profile ?? (sameAudio ? media['audioProfile'] as String? : null),
+    audioChannels: audio?.channels ?? (sameAudio ? flexibleInt(media['audioChannels']) : null),
     optimizedForStreaming: flexibleBoolNullable(media['optimizedForStreaming']),
     has64bitOffsets: flexibleBoolNullable(media['has64bitOffsets']),
     // Plex marks a server-generated optimized copy with proxyType 42 and
@@ -152,7 +160,7 @@ MediaFileVersion _plexFileVersion(Map<String, dynamic> media) {
     optimizationTarget: media['target'] as String?,
     deletedAt: _plexEpochSeconds(media['deletedAt']),
     displayOffsetPercent: flexibleInt(media['displayOffset']),
-    parts: [for (final part in _mapList(media['Part'])) _plexFilePart(Map<String, dynamic>.from(part))],
+    parts: parts,
   );
 }
 

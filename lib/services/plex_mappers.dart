@@ -127,7 +127,7 @@ List<MediaStream> _mediaStreamsFromPlexPart(Object? raw, {Map<String, dynamic>? 
     final hdrType = criteria?.hdr10PlusPresent == true
         ? MediaHdrType.hdr10Plus
         : kind == MediaStreamKind.video
-        ? MediaHdrType.fromTags(range, stream['colorTrc'])
+        ? MediaHdrType.fromTags(stream['videoRangeType'], stream['colorTrc'], secondary: stream['videoRange'])
         : null;
     final isHdr =
         criteria?.isHdr == true ||

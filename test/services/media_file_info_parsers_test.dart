@@ -4,6 +4,79 @@ import 'package:plezy/services/jellyfin_client.dart';
 import 'package:plezy/services/plex_playback_mapper.dart';
 
 void main() {
+  test('both servers preserve range specificity and reject contradictory transfer tags', () {
+    for (final (type, range, curve, expected) in [
+      ('Unknown', ' HDR 10+ ', 'ST2084', MediaVideoRange.hdr10Plus),
+      ('HDR', 'HLG', 'arib-std-b67', MediaVideoRange.hlg),
+      ('HDR', '', 'SMPTE-ST-2084', MediaVideoRange.pq),
+      ('HDR10', 'HLG', '', MediaVideoRange.hdr),
+      ('HDR', '', 'bt709', MediaVideoRange.unknown),
+      ('Unknown', '', 'unspecified', MediaVideoRange.unknown),
+    ]) {
+      expect(
+        _plexStreams([
+          {'streamType': 1, 'videoRangeType': type, 'videoRange': range, 'colorTrc': curve},
+        ]).single.videoRange,
+        expected,
+      );
+      expect(
+        _jellyfinStreams([
+          {'Type': 'Video', 'VideoRangeType': type, 'VideoRange': range, 'ColorTransfer': curve},
+        ]).single.videoRange,
+        expected,
+      );
+    }
+  });
+  test('file overview follows Plex selection within the opening part', () {
+    final version = parsePlexFileInfoFromJson({
+      'Media': [
+        {
+          'videoCodec': 'h264',
+          'videoProfile': 'High',
+          'Part': [
+            {
+              'Stream': [
+                {'streamType': 1, 'codec': 'h264', 'default': true},
+                {'streamType': 1, 'codec': 'hevc', 'selected': '1', 'width': 3840, 'height': 2160},
+                {'streamType': 2, 'codec': 'aac'},
+                {'streamType': 2, 'codec': 'truehd', 'selected': true, 'channels': 8},
+              ],
+            },
+            {
+              'Stream': [
+                {'streamType': 1, 'codec': 'av1', 'selected': true},
+              ],
+            },
+          ],
+        },
+      ],
+    })!.versions.single;
+    expect(version.videoCodec, 'hevc');
+    expect(version.videoProfile, isNull);
+    expect(version.resolutionFormatted, '3840x2160');
+    expect(version.audioCodec, 'truehd');
+    expect(version.audioChannels, 8);
+    expect(version.parts.first.streams, hasLength(4));
+  });
+  test('Jellyfin overview skips external video and respects audio index zero', () {
+    final version = _jellyfinVersions([
+      {
+        'DefaultAudioStreamIndex': 0,
+        'MediaStreams': [
+          {'Type': 'Video', 'IsDefault': true, 'IsExternal': true, 'Codec': 'vp9'},
+          {'Type': 'Video', 'Codec': 'av1'},
+          {'Type': 'Video', 'Codec': 'hevc', 'IsDefault': true, 'Height': 1080, 'Width': 1920},
+          {'Type': 'Audio', 'Codec': 'aac', 'IsDefault': true, 'Index': 1},
+          {'Type': 'Audio', 'Codec': 'eac3', 'Index': 0},
+        ],
+      },
+    ]).single;
+    expect(version.resolutionFormatted, '1920x1080');
+    expect(version.videoCodec, 'hevc');
+    expect(version.audioCodec, 'eac3');
+    expect(version.parts.single.streams, hasLength(5));
+  });
+
   test('alternate range fields preserve Dolby evidence without implying a profile', () {
     final streams = [
       ..._plexStreams([
@@ -53,9 +126,11 @@ void main() {
       expect(streams.first.dolbyVision?.profile, isNull);
       expect(streams.first.videoRange, MediaVideoRange.dolbyVision);
       expect(streams[1].dolbyVision, isNull);
-      expect(streams[1].videoRange, MediaVideoRange.hdr10);
+
       expect(streams.last.dolbyVision, isNull);
     }
+    expect(plex[1].videoRange, MediaVideoRange.pq);
+    expect(jelly[1].videoRange, MediaVideoRange.hdr10);
     expect(jelly.first.dolbyVision?.blPresent, isTrue);
   });
   group('parsePlexFileInfoFromJson', () {
@@ -288,7 +363,7 @@ void main() {
         MediaVideoRange.dolbyVision,
         MediaVideoRange.dolbyVisionHlg,
         MediaVideoRange.dolbyVision,
-        MediaVideoRange.hdr10,
+        MediaVideoRange.pq,
         MediaVideoRange.hlg,
         MediaVideoRange.sdr,
         MediaVideoRange.unknown,

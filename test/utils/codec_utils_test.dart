@@ -115,6 +115,7 @@ void main() {
       expect(CodecUtils.formatVideoCodec('hevc'), 'HEVC');
       expect(CodecUtils.formatVideoCodec('h265'), 'HEVC');
       expect(CodecUtils.formatVideoCodec('hev1'), 'HEVC');
+      expect(CodecUtils.formatVideoCodec(' HVC1 '), 'HEVC');
     });
 
     test('av1/vp8/vp9', () {

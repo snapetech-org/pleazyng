@@ -1,4 +1,5 @@
 import '../media/media_display_criteria.dart';
+import '../media/media_stream.dart' show MediaHdrType;
 import '../utils/json_utils.dart';
 
 MediaDisplayCriteria? jellyfinDisplayCriteriaFromStream(
@@ -42,7 +43,10 @@ MediaDisplayCriteria? jellyfinDisplayCriteriaFromStream(
     codecProfile: videoStream['Profile'],
     bitDepth: videoStream['BitDepth'],
     dolbyVisionPresent: dolbyVisionPresent,
-    hdr10PlusPresent: const {'hdr10plus', 'doviwithhdr10plus', 'doviwithelhdr10plus'}.contains(videoRangeType),
+    hdr10PlusPresent:
+        const {'doviwithhdr10plus', 'doviwithelhdr10plus'}.contains(videoRangeType) ||
+        MediaHdrType.fromTags(videoRangeType, videoStream['ColorTransfer'], secondary: videoStream['VideoRange']) ==
+            MediaHdrType.hdr10Plus,
     doviLevel: flexibleInt(videoStream['DvLevel']) ?? tag.level,
     doviCompatibilityId: doviCompatibilityId,
     doviBaseLayerPresent: videoStream['BlPresentFlag'] ?? videoStream['DvBlPresentFlag'],

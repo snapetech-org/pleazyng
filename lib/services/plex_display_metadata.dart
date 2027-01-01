@@ -44,7 +44,11 @@ MediaDisplayCriteria? plexDisplayCriteriaFromStream(
     bitDepth: videoStream['bitDepth'],
     dolbyVisionPresent: hasDolbyVision,
     hdr10PlusPresent:
-        MediaHdrType.fromTags(videoStream['videoRangeType'] ?? videoStream['videoRange'], videoStream['colorTrc']) ==
+        MediaHdrType.fromTags(
+              videoStream['videoRangeType'],
+              videoStream['colorTrc'],
+              secondary: videoStream['videoRange'],
+            ) ==
             MediaHdrType.hdr10Plus ||
         plexDisplayHintTokens(videoStream, null).contains('hdr10plus'),
     doviLevel: flexibleInt(videoStream['DOVILevel']) ?? tag.level,

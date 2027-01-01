@@ -6,12 +6,47 @@ import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/media/media_file_info.dart';
 import 'package:plezy/widgets/file_info_bottom_sheet.dart';
+import 'package:plezy/widgets/stat_chip.dart';
 
 import '../test_helpers/theme.dart';
 
 void main() {
   setUpAll(() => LocaleSettings.setLocaleSync(AppLocale.en));
 
+  testWidgets('summary chips follow the selected video and default audio', (tester) async {
+    const info = MediaFileInfo(
+      versions: [
+        MediaFileVersion(
+          videoCodec: 'av1',
+          defaultAudioStreamIndex: 0,
+          parts: [
+            MediaFilePart(
+              streams: [
+                MediaStreamDetails(
+                  kind: MediaStreamKind.video,
+                  ordinal: 1,
+                  codec: 'av1',
+                  videoRange: MediaVideoRange.hlg,
+                ),
+                MediaStreamDetails(
+                  kind: MediaStreamKind.video,
+                  ordinal: 2,
+                  codec: 'hevc',
+                  isSelected: true,
+                  videoRange: MediaVideoRange.pq,
+                ),
+                MediaStreamDetails(kind: MediaStreamKind.audio, ordinal: 1, codec: 'aac', index: 1),
+                MediaStreamDetails(kind: MediaStreamKind.audio, ordinal: 2, codec: 'eac3', index: 0),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    await _pumpSheet(tester, fileInfo: info, title: 'Film');
+    final chips = tester.widgetList<StatChip>(find.byType(StatChip)).map((chip) => chip.label);
+    expect(chips.take(3), ['PQ', 'HEVC', 'EAC3']);
+  });
   testWidgets('single file renders the item title and every populated media section', (tester) async {
     const fileInfo = MediaFileInfo(
       versions: [

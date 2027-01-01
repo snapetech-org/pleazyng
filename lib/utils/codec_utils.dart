@@ -91,10 +91,10 @@ class CodecUtils {
   ///
   /// Converts internal codec names like 'hevc' to friendly names like 'HEVC'.
   static String formatVideoCodec(String codec) {
-    final lower = codec.toLowerCase();
+    final lower = codec.trim().toLowerCase();
     return switch (lower) {
       'h264' || 'avc1' || 'avc' => 'H.264',
-      'hevc' || 'h265' || 'hev1' => 'HEVC',
+      'hevc' || 'h265' || 'hev1' || 'hvc1' => 'HEVC',
       'av1' => 'AV1',
       'vp8' => 'VP8',
       'vp9' => 'VP9',

@@ -136,28 +136,20 @@ class _ItemHeadline extends StatelessWidget {
   /// Container, resolution, dynamic range, codecs and size — the summary a
   /// person scans before reading any table.
   List<String> _summaryChips(MediaFileVersion version) {
-    final video = _firstOfKind(version, MediaStreamKind.video);
-    final audio = _firstOfKind(version, MediaStreamKind.audio);
+    final video = version.playbackVideo;
+    final audio = version.playbackAudio;
+    final codec = video?.codec ?? version.videoCodec;
     final chips = <String>[
       if (version.container != null) version.container!.toUpperCase(),
       if (version.resolutionFormatted != null) version.resolutionFormatted!,
       if (video?.videoRange.label != null && video!.videoRange != MediaVideoRange.sdr) video.videoRange.label!,
-      if (version.videoCodec != null) version.videoCodec!.toUpperCase(),
+      if (codec != null) codec.toUpperCase(),
       if (audio?.codec != null) audio!.codec!.toUpperCase(),
       if (audio?.spatialFormatLabel != null) audio!.spatialFormatLabel!,
       if (version.totalFileSizeFormatted != null) version.totalFileSizeFormatted!,
       if (version.durationFormatted != null) version.durationFormatted!,
     ];
     return chips;
-  }
-
-  MediaStreamDetails? _firstOfKind(MediaFileVersion version, MediaStreamKind kind) {
-    for (final part in version.parts) {
-      for (final stream in part.streams) {
-        if (stream.kind == kind) return stream;
-      }
-    }
-    return null;
   }
 }
 
