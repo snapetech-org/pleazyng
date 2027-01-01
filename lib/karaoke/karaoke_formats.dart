@@ -64,7 +64,8 @@ class KaraokeFormats {
             },
       );
     }
-    if (!RegExp(r'^(\d+:)?\d{2}:\d{2}(\.\d{1,3})?$').hasMatch(v)) {
+    final clock = RegExp(r'^(\d{2,}:)?(\d{2}):(\d{2})(\.\d{1,3})?$').firstMatch(v);
+    if (clock == null || int.parse(clock[2]!) > 59 || int.parse(clock[3]!) > 59) {
       throw FormatException('Unsupported time expression: $v');
     }
     var seconds = 0.0;
