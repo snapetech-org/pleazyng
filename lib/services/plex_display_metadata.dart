@@ -15,7 +15,12 @@ MediaDisplayCriteria? plexDisplayCriteriaFromStream(
       ? reportedProfile
       : tags.map(dolbyVisionProfileFromCodecTag).whereType<int>().firstOrNull ?? reportedProfile;
   final tag = dolbyVisionCodecDetails(doviProfile, tags);
-  final doviCompatibilityId = flexibleInt(videoStream['DOVIBLCompatID']) ?? tag.compatibility;
+  final doviCompatibilityId =
+      flexibleInt(videoStream['DOVIBLCompatID']) ??
+      tag.compatibility ??
+      (doviProfile == 8 && !flexibleBool(videoStream['DOVIELPresent'])
+          ? dolbyRangeCompatibility(videoStream['videoRangeType'], videoStream['videoRange'])
+          : null);
   final hasDolbyVision = _isDolbyVisionStream(videoStream, media: media, part: part);
   final transfer = _stringOrNull(videoStream['colorTrc']);
   final primaries = _stringOrNull(videoStream['colorPrimaries']);

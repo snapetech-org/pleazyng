@@ -43,6 +43,28 @@ bool isDolbyVisionRange(Object? value) => const {
   'doviwithsdr',
 }.contains(value?.toString().trim().toLowerCase());
 
+/// Only a Dolby-specific range can identify a missing Profile 8 base.
+/// Treat the two server fields as peers and reject contradictory labels.
+int? dolbyRangeCompatibility(Object? type, Object? range) {
+  int? id;
+  bool dolby = false;
+  for (final value in [type, range]) {
+    final label = value?.toString().trim().toLowerCase();
+    final current = switch (label) {
+      'doviwithhdr10' || 'doviwithhdr10plus' || 'hdr10' || 'hdr 10' || 'hdr10+' || 'hdr10plus' => 1,
+      'doviwithsdr' || 'sdr' => 2,
+      'doviwithhlg' || 'hlg' => 4,
+      'doviinvalid' || 'doviwithel' || 'doviwithelhdr10plus' => 0,
+      _ => null,
+    };
+    if (current == null) continue;
+    if (current == 0 || (id != null && current != id)) return null;
+    id = current;
+    dolby |= isDolbyVisionRange(label);
+  }
+  return dolby ? id : null;
+}
+
 final _dolbyVisionCodecProfile = RegExp(
   r'^(?:dvhe|dvh1|dva1|dvav|dav1)\.([0-9]{2})\.[0-9]{2}(?:[./]|$)',
   caseSensitive: false,

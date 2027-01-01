@@ -15,13 +15,8 @@ MediaDisplayCriteria? jellyfinDisplayCriteriaFromStream(
   final doviCompatibilityId =
       flexibleInt(videoStream['DvBlSignalCompatibilityId']) ??
       tag.compatibility ??
-      (doviProfile == 8
-          ? switch (videoRangeType) {
-              'doviwithhdr10' || 'doviwithhdr10plus' => 1,
-              'doviwithsdr' => 2,
-              'doviwithhlg' => 4,
-              _ => title?.$1 == 8 ? title?.$2 : null,
-            }
+      (doviProfile == 8 && !flexibleBool(videoStream['ElPresentFlag'] ?? videoStream['DvElPresentFlag'])
+          ? dolbyRangeCompatibility(videoRangeType, videoStream['VideoRange']) ?? (title?.$1 == 8 ? title?.$2 : null)
           : null);
   final videoRange = videoStream['VideoRange']?.toString().toLowerCase();
   final transfer = _stringOrNull(videoStream['ColorTransfer']);

@@ -855,6 +855,14 @@ function VideoDolbyTag(tag as dynamic) as boolean
     return prefix = "dvhe" or prefix = "dvh1" or prefix = "dvav" or prefix = "dva1" or prefix = "dav1"
 end function
 
+function VideoRangeLabel(value as dynamic) as string
+    if value = invalid then return ""
+    label = UCase(value.ToStr().Trim())
+    if label = "HDR 10" then return "HDR10"
+    if label = "HDR10+" or label = "HDR 10+" then return "HDR10PLUS"
+    return label
+end function
+
 ' 1, 2 and 4 are the PQ, SDR and HLG compatibility IDs. Zero means
 ' unspecified. A negative value identifies contradictory metadata.
 function VideoBaseSignal(kind as dynamic, transfer as dynamic) as integer
@@ -885,27 +893,29 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
     if compat = invalid then compat = track.DvBlSignalCompatibilityId
     if profile <> invalid then profile = Val(profile.ToStr())
     if compat <> invalid then compat = Val(compat.ToStr())
-    kind = track.VideoRangeType
-    if kind <> invalid then kind = UCase(kind.ToStr().Trim())
+    kind = VideoRangeLabel(track.VideoRangeType)
+    secondary = VideoRangeLabel(track.VideoRange)
+    if kind = "DOVIINVALID" or secondary = "DOVIINVALID" then return 0
+    primaryId = VideoBaseSignal(kind, invalid)
+    secondaryId = VideoBaseSignal(secondary, invalid)
+    if primaryId > 0 and secondaryId > 0 and primaryId <> secondaryId then return 0
+    if (kind = "HDR" and secondaryId = 2) or (secondary = "HDR" and primaryId = 2) then return 0
+    markedEL = kind = "DOVIWITHEL" or kind = "DOVIWITHELHDR10PLUS" or secondary = "DOVIWITHEL" or secondary = "DOVIWITHELHDR10PLUS"
+    markedDolby = Left(kind, 4) = "DOVI" or Left(secondary, 4) = "DOVI" or VideoDolbyTag(kind) or VideoDolbyTag(secondary)
+    if secondaryId > 0 and (primaryId = 0 or Left(secondary, 4) = "DOVI") then kind = secondary
     transfer = track.colorTrc
     if transfer = invalid then transfer = track.ColorTransfer
     if transfer <> invalid then transfer = LCase(transfer.ToStr())
     signal = VideoBaseSignal(kind, transfer)
-    if signal < 0 or kind = "DOVIINVALID" then return 0
+    if signal < 0 then return 0
     el = VideoFlag(track.DOVIELPresent) = true or VideoFlag(track.DvElPresentFlag) = true or VideoFlag(track.ElPresentFlag) = true
+    if markedEL then el = true
     rpu = VideoFlag(track.DOVIRPUPresent) = true or VideoFlag(track.DvRpuPresentFlag) = true or VideoFlag(track.RpuPresentFlag) = true
     dolby = profile <> invalid or compat <> invalid or VideoFlag(track.DOVIPresent) = true or el or rpu
     if track.DvVersionMajor <> invalid and Val(track.DvVersionMajor.ToStr()) > 0 then dolby = true
     if track.VideoDoViTitle <> invalid and track.VideoDoViTitle <> "" then dolby = true
     if VideoDolbyTag(track.codecID) or VideoDolbyTag(track.CodecTag) or VideoDolbyTag(track.CodecTagString) then dolby = true
-    ' Some servers keep the Dolby marker only in the secondary range.
-    if VideoDolbyTag(kind) or VideoDolbyTag(track.VideoRange) then dolby = true
-    if track.VideoRange <> invalid
-        secondary = UCase(track.VideoRange.ToStr().Trim())
-        if Left(secondary, 4) = "DOVI" then dolby = true
-        if secondary = "DOVIINVALID" then return 0
-    end if
-    if dolby or (kind <> invalid and Left(kind, 4) = "DOVI")
+    if dolby or markedDolby
         if codec <> "hevc" or VideoFlag(track.DOVIBLPresent) = false or VideoFlag(track.DvBlPresentFlag) = false or VideoFlag(track.BlPresentFlag) = false then return 0
         if profile = 7
             if compat <> invalid and compat <> 6 then return 0
@@ -914,7 +924,7 @@ function VideoSignalRank(track as dynamic, codec as string, display as dynamic) 
             if display.HDR10 = true then return 3
             return 0
         end if
-        if el or kind = "DOVIWITHEL" or kind = "DOVIWITHELHDR10PLUS" then return 0
+        if el then return 0
         if profile = 8 and compat <> invalid and compat <> 1 and compat <> 2 and compat <> 4 then return 0
         if profile <> 5 and compat <> invalid and signal <> 0 and compat <> signal then return 0
         noRpu = VideoFlag(track.DOVIRPUPresent) = false or VideoFlag(track.DvRpuPresentFlag) = false or VideoFlag(track.RpuPresentFlag) = false

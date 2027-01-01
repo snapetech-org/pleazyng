@@ -51,6 +51,13 @@ function layerFlag(flag?: boolean | string | number): boolean {
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(1|true)$/i.test(flag.trim()));
 }
 
+function videoRange(value?: string): string {
+  const label = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (label === 'hdr 10') return 'hdr10';
+  if (label === 'hdr10+' || label === 'hdr 10+') return 'hdr10plus';
+  return label === 'unknown' || label === 'unspecified' ? '' : label;
+}
+
 function dolbyRange(value?: string): boolean {
   return typeof value === 'string' && /^(?:dovi|dolby[-_ ]?vision)/i.test(value.trim());
 }
@@ -60,7 +67,9 @@ function dolbyTag(tag?: string): boolean {
 }
 
 function alternateSignal(track?: Stream, codec?: string): string {
-  const range = (track?.VideoRangeType ?? track?.videoRangeType ?? '').toLowerCase();
+  const primary = videoRange(track?.VideoRangeType ?? track?.videoRangeType);
+  const secondary = videoRange(track?.VideoRange ?? track?.videoRange);
+  const range = !primary || (primary === 'hdr' && secondary.length > 0) ? secondary : primary;
   const transfer = (track?.ColorTransfer ?? track?.colorTrc ?? '').toLowerCase();
   // A partial Dolby record can survive even when the server omits the profile.
   if (track?.DOVIProfile != null || track?.DvProfile != null ||
@@ -68,11 +77,16 @@ function alternateSignal(track?: Stream, codec?: string): string {
     layerFlag(track?.DOVIPresent) || layerFlag(track?.DOVIRPUPresent) || layerFlag(track?.DOVIELPresent) ||
     layerFlag(track?.DvRpuPresentFlag) || layerFlag(track?.DvElPresentFlag) ||
     layerFlag(track?.RpuPresentFlag) || layerFlag(track?.ElPresentFlag) || (track?.DvVersionMajor ?? 0) > 0 ||
-    dolbyRange(range) || dolbyRange(track?.VideoRange) || dolbyRange(track?.videoRange) ||
+    dolbyRange(primary) || dolbyRange(secondary) ||
     /dolby[ -]?vision|dovi/i.test(track?.VideoDoViTitle ?? '') ||
     dolbyTag(track?.CodecTagString) || dolbyTag(track?.CodecTag) || dolbyTag(track?.codecID) ||
     dolbyTag(track?.codecTagString) || dolbyTag(track?.codecTag)) return '';
   // Reject disagreements before reserving the sole retry slot for a signal.
+  if (primary && secondary && primary !== secondary) {
+    const samePq = /^hdr10(plus)?$/.test(primary) && /^hdr10(plus)?$/.test(secondary);
+    const genericHdr = (primary === 'hdr' || secondary === 'hdr') && primary !== 'sdr' && secondary !== 'sdr';
+    if (!samePq && !genericHdr) return '';
+  }
   const pq = range === 'hdr10plus' || range === 'hdr10';
   const hlg = range === 'hlg';
   const sdr = range === 'sdr';

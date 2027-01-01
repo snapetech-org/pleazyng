@@ -470,10 +470,10 @@ MediaVideoRange _dolbyRange(MediaDolbyVisionInfo info, Object? type, Object? ran
   if (info.profile == 5) return MediaVideoRange.dolbyVision;
   if (id == 4) return MediaVideoRange.dolbyVisionHlg;
   if (info.profile == 7 || id == 1 || id == 6) return MediaVideoRange.dolbyVisionHdr10;
-  if (id == null) {
-    final label = _text(isDolbyVisionRange(type) ? type : range)?.toLowerCase();
-    if (label == 'doviwithhlg') return MediaVideoRange.dolbyVisionHlg;
-    if (const {'doviwithhdr10', 'doviwithhdr10plus', 'doviwithelhdr10plus'}.contains(label)) {
+  if (id == null && info.profile == null) {
+    final base = dolbyRangeCompatibility(type, range);
+    if (base == 4) return MediaVideoRange.dolbyVisionHlg;
+    if (base == 1 || _text(type)?.toLowerCase() == 'doviwithelhdr10plus') {
       return MediaVideoRange.dolbyVisionHdr10;
     }
   }

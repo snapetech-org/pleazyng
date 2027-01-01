@@ -28,7 +28,10 @@ test("Plex chooses one compatible copy per range without mixing cuts or retainin
     copy(19, "HLG", "hevc", {DOVIRPUPresent: "TRUE"}),
     copy(20, "HLG", "hevc", {videoRange: " DoViWithHLG "}),
     copy(21, "HDR10", "hevc", {videoRange: "Dolby Vision"}),
-    {...copy(3, "HDR10"), duration: 91001}, copy(4, "HLG"), copy(5, "SDR", "h264"),
+    copy(22, "SDR", "h264", {videoRange: "HDR10"}),
+    copy(23, "HDR10", "hevc", {videoRange: "HLG"}),
+    copy(24, "Unknown", "hevc", {videoRange: "HLG", colorTrc: "smpte2084"}),
+    {...copy(3, "HDR10"), duration: 91001}, copy(4, "Unknown", "hevc", {videoRange: " HLG "}), copy(5, "", "h264", {videoRange: "SDR"}),
     copy(6, "hdr10", "hevc", {colorTrc: "SMPTE2084", DOVIPresent: "0"}), copy(7, "HDR10Plus"), copy(8, "HDR10"), copy(9, "SDR")];
   client.request = async () => JSON.stringify({MediaContainer: {Metadata: [{title: "Film", Media}]}});
   const {entries: [row]} = await client.browse("/library/sections/1/all", 0);

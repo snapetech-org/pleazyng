@@ -3,6 +3,12 @@ sub Main()
     full = {DolbyVision:true, HDR10:true, Hdr10Plus:true, HLG:true}
     pq = {HDR10:true}
     sdr = {}
+    if VideoSignalRank({VideoRange:" HLG "}, "hevc", pq) <> 0 then FailVideo("HLG on PQ only display")
+    if VideoSignalRank({VideoRange:"HDR 10"}, "hevc", pq) <> 5 then FailVideo("Emby HDR 10")
+    if VideoSignalRank({VideoRangeType:"Unknown", VideoRange:"HDR10+"}, "hevc", full) <> 6 then FailVideo("secondary HDR10+")
+    if VideoSignalRank({VideoRangeType:"SDR", VideoRange:"HDR10"}, "h264", full) <> 0 then FailVideo("conflicting range labels")
+    if VideoSignalRank({DvProfile:8, VideoRange:"DoViWithHLG"}, "hevc", {HLG:true}) <> 3 then FailVideo("secondary Profile 8 HLG")
+    if VideoSignalRank({DvProfile:8, VideoRangeType:"DoViWithEL", VideoRange:"DoViWithHLG"}, "hevc", full) <> 0 then FailVideo("secondary label erased enhancement layer")
     fel = {DvProfile:7, DvBlSignalCompatibilityId:6, DvElPresentFlag:true}
     if VideoSignalRank(fel, "hevc", full) <> 3 then FailVideo("FEL base")
     if VideoSignalRank(fel, "hevc", sdr) <> 0 then FailVideo("FEL rejected for SDR")

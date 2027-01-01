@@ -222,7 +222,10 @@ test("Plex retries one explicit non-Dolby encode per range and preserves the ser
     copy(19, "HLG", "hevc", {DOVIRPUPresent: "TRUE"}),
     copy(20, "HLG", "hevc", {videoRange: " DoViWithHLG "}),
     copy(21, "HDR10", "hevc", {videoRange: "Dolby Vision"}),
-    copy(3,"SDR","h264"), copy(4,"hlg","hevc",{colorTrc:"ARIB-STD-B67", DOVIPresent: "0"}), copy(5,"HDR10"), copy(6,"HDR10Plus"),
+    copy(22, "SDR", "h264", {videoRange: "HDR10"}),
+    copy(23, "HDR10", "hevc", {videoRange: "HLG"}),
+    copy(24, "Unknown", "hevc", {videoRange: "HLG", colorTrc: "smpte2084"}),
+    copy(3,"SDR","h264"), copy(4,"hlg","hevc",{colorTrc:"ARIB-STD-B67", DOVIPresent: "0"}), copy(5,"Unknown","hevc",{videoRange:" HDR 10 "}), copy(6,"","hevc",{videoRange:"HDR10+"}),
     copy(7,"HDR10"), {...copy(8,"HDR10Plus"),duration:93001},
   ]}]}});
   const client = await connect("Plex","https://host","","secret");
