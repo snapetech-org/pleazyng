@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string_view>
+#include <string>
 
 namespace pleazyng {
 // Keep source order on ties. An external track cannot describe the bytes
@@ -172,4 +173,20 @@ constexpr Path select(Source s, Capabilities c) {
         return s.hevc && c.automatic ? Path::toneMap : recover;
     return Path::original;
 }
+
+// The URLs and their reporting identity move together. Resolving another
+// title or adding a grid pane cannot replace the foreground session.
+struct SourceLink {
+    std::wstring original, fallback;
+    Source info;
+    std::wstring playSessionId{}, mediaSourceId{};
+
+    constexpr Path route(Capabilities caps) const {
+        caps.server=!fallback.empty();
+        auto selected=select(info,caps);
+        if(selected==Path::unavailable)return selected;
+        if(original.empty())return caps.server?Path::convert:Path::unavailable;
+        return selected;
+    }
+};
 }

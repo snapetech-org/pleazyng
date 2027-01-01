@@ -6,6 +6,10 @@
 #include "addon_emby.h"
 
 int main(void) {
+    char encoded[32];
+    assert(plz_report_text("a\\b\"c",encoded,sizeof encoded) && !strcmp(encoded,"a\\\\b\\\"c"));
+    assert(!plz_report_text("long",encoded,4));
+    assert(!plz_report_text("bad\n",encoded,sizeof encoded));
     cJSON *rows=cJSON_Parse("[{}, {\"SupportsTranscoding\":null}, {\"SupportsTranscoding\":true},"
         "{\"SupportsTranscoding\":1},{\"SupportsTranscoding\":\"  TRUE \"},{\"SupportsTranscoding\":\"1\"},"
         "{\"SupportsTranscoding\":false},{\"SupportsTranscoding\":0},{\"SupportsTranscoding\":\"0\"},"
@@ -26,6 +30,18 @@ int main(void) {
         assert(choices[0].width==3840 && !strcmp(choices[0].video_codec,"hevc"));
         assert(!choices[1].video_codec[0]);
         ms_client_t *client=ms_client((ms_kind_t)kind);
+        const char *opaque="{\"PlaySessionId\":\"a+b&c=1/%\",\"MediaSources\":["
+            "{\"Id\":\"edition/1\",\"SupportsDirectPlay\":false},{\"Id\":\"direct\"}]}";
+        assert(ms_parse_sources(client,"i:movie",opaque,choices,2)==2);
+        for(int i=0;i<2;++i)assert(strstr(choices[i].url,"&PlaySessionId=a%2Bb%26c%3D1%2F%25&"));
+        assert(strstr(choices[0].url,"MediaSourceId=edition%2F1&"));
+        char bounds[512];
+        for(int width=127;width<=128;++width) {
+            snprintf(bounds,sizeof bounds,"{\"PlaySessionId\":\"%0*d\",\"MediaSources\":[{\"Id\":\"x\"}]}",width,1);
+            int count=ms_parse_sources(client,"i:movie",bounds,choices,2);
+            if(width==127)assert(count==1 && strstr(choices[0].url,"PlaySessionId="));
+            else assert(count<0);
+        }
         const char *blocked="{\"MediaSources\":[{\"Id\":\"a\",\"SupportsDirectPlay\":false,\"SupportsTranscoding\":0}]}";
         assert(ms_parse_sources(client,"i:movie",blocked,choices,2)<0);
         assert(ms_parse_sources(client,"i:movie","{}",choices,2)==0);

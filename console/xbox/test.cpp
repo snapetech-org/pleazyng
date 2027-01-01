@@ -126,3 +126,16 @@ constexpr bool motion_recovery() {
     return budget.allow();
 }
 static_assert(motion_recovery());
+
+constexpr bool independentSessions() {
+    SourceLink active{L"direct",L"hls",{},L"first",L"A"};
+    SourceLink other=active;
+    other.playSessionId=L"second";
+    other.mediaSourceId=L"B";
+    other.original.clear();
+    if(other.route({})!=Path::convert)return false;
+    other.fallback.clear();
+    if(other.route({})!=Path::unavailable)return false;
+    return active.route({})==Path::original && active.playSessionId==L"first" && active.mediaSourceId==L"A";
+}
+static_assert(independentSessions());

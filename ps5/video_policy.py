@@ -21,6 +21,30 @@ def wire(app, replace):
     replace(ms, '#include "cJSON.h"', '#include "cJSON.h"\n#include "pleazyng/media_capability.h"')
     replace(ms, 'if (!strcmp(type, "Video") && !vs) vs = s;',
             'if (!strcmp(type, "Video") && plz_video_priority(s)>plz_video_priority(vs)) vs = s;')
+    # Use the same bounded identifier width in direct URLs, conversion and
+    # reporting. Each byte can occupy three characters on the wire.
+    for field, width in (("play_session", 64), ("chosen_session", 64), ("chosen_source", 96)):
+        replace(ms, f"char {field}[{width}];", f"char {field}[128];")
+    replace(ms, "char base[200], src[200], ses[128];", "char base[200], src[384], ses[384];")
+    replace(ms, "char base[200], msid[200], ses[128], srcesc[200], dev[96];",
+            "char base[200], msid[128], ses[128], srcesc[384], sessionesc[384], dev[96];")
+    replace(ms, '    url_param(src->url, "PlaySessionId", ses, sizeof ses);',
+            '''    url_param(src->url, "PlaySessionId", ses, sizeof ses);
+    if (evo_provider_url_escape(ses, sessionesc, sizeof sessionesc) < 0) sessionesc[0] = 0;''')
+    replace(ms, 'base, item, srcesc, dev, ses[0] ? "&PlaySessionId=" : "", ses,',
+            'base, item, srcesc, dev, sessionesc[0] ? "&PlaySessionId=" : "", sessionesc,')
+    replace(ms, "    char body[640];", "    char body[1280];")
+    replace(ms, "    if (state == EVO_PROVIDER_PLAY_START) {\n        snprintf(body, sizeof body,",
+            """    char source_json[256], session_json[256];
+    if (!plz_report_text(source, source_json, sizeof source_json) ||
+        !plz_report_text(c->play_session, session_json, sizeof session_json)) return;
+    if (state == EVO_PROVIDER_PLAY_START) {
+        snprintf(body, sizeof body,""")
+    report = ms.read_text()
+    args = "item, source, c->play_session, pos"
+    if report.count(args) != 3:
+        raise ValueError("Expected start, progress and stop reports")
+    ms.write_text(report.replace(args, "item, source_json, session_json, pos"))
     # A refusal is distinct from an empty negotiation. The latter has a
     # legacy static fallback which must never reopen a rejected source.
     replace(ms, "int ms_parse_sources(ms_client_t *c,", """static void add_transcode(ms_client_t *, const char *, const evo_stream_choice_t *, evo_stream_choice_t *);
@@ -45,7 +69,11 @@ int ms_parse_sources(ms_client_t *c,""")
         if (x->cb) x->cb(0, NULL, 0, x->ud);
     } else if (n == 0) {""")
     replace(ms, "        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);",
-            """        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);
+            """        if (strlen(id) >= sizeof c->chosen_source || strlen(session) >= sizeof c->chosen_session) {
+            denied = 1;
+            continue;
+        }
+        source_url(c, raw_id(item_id), id, session, ch->url, sizeof ch->url);
         ch->plz_no_transcode=!plz_can_transcode(ms);""")
     replace(ms,"    if (n > 0) {\n        evo_stream_choice_t tc;",
             "    if (n > 0 && !ch[0].plz_no_transcode) {\n        evo_stream_choice_t tc;")

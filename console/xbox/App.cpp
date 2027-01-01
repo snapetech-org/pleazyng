@@ -217,7 +217,6 @@ Source inspect(JsonObject const& media, bool plex) {
 struct LibraryPage { S id, title, query; unsigned offset{}; bool live{}; };
 struct Entry { S id, title, type; int64_t ticks{}; bool folder{}; S extension; double durationMs{}; };
 struct Artwork { S path; Image image{nullptr}; };
-struct SourceLink { S original, fallback; Source info; };
 
 constexpr int64_t second=10000000;
 constexpr unsigned limit=36;
@@ -242,7 +241,7 @@ struct App : ApplicationT<App> {
     MediaPlayer engine{nullptr};
     DispatcherTimer timer;
     HttpClient client{nullptr};
-    S origin, token, user, session, agent;
+    S origin, token, user, agent;
     bool pairing{}, displayBusy{}, changedDisplay{};
     bool plex{}, converted{}, playing{};
     uint64_t generation{};
@@ -845,8 +844,8 @@ struct App : ApplicationT<App> {
         try {
             status.Text(L"Checking playback options…");
             SourceLink src;
-            session=S(to_hstring(Windows::Foundation::GuidHelper::CreateNewGuid()));
-            session=session.substr(1,36);
+            const S guid=S(to_hstring(Windows::Foundation::GuidHelper::CreateNewGuid()));
+            src.playSessionId=guid.substr(1,36);
             if (plex) {
                 auto r=co_await request(L"/library/metadata/"+encode(e.id));
                 if(id!=generation) co_return;
@@ -860,7 +859,7 @@ struct App : ApplicationT<App> {
                 src.info=inspect(media,true);
                 if(!compatibleResumeLength(e.durationMs,mediaTime(media,L"duration")))e.ticks=0;
                 if(e.type!=L"track") src.fallback=origin+L"/video/:/transcode/universal/start.m3u8?path="+
-                    encode(L"/library/metadata/"+e.id)+L"&mediaIndex=0&partIndex=0&protocol=hls&directPlay=0&directStream=0&videoResolution=1920x1080&maxVideoBitrate=14000&videoQuality=100&session="+session+
+                    encode(L"/library/metadata/"+e.id)+L"&mediaIndex=0&partIndex=0&protocol=hls&directPlay=0&directStream=0&videoResolution=1920x1080&maxVideoBitrate=14000&videoQuality=100&session="+src.playSessionId+
                     L"&X-Plex-Client-Identifier="+agent+L"&X-Plex-Platform=Xbox&X-Plex-Product=Pleazyng&X-Plex-Token="+encode(token);
             } else {
                 auto r=co_await request(L"/Users/"+encode(user)+L"/Items/"+encode(e.id)+L"?Fields=MediaSources,MediaStreams");
@@ -870,9 +869,12 @@ struct App : ApplicationT<App> {
                 const double length=mediaTime(media,L"RunTimeTicks");
                 if(!compatibleResumeLength(e.durationMs,(length>0?length:mediaTime(r,L"RunTimeTicks"))/10000))e.ticks=0;
                 S base=origin+(e.type==L"audio"?L"/Audio/":L"/Videos/")+encode(e.id);
-                S params=L"api_key="+encode(token)+L"&DeviceId="+agent+L"&PlaySessionId="+session;
+                S params=L"api_key="+encode(token)+L"&DeviceId="+agent+L"&PlaySessionId="+src.playSessionId;
                 S mediaId=str(media,L"Id");
-                if(pinSource(static_cast<bool>(media),mediaId)) params+=L"&MediaSourceId="+encode(mediaId);
+                if(pinSource(static_cast<bool>(media),mediaId)) {
+                    src.mediaSourceId=mediaId;
+                    params+=L"&MediaSourceId="+encode(src.mediaSourceId);
+                }
                 auto details=media?media:r;
                 if(e.type==L"audio" || (e.type!=L"tvchannel" && sourceAllows(details,L"SupportsDirectPlay")))
                     src.original=base+L"/stream?static=true&"+params;
@@ -903,14 +905,13 @@ struct App : ApplicationT<App> {
         } catch (...) {if(id==generation)status.Text(L"Local files unavailable. Connect a library or enter a stream URL.");}
     }
     void play(Entry e, SourceLink src) {
-        local=nullptr;current=e; links=src;
         auto c=probe();
-        c.server=!src.fallback.empty(); c.automatic=automatic.IsOn();
-        auto route=select(src.info,c);
-        converted=src.original.empty() || route==Path::convert;
-        if(route==Path::unavailable || (converted && !c.server)) {
+        c.automatic=automatic.IsOn();
+        const auto route=src.route(c);
+        if(route==Path::unavailable) {
             status.Text(L"This title needs server conversion."); return;
         }
+        local=nullptr;current=e;links=std::move(src);converted=route==Path::convert;
         stream();
     }
     // Serialize HDMI requests. A late mode change must restore the desktop
@@ -1054,7 +1055,9 @@ struct App : ApplicationT<App> {
                 JsonObject payload;
                 payload.SetNamedValue(L"ItemId",JsonValue::CreateStringValue(current.id));
                 payload.SetNamedValue(L"PositionTicks",JsonValue::CreateNumberValue(double(ticks)));
-                payload.SetNamedValue(L"PlaySessionId",JsonValue::CreateStringValue(session));
+                payload.SetNamedValue(L"PlaySessionId",JsonValue::CreateStringValue(links.playSessionId));
+                if(!links.mediaSourceId.empty())
+                    payload.SetNamedValue(L"MediaSourceId",JsonValue::CreateStringValue(links.mediaSourceId));
                 payload.SetNamedValue(L"IsPaused",JsonValue::CreateBooleanValue(paused));
                 payload.SetNamedValue(L"PlayMethod",JsonValue::CreateStringValue(converted?L"Transcode":L"DirectPlay"));
                 S path=L"/Sessions/Playing";
