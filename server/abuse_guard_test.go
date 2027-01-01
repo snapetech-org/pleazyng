@@ -99,13 +99,14 @@ func TestAbuseGuardSharesRelayMessageBudgetAcrossConnections(t *testing.T) {
 }
 
 func TestAbuseGuardMiddlewareAppliesTimedBanAndKeepsHealthReachable(t *testing.T) {
-	guard, err := newAbuseGuard(filepath.Join(t.TempDir(), "abuse.json"), time.Now())
+	now := time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC)
+	guard, err := newAbuseGuard(filepath.Join(t.TempDir(), "abuse.json"), now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	resolver := newClientIPResolver(nil)
 	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	handler := guard.middleware(next, resolver)
+	handler := guard.middlewareWithClock(next, resolver, func() time.Time { return now })
 	request := func(path string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodGet, "http://relay.example"+path, nil)
 		r.RemoteAddr = "203.0.113.50:45678"

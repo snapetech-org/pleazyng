@@ -486,6 +486,14 @@ func (g *abuseGuard) cleanupLocked(now time.Time) {
 }
 
 func (g *abuseGuard) middleware(next http.Handler, resolver clientIPResolver) http.Handler {
+	return g.middlewareWithClock(next, resolver, time.Now)
+}
+
+func (g *abuseGuard) middlewareWithClock(
+	next http.Handler,
+	resolver clientIPResolver,
+	clock func() time.Time,
+) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Health checks must remain available to the local supervisor while an
 		// address is banned or the per-source table is under pressure.
@@ -498,7 +506,7 @@ func (g *abuseGuard) middleware(next http.Handler, resolver clientIPResolver) ht
 			http.Error(w, "Invalid client address", http.StatusBadRequest)
 			return
 		}
-		now := time.Now()
+		now := clock()
 		if until := g.bannedUntil(ip, now); !until.IsZero() {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("Retry-After", retryAfter(until.Sub(now)))
