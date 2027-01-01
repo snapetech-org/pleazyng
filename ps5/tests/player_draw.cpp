@@ -2,14 +2,16 @@
 #include "draw_fixture.hpp"
 
 int main(int argc,char** argv){
-    assert(argc==3);
+    assert(argc==3 || argc==4);
     using namespace plztv;
     using T=PlaybackTools;
-    hui::gfx::Font normal,bold;
+    hui::gfx::Font normal,bold,heavy;
     load(normal,argv[1]);load(bold,argv[2]);
     overlay::Context ctx{};
     ctx.fonts.regular={&normal,1};ctx.fonts.semibold={&bold,2};
     ctx.fonts.display=ctx.fonts.semibold;
+    if(argc==4){load(heavy,argv[3]);ctx.fonts.bold={&heavy,3};}
+    else ctx.fonts.bold=ctx.fonts.semibold;
     for(int mode=0;mode<3;mode++){
         Appearance a;a.textSize=mode;a.strongFocus=mode!=0;
         scale=a.textScale();

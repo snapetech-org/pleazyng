@@ -9,6 +9,7 @@
         int user=0;
         string refresh{};
         std::time_t expiry=0;
+        bool reporting=false;
     };
     std::array<ShelfAccount,size_t(Shelf::Count)> shelves{};
     static const char* shelfName(Shelf k){
@@ -41,7 +42,8 @@
             auto refresh=str(saved.get(),"refresh"),until=str(saved.get(),"expiry");
             if(!validShelfAccess(k,token,client) || (!refresh.empty() && !shelfSecret(refresh)))continue;
             if(until.size()>11 || until.find_first_not_of("0123456789")!=string::npos)continue;
-            shelves[i]={token,client,true,0,refresh,std::time_t(std::strtoll(until.c_str(),nullptr,10))};
+            shelves[i]={token,client,true,0,refresh,std::time_t(std::strtoll(until.c_str(),nullptr,10)),
+                        k!=Shelf::Hardcover && str(saved.get(),"report")=="1"};
         }
     }
     bool rememberShelf(Shelf k,bool save){
@@ -50,7 +52,7 @@
         if(save){
             if(!validShelfAccess(k,a.token,a.client))return false;
             auto data=object({{"token",a.token},{"client",a.client},{"refresh",a.refresh},
-                              {"expiry",std::to_string(a.expiry)}});
+                              {"expiry",std::to_string(a.expiry)},{"report",a.reporting?"1":"0"}});
             if(data.empty() || pleazyng_profile_credentials_write(shelfKey(k),data.data(),data.size()))return false;
         }else if(pleazyng_profile_credentials_remove(shelfKey(k)))return false;
         a.remember=save;return true;
@@ -84,6 +86,18 @@
             add(k==Shelf::Hardcover?"My books":"Watchlist","Search your libraries by title","",[this,k]{loadShelf(k);});
             if(k!=Shelf::Hardcover)add("Search "+string(shelfName(k)),"Find titles to add to your watchlist","",
                 [this,k]{promptShelfSearch(k);});
+            if(k!=Shelf::Hardcover){
+                bool anime=k==Shelf::AniList || k==Shelf::Mal;
+                add(anime?"Track progress automatically":"Real-time scrobbling",
+                    anime?"Update matched anime after watching 90%":"Send play, pause and stop events to "+string(shelfName(k)),
+                    a.reporting?"On":"Off",[this,k]{
+                        auto& account=shelves[size_t(k)];account.reporting=!account.reporting;
+                        if(account.remember && !rememberShelf(k,true)){
+                            account.reporting=!account.reporting;page.hint="Could not save tracking settings.";return;
+                        }
+                        shelfMenu(k,false);
+                    });
+            }
             if(vaultReady())add(a.remember?"Forget saved sign-in":"Remember sign-in",
                 a.remember?"Keep this session until you switch profiles":"Store in this profile on the console","",[this,k]{
                     if(!rememberShelf(k,!shelves[size_t(k)].remember)){page.hint="Could not update saved sign-in.";return;}

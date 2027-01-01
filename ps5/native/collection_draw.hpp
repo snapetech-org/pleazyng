@@ -10,7 +10,7 @@ static void pleazyngCollection(DrawList& list,const ui::Fonts& f,const plztv::Pa
     const auto muted=Color::rgb(plztv::textBody),secondary=Color::rgb(plztv::textSecondary);
     auto label=[&](const std::string& value,float x,float y,float size,float width,Color color,
                    bool bold=true,Align align=Align::left,bool heavy=false){
-        const auto& face=heavy?f.bold:bold?f.semibold:f.regular;
+        const auto& face=heavy && f.bold.font?f.bold:bold?f.semibold:f.regular;
         ui::text(list,face,fit(face,value,size,width),x,y,size,color,align,-size*.02f);
     };
     auto tile=[&](Rect r,bool selected){

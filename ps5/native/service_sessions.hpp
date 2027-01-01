@@ -26,7 +26,7 @@
                 if(!validTraktKey(traktClient,128) || !validTraktKey(traktAccess) ||
                    (!traktRefresh.empty() && !validTraktKey(traktRefresh)))return false;
                 bytes=object({{"client",traktClient},{"access",traktAccess},{"refresh",traktRefresh},
-                              {"expiry",std::to_string(traktExpiry)}});
+                              {"expiry",std::to_string(traktExpiry)},{"report",traktReporting?"1":"0"}});
             }else{
                 if(sonic.user.empty()){
                     if(!validSonic(sonic.root,sonic.apiKey))return false;
@@ -43,7 +43,7 @@
         return true;
     }
     void restoreServices(){
-        forgetTracking();sonic={};keepSonic=false;restoreShelves();loadAlerts();
+        resetVideoTracking();forgetTracking();sonic={};keepSonic=false;restoreShelves();loadAlerts();
         if(!vaultReady())return;
         for(bool trakt:{true,false}){
             const char* name=trakt?"trakt":"opensubsonic";
@@ -60,6 +60,7 @@
                 traktClient=client;traktAccess=access;traktRefresh=refresh;
                 traktExpiry=std::strtoll(expiry.c_str(),nullptr,10);
                 traktScope=serviceScope(client+"\n"+access);keepTrakt=true;
+                traktReporting=str(data.get(),"report")=="1";
             }else{
                 string base=str(data.get(),"server"),key=str(data.get(),"key");
                 if(key.empty()){
@@ -85,7 +86,7 @@
         long long issued=intField(data,"created_at",0);
         if(issued<=0 || issued>now)issued=now;
         if(lifetime && issued+lifetime<=now)return false;
-        if(!renewed)traktScope=serviceScope(traktClient+"\n"+access);
+        if(!renewed){traktScope=serviceScope(traktClient+"\n"+access);traktReporting=false;}
         if(!renewed || !refresh.empty())traktRefresh=refresh;
         traktAccess=access;traktExpiry=lifetime?issued+lifetime:0;
         return true;

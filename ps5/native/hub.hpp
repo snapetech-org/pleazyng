@@ -1901,6 +1901,7 @@ struct Hub {
 #include "service_lists.hpp"
 #include "service_sessions.hpp"
 #include "tracker_shelves.hpp"
+#include "video_tracking.hpp"
 #include "server_playlists.hpp"
 #include "plex_sharing.hpp"
 #include "music_history.hpp"

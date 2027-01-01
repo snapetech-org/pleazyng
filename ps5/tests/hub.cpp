@@ -1679,7 +1679,7 @@ int pleazyng_volume(){return levelFixture;}
 void pleazyng_set_volume(int level){levelFixture=level;}
 
 struct CompanionPlayer {
-    struct Source {std::string provider,item_id;} source;
+    struct Source {std::string provider,item_id;bool no_history=false;} source;
     bool paused=true,live=false,active=true;
     double pos=2;
     bool isActive(){return active;}
@@ -1699,6 +1699,73 @@ struct CompanionPlayer {
     bool playNextVideo(){return false;}
     void jumpChapter(int){}
 };
+
+static void videoTrackingChecks(){
+    using namespace plz;
+    using Shelf=Hub::Shelf;
+    Hub h;h.home();
+    CompanionPlayer p;p.source={"jellyfin","i:42"};p.audio=false;p.paused=false;p.pos=3;
+    auto clock=Hub::HomeClock::now();
+    auto pump=[&]{h.videoTrackingTick(&p,false,clock);};
+    pump();assert(!callback);
+    h.traktClient="client";h.traktAccess="session";h.traktReporting=true;
+    p.live=true;pump();p.live=false;p.audio=true;pump();p.audio=false;
+    p.source.no_history=true;pump();assert(!callback);
+    p.source.no_history=false;pump();
+    assert(url=="https://jelly.example.org/media/Users/user1/Items/42?Fields=ProviderIds" &&
+           header=="Authorization: MediaBrowser test");
+    const string movie=R"({"Id":"42","Type":"Movie","ProviderIds":{"Imdb":"tt2345","Tmdb":"18"}})";
+    reply(movie);pump();
+    assert(url=="https://api.trakt.tv/scrobble/start" && header=="Authorization: Bearer session");
+    assert(post==R"({"movie":{"ids":{"imdb":"tt2345","tmdb":18}},"progress":33.33})");
+    reply("{}");pump();assert(!callback);
+    p.paused=true;pump();assert(url=="https://api.trakt.tv/scrobble/pause");
+    reply("{}",503);pump();assert(!callback);
+    p.paused=false;pump();assert(url=="https://api.trakt.tv/scrobble/start");reply("{}");
+    p.pos=8.8;clock+=std::chrono::seconds(1);pump();assert(!callback);
+    p.active=false;pump();assert(url=="https://api.trakt.tv/scrobble/stop" && post.find("97.78")!=string::npos);
+    reply("{}");pump();assert(!callback && h.closingReports.empty());
+    p.active=true;pump();assert(callback);switchedAccount=true;reply(movie);pump();
+    assert(!callback);switchedAccount=false;p.active=false;pump();
+    h.traktReporting=false;
+    auto& sim=h.shelves[size_t(Shelf::Simkl)];sim.token="key";sim.client="client";sim.reporting=true;
+    auto& mdb=h.shelves[size_t(Shelf::Mdb)];mdb.token="second";mdb.reporting=true;
+    assert(h.rememberShelf(Shelf::Simkl,true));h.restoreShelves();
+    assert(sim.reporting && !mdb.reporting);assert(h.rememberShelf(Shelf::Simkl,false));
+    mdb.token="second";mdb.reporting=true;
+    p.source={"plex","video:@first:42"};p.active=true;pump();
+    assert(url=="https://plex.example/library/metadata/42?includeGuids=1" && header=="X-Plex-Token: sample");
+    reply(R"({"MediaContainer":{"Metadata":[{"ratingKey":"42","type":"episode","index":3,"parentIndex":0,"grandparentRatingKey":"51","Guid":[{"id":"tmdb://99"}]}]}})");
+    pump();assert(url=="https://plex.example/library/metadata/51?includeGuids=1");
+    reply(R"({"MediaContainer":{"Metadata":[{"ratingKey":"51","type":"show","Guid":[{"id":"tmdb://8"},{"id":"tvdb://2"}]}]}})");
+    pump();assert(url.find("https://api.simkl.com/scrobble/start?client_id=client")==0 &&
+        post==R"({"show":{"ids":{"tmdb":8,"tvdb":2}},"episode":{"season":0,"number":3},"progress":97.78})");
+    reply("{}");pump();assert(url=="https://api.mdblist.com/scrobble/start" &&
+        post==R"({"show":{"ids":{"tmdb":8},"season":{"number":0,"episode":{"number":3}}},"progress":97.78})");
+    sim.token="switched";mdb.reporting=false;
+    reply("{}");p.active=false;pump();assert(!callback && h.closingReports.empty());
+    sim.reporting=false;
+    auto& mal=h.shelves[size_t(Shelf::Mal)];mal.token="mal";mal.reporting=true;
+    auto& ani=h.shelves[size_t(Shelf::AniList)];ani.token="ani";ani.reporting=true;
+    p.source={"emby","i:42"};p.active=true;pump();assert(url.find("https://emby.example.org/emby/Users/user2/Items/42")==0);
+    reply(R"({"Id":"42","Type":"Episode","SeriesId":"series","ParentIndexNumber":1,"IndexNumber":4})");pump();
+    assert(url.find("/Items/series?")!=string::npos);
+    reply(R"({"Id":"series","Type":"Series","ProviderIds":{"AniList":"21","MyAnimeList":"52"}})");
+    pump();assert(!callback);
+    p.active=false;pump();assert(url=="https://graphql.anilist.co" && post.find("Media(id:21")!=string::npos);
+    reply(R"({"data":{"Media":{"id":21,"episodes":12,"mediaListEntry":{"status":"CURRENT","progress":6}}}})");
+    pump();assert(verb=="GET" && url.find("https://api.myanimelist.net/v2/anime/52?")==0);
+    reply(R"({"id":52,"num_episodes":4,"my_list_status":{"status":"watching","num_watched_episodes":3}})");
+    pump();assert(verb=="PUT" && url=="https://api.myanimelist.net/v2/anime/52/my_list_status" &&
+                  post=="status=completed&num_watched_episodes=4");
+    reply("{}");pump();assert(!callback && h.closingReports.empty());
+    p.active=true;pump();reply(R"({"Id":"42","Type":"Movie","ProviderIds":{"Anilist":"27"}})");pump();
+    p.active=false;pump();assert(post.find("Media(id:27")!=string::npos);
+    reply(R"({"data":{"Media":{"id":27,"episodes":1,"mediaListEntry":null}}})");pump();
+    assert(post.find("SaveMediaListEntry(mediaId:27,progress:1,status:COMPLETED)")!=string::npos);
+    reply("{}");pump();assert(!callback);
+    p.active=true;pump();h.resetVideoTracking();reply(movie);p.active=false;pump();assert(!callback);
+}
 
 static void trackerChecks(){
     using namespace plz;
@@ -2520,8 +2587,12 @@ int main(int argc,char** argv){
             view.page.pos=pos;view.input(evo::PadButtons::Cross);
         }
         assert(!view.dvProbeRate);
-        int simulation=int(view.page.rows.size())-5;
-        int analyzer=simulation-1;
+        auto diagnostic=[&](const std::string& name){
+            for(size_t n=0;n<view.page.rows.size();++n)if(view.page.rows[n].label==name)return int(n);
+            assert(false);return -1;
+        };
+        int simulation=diagnostic("Simulate Dolby Vision HDMI");
+        int analyzer=diagnostic("HDMI analyzer frame");
         assert(view.page.rows[analyzer-3].label=="Onboard HDMI");
         auto& mode=liveLink.active;
         mode.width=3840;mode.height=2160;mode.mode.resolution=12;
@@ -2626,6 +2697,9 @@ int main(int argc,char** argv){
         bridgeFixture.recordTime(95000,40000);
         bridgeFixture.recordTime(99000,80000);
         bridgeFixture.recordTime(124000,130000);
+        // A Profile 7 report adds a row ahead of the controls on refresh.
+        simulation=diagnostic("Simulate Dolby Vision HDMI");
+        analyzer=diagnostic("HDMI analyzer frame");
         assert(view.page.rows[analyzer-1].label=="4K HDMI test bars");
         view.page.pos=analyzer-1;view.input(evo::PadButtons::Cross);
         assert(!view.page.pos && view.page.rows[0].label=="Cancel");
@@ -3067,7 +3141,7 @@ int main(int argc,char** argv){
     assert(!access.bind("plex","http://media.example/library/parts/1/file","X-Plex-Token: a",2,evo_net_http_get_sync));
     assert(!access.bind("plex",directPath,"X-Plex-Token: a",0,evo_net_http_get_sync));
     assert(!access.bind("plex",directPath+"?a=1","X-Plex-Token: a",2,evo_net_http_get_sync));
-    dashboardChecks();discoveryChecks();musicChecks();castTransferChecks();subscriptionChecks();trackerChecks();
+    dashboardChecks();discoveryChecks();musicChecks();castTransferChecks();subscriptionChecks();videoTrackingChecks();trackerChecks();
     h.start();h.update();assert(h.visible && h.page.homeFeed && h.dashboard && !h.dashboard->view.rows.empty());
     h.home();assert(h.page.rows[h.page.pos].label=="Home");
     {

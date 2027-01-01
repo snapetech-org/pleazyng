@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- PS5 adds opt-in playback reporting to Trakt, Simkl and MDBList and progress updates for matching anime on AniList and MyAnimeList. Switch it on separately for each account under Services and accounts.
+
 - TV music now uses the NG toast host for playback errors, empty results and download feedback, with snackbar fallback outside the app shell.
 - Karaoke stage now announces upcoming singer names during the instrumental interlude.
 - Hardened native buffer-size arithmetic, limited QA HTTPS fixtures to TLS 1.2+, and rejected unsafe Vega playback fallback URLs.

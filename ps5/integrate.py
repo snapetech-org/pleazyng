@@ -1071,6 +1071,7 @@ extern "C" void pleazyng_background(){
     h.partyTick(app.getPlaybackController(),app.isPlaybackStarting());
     h.musicTick(app.getPlaybackController(),app.isPlaybackStarting());
     h.offlineTick(app.getPlaybackController(),app.isPlaybackStarting());
+    h.videoTrackingTick(app.getPlaybackController(),app.isPlaybackStarting());
     h.outputTick();h.videoTransfer(app.getPlaybackController());
     using Remote=plz::CompanionHost;
     auto event=h.companionTick();

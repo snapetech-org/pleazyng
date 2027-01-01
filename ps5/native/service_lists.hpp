@@ -2,8 +2,9 @@
 // The console list and each remote list are independent. A Discover ID
 // identifies a cloud title, never a playable rating key on a user's server.
     string traktClient,traktAccess;
+    bool traktReporting=false;
     void forgetTracking(){
-        traktAccess.clear();traktClient.clear();traktPair={};traktScope.clear();
+        traktReporting=false;traktAccess.clear();traktClient.clear();traktPair={};traktScope.clear();
         traktExpiry=0;traktRefresh.clear();keepTrakt=traktDirty=false;
     }
     struct TrackingItem {
@@ -113,6 +114,13 @@
         if(traktAccess.empty())add("Connect Trakt",*plz_trakt_client?"Sign in on your phone. Choose whether to remember it.":"Device sign-in with a Trakt client ID.","",[this]{traktConnect();});
         else{
             add("Trakt","Movies and shows","",[this]{loadTracking(true,"",0,true);});
+            add("Real-time scrobbling","Send play, pause and stop events to Trakt",traktReporting?"On":"Off",[this]{
+                traktReporting=!traktReporting;
+                if(keepTrakt && !rememberService(true,true)){
+                    traktReporting=!traktReporting;page.hint="Could not save Trakt settings.";return;
+                }
+                watchSources(false);
+            });
             add(keepTrakt?"Forget saved Trakt sign-in":"Remember Trakt",
                 keepTrakt?"Keep the current session until you switch profiles or close the app":"Save this sign-in in the encrypted profile store","",[this]{
                 if(!rememberService(true,!keepTrakt)){page.hint="Could not update the saved Trakt sign-in.";return;}

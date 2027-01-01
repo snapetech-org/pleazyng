@@ -455,9 +455,18 @@ tests. Keep device-only qualifications in the console acceptance section of
   Mutations are never automatically replayed. The four video services offer
   title search, add and remove. Simkl, AniList and MyAnimeList support
   viewing status updates. Hardcover loads reading statuses from the account
-  and can change or delete an entry. Search shows up to 30 matches. Automatic
-  playback reporting and the complete Flutter catalog still differ. Tests
-  use simulated service responses.
+  and can change or delete an entry. Search shows up to 30 matches.
+- **Playback reporting** is opt-in for each linked service. Trakt, Simkl and
+  MDBList receive start, pause, resume and stop events for matched Plex,
+  Jellyfin and Emby videos. The player reads external IDs from the HTTPS
+  server, using series metadata for episodes. Live, music, local and
+  no-history playback are excluded. AniList and MyAnimeList check existing
+  progress before updating explicitly identified films or first-season
+  episodes at 90% completion. Later anime seasons need mapping data. No
+  title-only matches or durable retries. Disconnecting, switching profiles
+  or changing server accounts invalidates outstanding work. Tests use
+  simulated responses. Automatic mapping, queued retries, offline and
+  receiver playback reporting still differ from the Flutter app.
 - **Audio and subtitles** separates language, style, channel, passthrough and
   music preferences. Night mode uses linked gain across the 48 kHz PCM mix
   and skips the bitstream path. Each profile can order up to 12 of the 30 languages
