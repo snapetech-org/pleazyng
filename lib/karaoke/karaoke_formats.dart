@@ -180,14 +180,17 @@ class KaraokeFormats {
     }
     final doc = XmlDocument.parse(text);
     final root = doc.rootElement;
-    if (root.name.local != 'tt') {
-      throw const FormatException('Missing TTML root');
-    }
     const ttmlNamespace = 'http://www.w3.org/ns/ttml';
     const metadataNamespace = 'http://www.w3.org/ns/ttml#metadata';
+    if (root.name.local != 'tt' || root.name.namespaceUri != ttmlNamespace) {
+      throw const FormatException('Missing TTML root');
+    }
     const xmlNamespace = 'http://www.w3.org/XML/1998/namespace';
     final warnings = <String>{};
     for (final e in root.descendants.whereType<XmlElement>()) {
+      if (e.name.namespaceUri != ttmlNamespace && e.name.namespaceUri != metadataNamespace) {
+        warnings.add('Foreign TTML elements are preserved in the original only');
+      }
       if (e.getAttribute('timeContainer') == 'seq') {
         throw const FormatException('Sequential TTML containers are not supported');
       }
@@ -265,7 +268,9 @@ class KaraokeFormats {
     }
 
     final lines = <LyricLine>[];
-    for (final p in root.descendants.whereType<XmlElement>().where((e) => e.name.local == 'p')) {
+    for (final p in root.descendants.whereType<XmlElement>().where(
+      (e) => e.name.local == 'p' && e.name.namespaceUri == ttmlNamespace,
+    )) {
       final spans = <LyricSpan>[];
       void visit(XmlNode node, XmlElement owner) {
         if (node is XmlText) {
