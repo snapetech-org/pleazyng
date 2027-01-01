@@ -144,9 +144,9 @@ Capabilities probe() {
 Source inspect(JsonObject const& media, bool plex) {
     Source s;
     auto streams=plex?array(first(media,L"Part"),L"Stream"):array(media,L"MediaStreams");
-    auto number=[&](hstring a,hstring b){return static_cast<unsigned>(integer(media,plex?a:b));};
+    auto number=[&](hstring a,hstring b){return streamDimension(integer(media,plex?a:b),0);};
     s.width=number(L"width",L"Width"); s.height=number(L"height",L"Height");
-    S codec=lower(str(media,L"videoCodec"));
+    S containerCodec=lower(str(media,L"videoCodec"));
     JsonObject video{nullptr};
     unsigned best=0;
     for (auto const& item:streams) {
@@ -160,10 +160,13 @@ Source inspect(JsonObject const& media, bool plex) {
                                     marked(plex?L"default":L"IsDefault"));
         if(rank>best){video=candidate;best=rank;}
     }
+    S trackCodec=lower(str(video,plex?L"codec":L"Codec"));
+    auto codec=sourceCodec(trackCodec,containerCodec);
+    s.hevc=requiresHevc(codec);
+    s.dolby=dolbyTag(codec);
     if(video) {
-        codec=lower(str(video,plex?L"codec":L"Codec"));
-        s.width=static_cast<unsigned>(integer(video,plex?L"width":L"Width"));
-        s.height=static_cast<unsigned>(integer(video,plex?L"height":L"Height"));
+        s.width=streamDimension(integer(video,plex?L"width":L"Width"),s.width);
+        s.height=streamDimension(integer(video,plex?L"height":L"Height"),s.height);
         s.profile=static_cast<unsigned>(integer(video,plex?L"DOVIProfile":L"DvProfile"));
         s.compatibility=static_cast<unsigned>(integer(video,plex?L"DOVIBLCompatID":L"DvBlSignalCompatibilityId"));
         s.el=plex?flag(video,L"DOVIELPresent"):flag(video,L"ElPresentFlag") || flag(video,L"DvElPresentFlag");
@@ -175,14 +178,13 @@ Source inspect(JsonObject const& media, bool plex) {
         S plexRange=plex?lower(str(video,L"videoRange")):S{};
         S range=primary+L" "+secondary+L" "+plexType+L" "+plexRange;
         S curve=lower(str(video,plex?L"colorTrc":L"ColorTransfer"));
-        s.dolby=flag(video,L"DOVIPresent") || s.el || s.rpu || s.compatibility ||
-            dolbyTag(codec) || dolbyTag(lower(str(video,plex?L"codecTag":L"CodecTag"))) ||
+        s.dolby=s.dolby || flag(video,L"DOVIPresent") || s.el || s.rpu || s.compatibility ||
+            dolbyTag(lower(str(video,plex?L"codecTag":L"CodecTag"))) ||
             dolbyTag(lower(str(video,plex?L"codecTagString":L"CodecTagString"))) ||
             (plex && dolbyTag(lower(str(video,L"codecID")))) ||
             range.find(L"dovi")!=S::npos || range.find(L"dolby")!=S::npos;
         s.transfer=sourceTransfer({primary,secondary,plexType,plexRange,curve},s.dolby || s.profile!=0);
     }
-    s.hevc=codec==L"hevc" || codec==L"h265" || codec==L"dvhe" || codec==L"dvh1";
     return s;
 }
 struct LibraryPage { S id, title, query; unsigned offset{}; bool live{}; };

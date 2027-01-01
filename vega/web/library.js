@@ -64,6 +64,10 @@ function dolbyTag(tag) {
 // Keep one same-cut candidate per signal. A WebView's HDR media query
 // permits a trial only. Unsupported decoders can still reject the source.
 function alternateSignal(track, codec) {
+  const name = typeof codec === "string" ? codec.trim().toLowerCase() : "";
+  const hevc = /^(hevc|h265|hvc1|hev1)$/.test(name);
+  const avc = /^(h264|avc|avc1)$/.test(name);
+  if (!hevc && !avc) return null;
   const primary = videoRange(track?.VideoRangeType ?? track?.videoRangeType);
   const secondary = videoRange(track?.VideoRange ?? track?.videoRange);
   const range = !primary || (primary === "hdr" && secondary.length > 0) ? secondary : primary;
@@ -95,13 +99,13 @@ function alternateSignal(track, codec) {
     if ((pq && transfer !== "smpte2084") || (hlg && transfer !== "arib-std-b67") ||
       (sdr && !standard)) return null;
   }
-  if (codec === "hevc") {
+  if (hevc) {
     if (range === "hdr10plus") return "plus";
     if (hlg || transfer === "arib-std-b67") return "hlg";
     if (pq || transfer === "smpte2084") return "pq";
     if (sdr || standard) return "hevc";
   }
-  if (codec === "h264" && (!range || sdr) && (!transfer || standard)) return "sdr";
+  if (avc && (!range || sdr) && (!transfer || standard)) return "sdr";
   return null;
 }
 
@@ -181,7 +185,7 @@ export async function connect(provider, address, username, password, privateProx
   function remember(row, signal, path) {
     if (!signal) return;
     const choices = recovery.get(row) ?? new Map();
-    if (!choices.has(signal)) choices.set(signal, path);
+    if (!choices.has(signal) && !Array.from(choices.values()).includes(path)) choices.set(signal, path);
     recovery.set(row, choices);
   }
   function fallbacks(row, hdr = false) {
@@ -352,7 +356,9 @@ export async function connect(provider, address, username, password, privateProx
           if (m.Part?.length !== 1 || !valid(key) || key === part || m.container !== "mp4" ||
               !(m.duration > 0 && Math.abs(m.duration - duration) <= 1000)) continue;
           const track = playbackVideo(m.Part[0].Stream, true);
-          remember(row, alternateSignal(track, track?.codec ?? m.videoCodec), key + "?X-Plex-Token=");
+          const codec = typeof track?.codec === "string" && !track.codec.trim()
+            ? m.videoCodec : track?.codec ?? m.videoCodec;
+          remember(row, alternateSignal(track, codec), key + "?X-Plex-Token=");
         }
       }
       return {items, more: totalSize == null ? Metadata.length === pageSize : start + pageSize < totalSize};

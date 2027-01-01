@@ -13,7 +13,17 @@ static_assert(sourceTransfer({L"hdr10",L"hlg",L""},false)==Transfer::ambiguous);
 static_assert(sourceTransfer({L"doviwithhlg",L"hdr",L"pq"},true)==Transfer::ambiguous);
 static_assert(sourceTransfer({L"doviwithsdr",L"",L"bt.709"},true)==Transfer::sdr);
 static_assert(sourceTransfer({L"dovi",L"hdr",L""},true)==Transfer::unknown);
+static_assert(sourceCodec(L"  ",L" hvc1 ")==L"hvc1");
+static_assert(sourceCodec(L"avc1",L"hevc")==L"avc1");
+static_assert(requiresHevc(L"hev1") && !requiresHevc(L"hvc1broken"));
+static_assert(streamDimension(-1,2160)==2160 && streamDimension(1080,2160)==1080);
+static_assert(streamDimension(0x100000001LL,0)>3840);
 constexpr bool routes_work() {
+    Source sparse{};
+    sparse.width=streamDimension(0,3840);
+    sparse.hevc=requiresHevc(sourceCodec(L"",L"hvc1"));
+    if(select(sparse,{true,false,true,true,true})!=Path::convert)return false;
+    if(select(sparse,{false,true,true,true,false})!=Path::unavailable)return false;
     Capabilities c{true,true,true,true,true};
     Source conflict{};
     conflict.transfer=Transfer::ambiguous;

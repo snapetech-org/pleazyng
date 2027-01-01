@@ -1,5 +1,8 @@
 ' brs -r roku/tests roku/components/PleazyngScene.brs roku/tests/video_fallback.brs
 sub Main()
+    if PlaybackVideoCodec(" HVC1 ") <> "hevc" or PlaybackVideoCodec("H265") <> "hevc" then FailVideo("HEVC aliases")
+    if PlaybackVideoCodec("AVC1") <> "h264" then FailVideo("AVC alias")
+    if PlaybackVideoCodec("dvhe") <> "" or PlaybackVideoCodec("avc1broken") <> "" then FailVideo("invalid fallback codec")
     tracks = [{streamType:1, default:true}, {streamType:"1", selected:"1", id:2}, {streamType:1, selected:true, id:3}]
     if PlaybackVideo(tracks, true).id <> 2 then FailVideo("selected Plex angle")
     tracks = [{Type:"Video", IsDefault:true, IsExternal:"1"}, {Type:"Video", Index:1}, {Type:"Video", IsDefault:true, Index:2}]

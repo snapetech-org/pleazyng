@@ -85,6 +85,10 @@ function dolbyTag(tag?: string): boolean {
 }
 
 function alternateSignal(track?: Stream, codec?: string): string {
+  const name = typeof codec === 'string' ? codec.trim().toLowerCase() : '';
+  const hevc = /^(hevc|h265|hvc1|hev1)$/.test(name);
+  const avc = /^(h264|avc|avc1)$/.test(name);
+  if (!hevc && !avc) return '';
   const primary = videoRange(track?.VideoRangeType ?? track?.videoRangeType);
   const secondary = videoRange(track?.VideoRange ?? track?.videoRange);
   const range = !primary || (primary === 'hdr' && secondary.length > 0) ? secondary : primary;
@@ -116,13 +120,13 @@ function alternateSignal(track?: Stream, codec?: string): string {
     if ((pq && transfer !== 'smpte2084') || (hlg && transfer !== 'arib-std-b67') ||
       (sdr && !standard)) return '';
   }
-  if (codec === 'hevc') {
+  if (hevc) {
     if (range === 'hdr10plus') return 'plus';
     if (hlg || transfer === 'arib-std-b67') return 'hlg';
     if (pq || transfer === 'smpte2084') return 'pq';
     if (sdr || standard) return 'hevc';
   }
-  if (codec === 'h264' && (!range || sdr) && (!transfer || standard)) return 'sdr';
+  if (avc && (!range || sdr) && (!transfer || standard)) return 'sdr';
   return '';
 }
 
@@ -319,7 +323,9 @@ export class Library {
               const key = version.Part[0].key;
               if (!/^\/library\/parts\/\d+\/\d+\/[\w-]+\.mp4$/i.test(key)) continue;
               const track = playbackVideo(version.Part[0].Stream, true);
-              this.remember(part, key, alternateSignal(track, track?.codec ?? version.videoCodec));
+              const codec = typeof track?.codec === 'string' && !track.codec.trim()
+                ? version.videoCodec : track?.codec ?? version.videoCodec;
+              this.remember(part, key, alternateSignal(track, codec));
             }
           }
           if (/^\/library\/parts\//.test(part)) entries.push({ id: part, title: node.title, playable: true, watched: this.finished.has(part) || plexWatched(node) });

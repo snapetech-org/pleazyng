@@ -827,9 +827,17 @@ sub OnResponse(event as object)
     end if
 end sub
 
+function PlaybackVideoCodec(value as dynamic) as string
+    if value = invalid then return ""
+    name = LCase(value.ToStr().Trim())
+    if name = "hevc" or name = "h265" or name = "hvc1" or name = "hev1" then return "hevc"
+    if name = "h264" or name = "avc" or name = "avc1" then return "h264"
+    return ""
+end function
+
 function VideoRank(track as dynamic, codec as dynamic) as integer
-    if codec = invalid then return 0
-    if codec <> "hevc" and codec <> "h264" then return 0
+    codec = PlaybackVideoCodec(codec)
+    if codec = "" then return 0
     device = CreateObject("roDeviceInfo")
     if codec = "hevc" and not device.CanDecodeVideo({codec:"hevc"}).result then return 0
     return VideoSignalRank(track, codec, device.GetDisplayProperties())
@@ -1038,7 +1046,9 @@ function PlexVideoChoice(video as object) as dynamic
             if part.key <> invalid and CreateObject("roRegex", "^/library/parts/[A-Za-z0-9_./-]+[.]" + media.container + "$", "i").IsMatch(part.key) and Instr(1, part.key, "..") = 0
                 stream = PlaybackVideo(part.Stream, true)
                 codec = media.videoCodec
-                if stream <> invalid and stream.codec <> invalid then codec = stream.codec
+                if stream <> invalid and stream.codec <> invalid
+                    if stream.codec.ToStr().Trim() <> "" then codec = stream.codec
+                end if
                 rank = VideoRank(stream, codec)
                 if rank > 0 then copies.Push({path:part.key, format:media.container, duration:media.duration, rank:rank, bitrate:0})
             end if

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include <cstdint>
 #include <initializer_list>
 #include <string_view>
 
@@ -8,6 +9,25 @@ namespace pleazyng {
 // in the static media URL, even if the server marks it as the default.
 constexpr unsigned videoPriority(bool external, bool selected, bool isDefault) {
     return external ? 0 : selected ? 3 : isDefault ? 2 : 1;
+}
+
+// Sparse stream metadata must not erase the source's decoder requirements.
+constexpr unsigned streamDimension(std::int64_t value,unsigned fallback) {
+    if(value<=0)return fallback;
+    return value>0xffffffffLL ? 0xffffffffU : static_cast<unsigned>(value);
+}
+
+constexpr std::wstring_view sourceCodec(std::wstring_view track,std::wstring_view container) {
+    for(auto name:{track,container}) {
+        auto first=name.find_first_not_of(L" \t\r\n");
+        if(first!=name.npos)return name.substr(first,name.find_last_not_of(L" \t\r\n")-first+1);
+    }
+    return {};
+}
+
+constexpr bool requiresHevc(std::wstring_view codec) {
+    return codec==L"hevc" || codec==L"h265" || codec==L"hvc1" || codec==L"hev1" ||
+           codec==L"dvhe" || codec==L"dvh1";
 }
 
 // Prefer a whole number of refreshes per output picture. Preserve the
