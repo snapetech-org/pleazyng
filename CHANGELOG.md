@@ -14,6 +14,8 @@
 
 - OpenSubsonic music now includes playlists, starred artists/albums/tracks and most-played albums in Flutter, Roku and Vega, alongside artist/album browsing and search. Roku and Vega keep the API key in the active connection session.
 
+- Completed OpenSubsonic music tracks now report play history from the Flutter source player and Vega. Reports use authenticated POST bodies and do not delay queue advancement.
+
 - Standalone Cast music handoff now sends queues up to 4,096 tracks in acknowledged 32-item, 48 KiB chunks. Playback starts at the selected occurrence, and Pleazyng keeps the sender playing until the complete receiver queue is confirmed. A large queue that exceeds the local recovery-document limit still transfers; only restart recovery is omitted.
 
 - PS5 Playback now has separate forward and back intervals, automatic next episode and an intro switch that leaves credits unchanged. Choose Advanced for playback diagnostics and Multiview buffering.

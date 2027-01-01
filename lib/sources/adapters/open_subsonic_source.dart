@@ -111,6 +111,22 @@ class OpenSubsonicSourceAdapter extends SourceAdapter {
   // (such as WebDAV) provides the user's cross-device progress store.
   SourceCapabilities get capabilities => const SourceCapabilities();
 
+  @override
+  Future<void> reportPlaybackCompleted(SourceEntry entry, PublicationFile file) async {
+    if (entry.sourceId != source.id ||
+        entry.kind != SourceItemKind.music ||
+        file.kind != SourceItemKind.music ||
+        !entry.files.any((candidate) => candidate.id == file.id) ||
+        !_validId(file.id)) {
+      return;
+    }
+    await _request('scrobble', {
+      'id': file.id,
+      'time': '${DateTime.now().millisecondsSinceEpoch}',
+      'submission': 'true',
+    });
+  }
+
   SourceEntry _folder(
     String id,
     String title, {

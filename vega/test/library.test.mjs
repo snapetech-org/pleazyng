@@ -91,6 +91,28 @@ test("OpenSubsonic search requires a query and rejects failed API-key authentica
   assert.equal(failed.length, 1);
 });
 
+test("OpenSubsonic reports the completed track without putting its API key in the request URL", async t => {
+  const key = "private-api-key";
+  const calls = mockServer(t,
+    {"subsonic-response":{status:"ok", version:"1.16.1"}},
+    {"subsonic-response":{status:"ok", searchResult3:{song:[{id:"track/one", title:"Night Drive"}]}}},
+    {"subsonic-response":{status:"ok", version:"1.16.1"}});
+  const client = await connect("OpenSubsonic", "https://music.example.test", "", key);
+  const track = (await client.music(0, "Night Drive")).items[0];
+  await client.reportMusicPlaybackCompleted(track);
+
+  const report = calls[2];
+  assert.equal(report.url, "https://music.example.test/rest/scrobble.view");
+  assert.equal(report.method, "POST");
+  const values = new URLSearchParams(report.body);
+  assert.equal(values.get("apiKey"), key);
+  assert.equal(values.get("id"), "track/one");
+  assert.equal(values.get("submission"), "true");
+  assert.ok(Number.isSafeInteger(Number(values.get("time"))));
+  await assert.rejects(client.reportMusicPlaybackCompleted({title:"foreign track"}));
+  await client.logout();
+});
+
 test("authentication failure and malformed sessions cannot start browsing", async t => {
   mockServer(t, new Response("", {status: 401}), {User:{Id:"1"}});
   for (let i = 0; i < 2; i++) await assert.rejects(connect("Jellyfin", demoServer, "demo", ""));

@@ -87,6 +87,37 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
       files.every((f) => f.kind == SourceItemKind.music || f.kind == SourceItemKind.audiobook);
   bool _allowedInVehicle() => _automotiveSpokenAudio || automotivePlaybackAllowedNow();
 
+  void _reportCompletedMusic(int epoch) {
+    final currentEntry = entry;
+    if (currentEntry == null ||
+        !_valid ||
+        _fileEpoch != epoch ||
+        video ||
+        _liveInput ||
+        _previewSession != null ||
+        mode != PublicationMode.listening ||
+        currentEntry.kind != SourceItemKind.music ||
+        _fileIndex < 0 ||
+        _fileIndex >= files.length) {
+      return;
+    }
+    final file = files[_fileIndex];
+    if (file.sampleOnly ||
+        file.kind != SourceItemKind.music ||
+        !sources.sources.any((candidate) => candidate.id == currentEntry.sourceId)) {
+      return;
+    }
+    try {
+      unawaited(
+        sources.adapter(currentEntry.sourceId).reportPlaybackCompleted(currentEntry, file).catchError((Object error) {
+          appLogger.w('Music playback report failed (${error.runtimeType})');
+        }),
+      );
+    } on Object catch (error) {
+      appLogger.w('Music playback report failed (${error.runtimeType})');
+    }
+  }
+
   void _carChanged() {
     if (!_valid) {
       return;
@@ -1491,6 +1522,7 @@ class SourcePlayback extends ChangeNotifier with WidgetsBindingObserver {
               if (!current() || _fileEpoch != epoch) {
                 return;
               }
+              _reportCompletedMusic(epoch);
               if (_sleepBoundaryFile == _fileIndex ||
                   (_sleepAtMs != null && _offset + (_durations[_fileIndex] ?? 0) >= _sleepAtMs!) ||
                   (_sleepUntilQueuePosition != null && currentQueuePosition >= _sleepUntilQueuePosition!)) {

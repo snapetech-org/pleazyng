@@ -210,6 +210,7 @@ export async function connect(provider, address, username, password, privateProx
     return {title, path, watched: finished.has(path) || (played && !resuming)};
   }
   const tracks = new WeakMap();
+  const musicTrackIds = new WeakMap();
   let artistCache;
   const validSonicId = value => typeof value === "string" && value.length > 0 && value.length <= 2048 && !/[\u0000-\u001f\u007f]/.test(value);
   function sonicRows(rows, kind, artist = "") {
@@ -224,6 +225,7 @@ export async function connect(provider, address, username, password, privateProx
       if (kind === "track") {
         const stream = new URLSearchParams({v:"1.16.1", c:"Pleazyng-Vega", id:row.id, format:"mp3"});
         tracks.set(item, "/rest/stream.view?" + stream.toString() + "&apiKey=");
+        if (openSubsonic) musicTrackIds.set(item, row.id);
       }
       return [item];
     });
@@ -401,6 +403,17 @@ export async function connect(provider, address, username, password, privateProx
   }
   return {
     videos, music,
+    async reportMusicPlaybackCompleted(item) {
+      const id = musicTrackIds.get(item);
+      if (!openSubsonic || !token || !id) throw new Error("Invalid OpenSubsonic track");
+      const values = new URLSearchParams({
+        apiKey:token, v:"1.16.1", c:"Pleazyng-Vega", f:"json", id,
+        time:String(Date.now()), submission:"true",
+      });
+      const data = await openSubsonicJson(await request("/rest/scrobble.view", "POST", values));
+      if (data?.["subsonic-response"]?.status !== "ok") throw new Error("OpenSubsonic playback report failed");
+      if (!token) throw new Error("Music session closed");
+    },
     audio(item) {
       if (!token || !tracks.has(item)) throw new Error("Invalid track");
       return base + tracks.get(item) + encodeURIComponent(token);
@@ -802,7 +815,12 @@ export function setupLibrary(play, clear, privateRequest, privateStorage = () =>
       function playTrack(index) {
         if (session !== owner || page !== queue || !queue.items[index]) return;
         list.selectedIndex = index;
-        play(owner.audio(queue.items[index]), () => playTrack(index + 1));
+        const track = queue.items[index];
+        play(owner.audio(track), () => {
+          if (session !== owner || page !== queue) return;
+          if (provider === "OpenSubsonic") void owner.reportMusicPlaybackCompleted(track).catch(() => {});
+          playTrack(index + 1);
+        });
       }
       playTrack(list.selectedIndex);
       byId("toggle").focus();

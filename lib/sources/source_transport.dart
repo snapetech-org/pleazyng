@@ -257,6 +257,11 @@ abstract class SourceAdapter {
       progress.mode == PublicationMode.reading ? capabilities.readingProgress : capabilities.audioProgress;
   Future<PublicationProgress?> readProgress(SourceEntry entry, PublicationProgress local) async => null;
   Future<List<BookAnnotation>> readAnnotations(SourceEntry entry, PublicationProgress progress) async => [];
+
+  /// Records a completed music occurrence with its owning provider, when supported.
+  /// Playback calls this once after natural completion; unsupported adapters keep
+  /// listening history local by default.
+  Future<void> reportPlaybackCompleted(SourceEntry entry, PublicationFile file) async {}
   Future<void> writeProgress(SourceEntry entry, PublicationProgress progress) async =>
       throw const SourceException(SourceFailure.unsupported);
   Future<void> writeAnnotation(SourceEntry entry, BookAnnotation annotation) async =>

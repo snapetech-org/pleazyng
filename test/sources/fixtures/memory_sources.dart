@@ -27,6 +27,7 @@ class MemorySources extends ChangeNotifier implements SourceController {
   SourceFailure? failure;
   @override
   List<FileSource> sources = [];
+  final Map<String, SourceAdapter> _adapters = {};
   @override
   Set<PublicationShelf> shelves = {};
   @override
@@ -61,10 +62,22 @@ class MemorySources extends ChangeNotifier implements SourceController {
   @override
   bool cloudConflict(String key) => false;
   @override
+  SourceAdapter adapter(String id) => _adapters[id] ?? (throw const SourceException(SourceFailure.authentication));
+  void registerAdapter(SourceAdapter adapter) => _adapters[adapter.source.id] = adapter;
+  @override
   Future<File?> cover(SourceEntry entry, {bool refresh = false}) async => null;
   @override
   Future<PublicationProgress> openProgress(SourceEntry entry, PublicationProgress initial) async =>
       await repository.progress(profileId!, initial.key) ?? initial;
+  @override
+  void dispose() {
+    for (final adapter in _adapters.values) {
+      adapter.close();
+    }
+    _adapters.clear();
+    super.dispose();
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:plezy/sources/adapters/audiobookshelf_source.dart';
+import 'package:plezy/sources/adapters/open_subsonic_source.dart';
 import 'dart:math' as math;
 
 import 'package:drift/native.dart';
@@ -433,6 +435,66 @@ void main() {
     expect(stored.data.toString(), contains('192000'));
     expect(playback.progress!.filePositionMs, 12000);
     expect(playback.progress!.fileIndex, 1);
+  });
+  test('completed OpenSubsonic music reports one play for the finished occurrence', () async {
+    final reportFinished = Completer<void>();
+    final requests = <http.Request>[];
+    const source = FileSource(
+      id: 'music-source',
+      profileId: 'alice',
+      kind: FileSourceKind.openSubsonic,
+      name: 'Music',
+      endpoint: 'https://music.example/',
+    );
+    const track = PublicationFile(id: 'track/one', name: 'Night Drive.mp3', mimeType: 'audio/mpeg', durationMs: 180000);
+    const entry = SourceEntry(
+      sourceId: 'music-source',
+      id: 'song:track/one',
+      title: 'Night Drive',
+      kind: SourceItemKind.music,
+      files: [track],
+    );
+    sources.sources = [source];
+    sources.registerAdapter(
+      OpenSubsonicSourceAdapter(
+        source,
+        SourceTransport(
+          client: MockClient((request) async {
+            requests.add(request);
+            if (request.url.path.endsWith('/scrobble.view')) {
+              if (!reportFinished.isCompleted) reportFinished.complete();
+              return http.Response(
+                jsonEncode({
+                  'subsonic-response': {'status': 'ok'},
+                }),
+                200,
+              );
+            }
+            return http.Response('', 404);
+          }),
+        ),
+        () async => {'apiKey': 'private-api-key'},
+      ),
+    );
+
+    await playback.start(
+      entry,
+      [track],
+      persistProgress: false,
+      localOverrides: {track.id: Uri.file('${directory.path}/night-drive.mp3')},
+    );
+    native.emitCompleted();
+    native.emitCompleted();
+    await reportFinished.future.timeout(const Duration(seconds: 1));
+    await playback.pause();
+
+    expect(requests, hasLength(1));
+    expect(requests.single.method, 'POST');
+    expect(requests.single.url.path, '/rest/scrobble.view');
+    expect(requests.single.url.queryParameters, isEmpty);
+    expect(requests.single.bodyFields['id'], track.id);
+    expect(requests.single.bodyFields['submission'], 'true');
+    expect(int.tryParse(requests.single.bodyFields['time'] ?? ''), isNotNull);
   });
   test('source video retains its native slot until the player is disposed', () async {
     await playback.start(
