@@ -12,6 +12,35 @@ int main(int argc,char** argv){
     ctx.fonts.display=ctx.fonts.semibold;
     if(argc==4){load(heavy,argv[3]);ctx.fonts.bold={&heavy,3};}
     else ctx.fonts.bold=ctx.fonts.semibold;
+    {
+        DisplayOptions d;
+        d.inset={30,20,20,20};
+        auto fit=d.fit();
+        assert(std::abs(fit.scale-.95f)<.001f && std::abs(fit.x-57.6f)<.01f && std::abs(fit.y-27.f)<.01f);
+        for(int side=0;side<=4;side++){
+            hui::gfx::DrawList frame;
+            overlay::drawScreenFit(frame,ctx.fonts,d,side,true);
+            for(auto& q:frame.instances())if(q.params[3]==float(hui::gfx::Shape::glyph)){
+                assert(q.rect[0]>=0 && q.rect[0]+q.rect[2]<=1920);
+                assert(q.rect[1]>=0 && q.rect[1]+q.rect[3]<=1080);
+            }
+        }
+        for(int theme=0;theme<10;theme++){
+            d.theme=theme;
+            hui::gfx::DrawList frame;
+            {
+                overlay::DisplayFrame transform(frame,&d,false,true);
+                frame.rounded_rect({0,0,1920,1080},0,hui::gfx::Color::rgb(0x08090a));
+                frame.image(8,{0,0,400,400},hui::gfx::kFullUv,hui::gfx::Color::rgb(0xffffff));
+            }
+            auto& bg=frame.instances().at(1);
+            assert(std::abs(bg.rect[0]-fit.x)<.01f && std::abs(bg.rect[2]-1824.f)<.01f);
+            assert((bg.color_top[0]>.9f)==(theme==1 || theme==8) && (bg.color_top[0]==0)==(theme==3));
+            assert(frame.instances().at(2).color_top[0]==1);
+            frame.rounded_rect({0,0,1920,1080},0,hui::gfx::Color::rgb(0));
+            assert(frame.instances().back().rect[0]==0);
+        }
+    }
     for(int mode=0;mode<3;mode++){
         Appearance a;a.textSize=mode;a.strongFocus=mode!=0;
         scale=a.textScale();

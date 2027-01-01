@@ -137,6 +137,7 @@
         title->resume=int64_t(position);
         CastItem choice(Song{ref,title->title,songIdentity(ref)});
         choice.video=title;choice.gate=parentalGeneration;choice.transfer=true;
+        choice.noHistory=p->getSource().no_history;
         choice.subtitles=panel.videoText;choice.force=panel.transcode;
         castStart(choice,ip,name,port,true);
         if(sender.phase!=CastSender::Failed){

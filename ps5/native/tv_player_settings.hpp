@@ -134,13 +134,13 @@
         page.pos=std::clamp(focus,0,int(page.rows.size())-1);
     }
     bool nightMode=false;
-    enum class SoundGroup { Root, Languages, Style, Music, Advanced, Video, Output, Secondary };
+    enum class SoundGroup { Root, Languages, Style, Music, Advanced, Video, VideoAdvanced, Output, Secondary };
     static vector<PlayerChoice> pictureFields(){
         return {
             {"decoderPreference","Decoder",{"Automatic","Hardware","Software"}},
             {"hdrOutputMode","HDR output",{"Automatic","Off"}},
             {"hdrPeak","HDR peak brightness",{"Off","800 nits","1000 nits","1500 nits","2000 nits","3000 nits"}},
-            toggle("matchVideoRate","Match the TV to the video's frame rate"),
+            toggle("matchVideoRate","Match the TV to the film’s frame rate"),
             {"refreshRateMode","Refresh rate",{"Off","Always","During playback"}},
             {"motionSmoothing","Motion smoothing",{"Off","Low","High","Neural","ANVIL-S","ANVIL-M","ANVIL-S Fast","ANVIL-M Fast","Neural Pixel","ANVIL-Compact"}},
             {"upscaler","Upscaler",{"Off","Sharp","AI"}},
@@ -173,7 +173,8 @@
             page.subtitleSample={field("subtitleSize",3,1),field("subtitleColor",3),field("subtitleFontFace",3),
                                  field("subtitleBackground",3),field("subtitleLift",2)};
         }
-        auto choices=group==SoundGroup::Video?pictureFields():playerFields(sound);
+        const bool picture=group==SoundGroup::Video || group==SoundGroup::VideoAdvanced;
+        auto choices=picture?pictureFields():playerFields(sound);
         if(group==SoundGroup::Style || group==SoundGroup::Output){
             const vector<string> order=group==SoundGroup::Style?
                 vector<string>{"subtitleSize","subtitleColor","subtitleFontFace","subtitleBackground","subtitleLift"}:
@@ -185,7 +186,26 @@
         for(const auto& field:choices){
             int current=playerChoiceIndex(doc.get(),field);
             if(current<0)continue;
-            if(sound && group!=SoundGroup::Video){
+            if(picture){
+                bool advanced=field.key=="hdrPeak" || field.key=="refreshRateMode" || field.key=="upscaler" ||
+                    field.key=="aiNetwork" || field.key=="aiRestore" || field.key=="deepBlacks";
+                if(advanced!=(group==SoundGroup::VideoAdvanced))continue;
+                if(field.key=="hdrOutputMode"){
+                    add("Dolby Vision","Auto uses Profile 7 enhancement when available",autoFel?"Auto":"Off",[this]{
+                        show("Dolby Vision","Reconstruct Profile 7 FEL and request Dolby Vision when supported.");
+                        for(bool enabled:{true,false})add(enabled?"Auto":"Off","",autoFel==enabled?"Selected":"",[this,enabled]{
+                            const bool previous=autoFel;
+                            autoFel=enabled;
+                            if(!save()){autoFel=previous;page.hint="Unable to save Dolby Vision preference.";return;}
+                            pleazyng_fel_set(autoFel);
+                            back();playerOptions(true,false,page.pos,SoundGroup::Video);
+                        });
+                        page.pos=autoFel?0:1;
+                    });
+                    page.rows.back().settingChoice=true;
+                }
+            }
+            if(sound && !picture){
                 const auto& key=field.key;
                 auto target=key=="subtitleLanguage" || key=="autoSubtitles"?SoundGroup::Languages:
                     key.rfind("subtitle",0)==0?SoundGroup::Style:
@@ -204,7 +224,14 @@
                     continue;
                 }
             }
-            add(field.key=="audioOutputChannels"?"Sound channels":field.label,"",field.options[current],[this,field,current,sound,group]{
+            if(picture && field.toggle){
+                add(field.label,"",field.options[current],[this,field,current,group]{
+                    if(changePlayerChoice(field,!current))playerOptions(true,false,page.pos,group);
+                });
+                continue;
+            }
+            add(field.key=="audioOutputChannels"?"Sound channels":field.label,
+                field.key=="decoderPreference"?"Software is slower but plays odd files":"",field.options[current],[this,field,current,sound,group]{
                 const int prior=page.pos;
                 show(field.label,"Choose a value. Circle keeps the existing preference.");
                 for(size_t i=0;i<field.options.size();++i){
@@ -217,6 +244,8 @@
             });
             page.rows.back().settingChoice=!field.toggle;
         }
+        if(group==SoundGroup::Video)
+            add("Advanced","","",[this]{playerOptions(true,true,0,SoundGroup::VideoAdvanced);});
         if(group==SoundGroup::Style)
             add("More options","Secondary subtitle style","",[this]{playerOptions(true,true,0,SoundGroup::Secondary);});
         if(top){

@@ -11,7 +11,7 @@
     struct CastItem : Song {
         TitlePtr video;
         string subtitles;
-        bool transfer=false,force=false;
+        bool transfer=false,force=false,noHistory=false;
         unsigned gate=0;
         CastItem()=default;
         CastItem(const Song& song):Song(song){}
@@ -130,13 +130,33 @@
         return !song.scope.empty() && castPlayable(song) && songIdentity(song.ref)==song.scope &&
                profileStore.activeId()==outputMusic.profile && !needsCatalogPin() && !party.bound && group.id.empty();
     }
+    // Keep a separate receiver playhead. A successful live move adopts the
+    // local session, including metadata and pending requests, exactly once.
+    void castTracking(bool stop,bool finished,HomeClock::time_point now){
+        auto& song=outputMusic.song;
+        auto& t=song.video;
+        if(!t || song.noHistory || !castAuthorized(song)){
+            reportingCast.reset();return;
+        }
+        if(stop){
+            if(reportingCast && finished && reportingCast->item==t->id && reportingCast->provider==t->provider)
+                reportingCast->progress=10000;
+            closeReport(reportingCast);return;
+        }
+        if(sender.phase!=CastSender::Playing || (song.transfer && videoMove.step!=VideoMove::Remote))return;
+        if(song.transfer && !reportingCast && reportingVideo && reportingVideo->provider==t->provider &&
+           reportingVideo->item==t->id && reportingVideo->profile==profileStore.activeId())
+            reportingCast=std::move(reportingVideo);
+        sampleReport(reportingCast,t->provider,t->id,sender.position,t->duration,sender.paused,now);
+    }
     // Cast and local playback can overlap. Never change the provider player's
     // chosen source, paused flag or session while reporting the remote video.
     void castProgress(bool stop=false,bool finished=false){
         auto& o=outputMusic;
         auto& t=o.song.video;
-        if(!t || (stop && !o.reported) || !castAuthorized(o.song))return;
         auto now=HomeClock::now();
+        if(reportingCast || (t && reportsEnabled()))castTracking(stop,finished,now);
+        if(!t || o.song.noHistory || (stop && !o.reported) || !castAuthorized(o.song))return;
         if(!stop && o.reported && now<o.nextReport && o.lastPaused==sender.paused)return;
         if(!stop)o.position=sender.position;
         if(!std::isfinite(o.position) || o.position<0 || o.position>86400)return;

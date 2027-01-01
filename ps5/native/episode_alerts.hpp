@@ -30,6 +30,7 @@
     void notificationSettings(bool remember=true){
         show("Notifications","Alerts while Home is open",remember);
         add("New episodes of shows I follow","",episodeAlerts?"On":"Off",[this]{
+            if(!vaultReady()){page.hint="Choose a profile to change episode alerts.";return;}
             if(!enableAlerts(!episodeAlerts)){page.hint="Could not update episode alerts for this profile.";return;}
             notificationSettings(false);
         });

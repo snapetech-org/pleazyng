@@ -24,10 +24,16 @@ static void panelFrame(const std::string& name,hui::gfx::DrawList& list,const hu
     plztv::Panel v;
     if(name.rfind("onb-",0)==0){
         onboardingFrame(name,list,fonts,image);
+    }else if(name=="set-fit"){
+        plztv::DisplayOptions options;
+        options.inset={30,20,20,20}; // test/ng/s3/set_b9_test.dart
+        overlay::drawScreenFit(list,fonts,options,0);
     }else if(name.rfind("set-",0)==0){
+        v.themeGrid=name=="set-theme";v.themeEditor=name=="set-custom";
+        if(v.themeEditor)v.colorSlot="Background";
         std::ifstream file(name);
         assert(file>>std::quoted(v.title)>>std::quoted(v.heading)>>std::quoted(v.hint)>>std::quoted(v.version)>>v.settings>>v.first>>v.total);
-        assert(file>>v.example.size>>v.example.color>>v.example.face>>v.example.background>>v.example.lift);
+        assert(file>>v.notificationsUnavailable>>v.example.size>>v.example.color>>v.example.face>>v.example.background>>v.example.lift);
         for(auto rows:{&v.sections,&v.rows}){
             size_t count=0;
             assert(file>>count && count<=64);

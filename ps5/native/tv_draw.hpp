@@ -2,6 +2,9 @@
 // Included in evo::kit, where DrawList, fit(), and the artwork cache live.
 extern "C" int pleazyng_drawer(int*,int*,const char**,const char**);
 extern "C" bool pleazyng_list_active();
+extern "C" int pleazyng_screen_fit(bool*);
+extern "C" bool pleazyng_theme_access();
+#include "display_draw.hpp"
 extern "C" const plztv::Appearance *pleazyng_appearance();
 static Palette pleazyngPalette(const Palette& base){
     Palette p=base;
@@ -454,7 +457,17 @@ extern "C" const plztv::HomeView *pleazyng_dashboard();
 static bool pleazyngHome(DrawList &list,const Context &ctx){
     using namespace plztv;
     const auto* home=pleazyng_dashboard();
-    if(!home || home->rows.empty())return false;
+    if(!home)return false;
+    if(auto art=home->saver;art && art->width>0 && art->height>0 && !art->pixels.empty()){
+        auto texture=ctx.textures.pixels(art->pixels.data(),art->width,art->height);
+        if(texture){
+            float ratio=art->width*9.f/(art->height*16.f);
+            float u=std::min(1.f,1.f/ratio),v=std::min(1.f,ratio);
+            list.image(texture,{0,0,1920,1080},{(1-u)/2,(1-v)/2,u,v},Color::rgb(0xffffff));
+            return true;
+        }
+    }
+    if(home->rows.empty())return false;
     const auto &f=ctx.fonts;
     const auto &p=ctx.palette;
     constexpr float x=contentLeft,right=1920-contentRightInset;

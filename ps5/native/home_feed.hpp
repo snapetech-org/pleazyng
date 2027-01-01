@@ -39,11 +39,20 @@
         bool dirty=true,touched=false,onHero=false;
         string lastHero,message;
         std::deque<string> episodeNotices;
+        struct Ambient {
+            bool active=false;
+            size_t index=0;
+            string library;
+            HomeClock::time_point next{};
+            std::deque<std::pair<string,bool>> images;
+            std::shared_ptr<plztv::Poster> loading;
+        } ambient;
         std::set<std::pair<string,string>> alertSources;
         HomeClock::time_point lastInput=HomeClock::now(),rotated=lastInput,transition=lastInput;
     };
     std::shared_ptr<HomeState> dashboard;
 #include "episode_alerts.hpp"
+#include "ambient_art.hpp"
     vector<string> homeOrder{"resume","nextup","recent","latest","saved","favorites","libraries","browse"};
     std::set<string> hiddenBands,hiddenLibraries;
     vector<string> libraryOrder,editingLibraries;
@@ -203,6 +212,7 @@
     }
     void homeCatalog(const HomeQuery& q,const evo_provider_item_t* items,int count,bool more=false){
         auto& d=*dashboard;
+        if(q.band=="ambient"){ambientCatalog(q,items,count);return;}
         if(q.epoch){alertResponse(q,items,count,more);return;}
         for(int i=0;items && i<count && i<128;i++){
             const auto& item=items[i];
@@ -252,9 +262,11 @@
         if(d->pending>=2 || d->todo.empty())return;
         auto q=std::move(d->todo.front());d->todo.pop_front();
         if((q.band!="libraries" && hiddenBands.count(q.band)) || (q.epoch && !validAlert(q)))return;
+        if(q.band=="ambient" && (!allowAmbient() || !d->ambient.active || d->ambient.library!=q.display))return;
         auto *provider=evo_provider_find(q.provider.c_str());
         if(!provider || !provider->list_catalog || !provider->is_configured || !provider->is_configured()){
-            ++d->errors;return;
+            if(q.band!="ambient")++d->errors;
+            return;
         }
         struct Job { Hub* owner;std::weak_ptr<HomeState> state;HomeQuery query; };
         auto *request=new Job{this,d,std::move(q)};++d->pending;
@@ -264,7 +276,7 @@
             if(!state || task->owner->dashboard!=state)return;
             --state->pending;
             if(ok)task->owner->homeCatalog(task->query,items,count,more);
-            else ++state->errors;
+            else if(task->query.band!="ambient")++state->errors;
         };
         const int previous=evo_provider_row_limit();
         const auto &category=request->query.band;
@@ -272,7 +284,7 @@
         string parent=request->query.parent;
         int status=provider->list_catalog(parent.c_str(),request->query.page,callback,request);
         evo_provider_set_row_limit(previous);
-        if(status!=0){delete request;--d->pending;++d->errors;}
+        if(status!=0){if(category!="ambient")++d->errors;delete request;--d->pending;}
     }
     void openHome(bool remember=true){
         show("Home","Choose a title or open the navigation menu.",remember);
@@ -384,6 +396,11 @@
         d.dirty=false;
     }
     void updateHome(HomeClock::time_point now=HomeClock::now()){
+        if(dashboard && page.saverLibraries && !busy && !overlay){
+            pumpHome();
+            if(dashboard->libraries.size()!=layoutSourceCount && dashboard->todo.empty() && !dashboard->pending)
+                saverSources(false,page.pos);
+        }
         if(dashboard && page.route==Route::LibraryLayout && !busy && !reading && !overlay){
             pumpHome();
             if(dashboard->libraries.size()!=layoutSourceCount && dashboard->todo.empty() && !dashboard->pending)
@@ -392,6 +409,8 @@
         if(!page.homeFeed || !dashboard || reading || busy || game.live() || mosaic.active)return;
         auto &d=*dashboard;
         if(!overlay && !evo_keyboard_is_open()){scheduleAlerts(now);pumpHome();}
+        ambientTick(now);
+        if(d.view.saver)return;
         if(d.dirty)syncHomeRows();
         if(d.visible.empty())return;
         auto &band=d.bands[d.visible[d.selected]];

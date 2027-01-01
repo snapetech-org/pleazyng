@@ -135,6 +135,28 @@ files independently.
 
 ## Host frame differences
 
+PS5 Appearance stores scale, color choices, idle artwork and edge adjustment
+per profile and includes them in portable settings backups. Screen fitting
+shrinks the TV interface uniformly within the four margins. Video keeps its
+normal aspect ratio. Select an edge with the D-pad, press Cross to edit,
+use Left or Right for 0.2% steps and press Cross again to finish. Start over
+clears all four edges. Circle returns to Appearance.
+
+System uses the default dark console interface. Light, Dark and OLED are
+available without an account. Ember, Glacier, Forest, Plum, Paper and Custom
+use the current Pleazyng account's lifetime status. Switching profiles or
+signing out clears that status. To import a Flutter theme's six colors,
+put a schema 1 package named `pleazyng-theme.json` at the root of a USB
+drive. Review the palette before saving it. The console keeps its own
+typography, navigation and geometry. Custom colors support HSV, opacity
+and six- or eight-digit RGB or ARGB hex input.
+
+The artwork screensaver runs only on idle Home, skips hidden libraries
+and is suppressed when parental controls are enabled. It rotates recent
+library backdrops every 15 seconds. A button press dismisses the image
+without opening the title underneath. The connected-profile test exercises
+episode alerts. The set-27 render exercises the disabled, unbound state.
+
 On January 1, 2027, the [Mesa comparison](../../ps5/QUALIFICATION.md#music-frame-comparison-without-a-console)
 used the native PS5 draw functions and the checked-in Flutter references.
 Settings uses a clean controller session, with the TV clock fixed for the test.
@@ -204,6 +226,25 @@ records the changed frames and keeps this subset separate from the initial
 The focused pass reduced the Now Playing error from 0.00699 to 0.00633 and the
 album error from 0.00874 to 0.00861. Lyrics changed from 0.00415 to 0.00416.
 These results are automated Mesa host renders, not PS5 console captures.
+
+A subsequent January 1 run added three Appearance fixtures. The strict
+result is **0 of 38 exact**, with 212 of 250 references still unpaired.
+Mean RGB error across the original 35 cases, weighted equally by screen,
+went from 0.01469 to 0.01299 on the same host. The native editor opens
+from Appearance. The Flutter custom editor fixture highlights Servers and
+connections. Video and HDR keeps the actual decoder preference and offers
+advanced settings in place of automatic display resolution switching.
+The Notifications comparison uses the profile-unavailable state in both
+apps. The earlier run used an active PS5 profile.
+
+| Flutter reference | Changed pixels | Mean absolute RGB error |
+| --- | ---: | ---: |
+| set-05-playback-video | 120,484 / 2,073,600 | 0.01655 |
+| set-10-appearance | 132,891 / 2,073,600 | 0.01379 |
+| set-11-theme | 220,352 / 2,073,600 | 0.01976 |
+| set-12-custom-theme | 369,265 / 2,073,600 | 0.02090 |
+| set-13-screen-fit | 400,257 / 2,073,600 | 0.00727 |
+| set-27-notifications | 80,705 / 2,073,600 | 0.01065 |
 
 The settings sidebar now uses the same 17 glyphs as Flutter. In matched
 host runs the playback frame's mean RGB error fell from 0.02349 to
@@ -465,8 +506,11 @@ tests. Keep device-only qualifications in the console acceptance section of
   episodes at 90% completion. Later anime seasons need mapping data. No
   title-only matches or durable retries. Disconnecting, switching profiles
   or changing server accounts invalidates outstanding work. Tests use
-  simulated responses. Automatic mapping, queued retries, offline and
-  receiver playback reporting still differ from the Flutter app.
+  simulated responses. A confirmed Cast move keeps the reporting session
+  and starts sampling the receiver position. A separate receiver playback
+  and a different local movie can have independent playheads. Private
+  transfers skip reporting and resume checkpoints. Automatic mapping,
+  queued retries and offline reporting still differ from the Flutter app.
 - **Audio and subtitles** separates language, style, channel, passthrough and
   music preferences. Night mode uses linked gain across the 48 kHz PCM mix
   and skips the bitstream path. Each profile can order up to 12 of the 30 languages

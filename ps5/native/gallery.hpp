@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The history stack retains the cursor and provider rows, never a full page of
 // bitmaps. A late thumbnail response can only fill its original visible card.
+#include "display_menu.hpp"
     bool catalogList=false;
     plztv::Appearance appearance;
     void appearanceMenu(bool remember=true,int selected=0){
@@ -29,7 +30,9 @@
             }
             page.pos=appearance.density-1;
         });
+        displayRows();
         toggle("Reduce transparency","Use solid navigation and stronger contrast behind text",appearance.solid);
+        add("Advanced","","",[this]{accessibilityMenu();});
         toggle("Reduce motion","Skip navigation, poster and spotlight transitions",appearance.still);
         toggle("Show clock","Show the local time on Home",appearance.clock);
         add("Clock format","Follow the system, or choose 12-hour or 24-hour time",

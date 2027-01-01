@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "tv_tokens.hpp"
+#include "tv_display.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -122,7 +123,8 @@ struct Panel {
     Picker picker;
     std::vector<std::string> steps;
     std::string clock;
-    bool setup=false,policy=false;
+    bool setup=false,policy=false,themeGrid=false,themeEditor=false,notificationsUnavailable=false;
+    std::string colorSlot;
     bool downloads=false,queue=false,outputSheet=false;
     std::string subtitle,duration,albumFormat,queueNotice,version;
     int albumYear=0,playingTrack=-1;
@@ -214,16 +216,17 @@ struct Poster {
 // Same five steps as ngScaleOfDensity in ng_library_view.dart. Layout
 // affects only poster geometry and navigation, never playback resolution.
 struct Appearance {
+    DisplayOptions display{};
     int density=3;
     int textSize=0;
     bool solid=false,still=false,strongFocus=false,clock=true,badges=true;
     bool logos=true,quality=true,counts=true;
     ClockFormat clockFormat=ClockFormat::System;
     float textScale()const{
-        return textScales[std::clamp(textSize,0,2)];
+        return std::min(1.4f,textScales[std::clamp(textSize,0,2)]*display.percent/100.f);
     }
     float scale()const{
-        return posterScales[std::clamp(density,1,5)-1];
+        return posterScales[std::clamp(density,1,5)-1]*display.percent/100.f;
     }
 };
 inline float focusOutlineWidthPixels(bool stronger){
@@ -292,6 +295,7 @@ struct Spotlight {
 struct HomeView {
     std::vector<ShelfView> rows;
     Spotlight hero,previous;
+    std::shared_ptr<Poster> saver;
     std::string clock,notice,shortcuts;
     float fade=1;
     bool onHero=false,hiddenFocus=false;

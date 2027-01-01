@@ -146,9 +146,9 @@
         }
     };
     using ReportSession=std::shared_ptr<VideoReport>;
-    ReportSession reportingVideo;
+    ReportSession reportingVideo,reportingCast;
     std::deque<ReportSession> closingReports;
-    void resetVideoTracking(){reportingVideo.reset();closingReports.clear();}
+    void resetVideoTracking(){reportingVideo.reset();reportingCast.reset();closingReports.clear();}
     static Shelf reportShelf(Reporter to){
         return to==Reporter::Simkl?Shelf::Simkl:to==Reporter::Mdb?Shelf::Mdb:
                to==Reporter::AniList?Shelf::AniList:Shelf::Mal;
@@ -256,54 +256,67 @@
         }
         r.reply->body.clear();r.finished=r.ended;
     }
-    template<class Player> void videoTrackingTick(Player* player,bool starting,HomeClock::time_point now=HomeClock::now()){
+    bool reportsEnabled()const{
+        return traktReporting || std::any_of(shelves.begin(),shelves.end(),[](const auto& a){return a.reporting;});
+    }
+    void closeReport(ReportSession& run){
+        if(!run)return;
+        run->close();
+        if(run->played && !run->finished && closingReports.size()<8)closingReports.push_back(run);
+        run.reset();
+    }
+    void sampleReport(ReportSession& run,const string& provider,const string& item,double pos,double len,
+                      bool paused,HomeClock::time_point now){
         using namespace std::chrono;
-        if(!reportingVideo && closingReports.empty() && !traktReporting &&
-           std::none_of(shelves.begin(),shelves.end(),[](const auto& a){return a.reporting;}))return;
+        if(!(pos>=0 && len>0 && len<=31536000 && pos<=len+1))return;
+        if(run && (run->provider!=provider || run->item!=item))closeReport(run);
+        if(!run){
+            // An idle, paused source left behind by a Cast move is not a new play.
+            if(paused || !reportsEnabled() ||
+               !(provider=="plex"?item.rfind("video:@",0)==0:item.rfind("i:",0)==0) ||
+               !offlineId(provider,item))return;
+            run=std::make_shared<VideoReport>();
+            run->provider=provider;run->item=item;run->profile=profileStore.activeId();
+            run->account=offlineIdentity(provider,item);
+            for(size_t i=0;i<run->bindings.size();++i)run->bindings[i]=reportBinding(Reporter(i));
+            run->finished=run->account.empty() || std::all_of(run->bindings.begin(),run->bindings.end(),
+                [](const string& key){return key.empty();});
+        }
+        if(run->finished)return;
+        auto& r=*run;
+        r.progress=int(std::min(10000.,pos/len*10000.+0.5));
+        if(!r.played && !paused && pos>0){
+            r.played=true;r.push("start");r.resend=now;
+        }else if(r.played && paused!=r.paused){
+            r.push(paused?"pause":"start");r.resend=now;
+        }else if(r.played && !paused){
+            double elapsed=std::chrono::duration<double>(now-r.sample).count();
+            if(std::abs(pos-r.lastPosition-elapsed)>5 && now>=r.seek+seconds(5)){
+                r.push("start",true);r.seek=r.resend=now;
+            }else if(now>=r.resend+seconds(30)){
+                r.push("start");r.resend=now;
+            }
+        }
+        r.paused=paused;r.lastPosition=pos;r.sample=now;
+    }
+    template<class Player> void videoTrackingTick(Player* player,bool starting,HomeClock::time_point now=HomeClock::now()){
+        if(!reportingVideo && !reportingCast && closingReports.empty() && !reportsEnabled())return;
         if(!starting){
             bool active=player && player->isActive() && !player->isLiveSource() &&
                         !player->isMusicMode() && !player->getSource().no_history;
-            auto& run=reportingVideo;
-            if(run && (!active || run->provider!=player->getSource().provider || run->item!=player->getSource().item_id)){
-                run->close();
-                if(run->played && !run->finished && closingReports.size()<8)closingReports.push_back(run);
-                run.reset();
-            }
+            if(reportingVideo && (!active || reportingVideo->provider!=player->getSource().provider ||
+               reportingVideo->item!=player->getSource().item_id))closeReport(reportingVideo);
             if(active && !player->isScrubbing()){
                 const auto& src=player->getSource();
-                double pos=player->getPositionSeconds(),len=player->getDurationSeconds();
-                if(!run && pos>=0 && len>0 && len<=31536000 && pos<=len+1 &&
-                   (src.provider=="plex"?src.item_id.rfind("video:@",0)==0:src.item_id.rfind("i:",0)==0) &&
-                   offlineId(src.provider,src.item_id)){
-                    run=std::make_shared<VideoReport>();
-                    run->provider=src.provider;run->item=src.item_id;run->profile=profileStore.activeId();
-                    run->account=offlineIdentity(run->provider,run->item);
-                    for(size_t i=0;i<run->bindings.size();++i)run->bindings[i]=reportBinding(Reporter(i));
-                    run->finished=run->account.empty() || std::all_of(run->bindings.begin(),run->bindings.end(),
-                        [](const string& key){return key.empty();});
-                }
-                if(run && !run->finished && pos>=0 && len>0 && len<=31536000 && pos<=len+1){
-                    auto& r=*run;
-                    r.progress=int(std::min(10000.,pos/len*10000.+0.5));
-                    bool paused=player->isPaused();
-                    if(!r.played && !paused && pos>0){
-                        r.played=true;r.push("start");r.resend=now;
-                    }else if(r.played && paused!=r.paused){
-                        r.push(paused?"pause":"start");r.resend=now;
-                    }else if(r.played && !paused){
-                        double elapsed=std::chrono::duration<double>(now-r.sample).count();
-                        if(std::abs(pos-r.lastPosition-elapsed)>5 && now>=r.seek+seconds(5)){
-                            r.push("start",true);r.seek=r.resend=now;
-                        }else if(now>=r.resend+seconds(30)){
-                            r.push("start");r.resend=now;
-                        }
-                    }
-                    r.paused=paused;r.lastPosition=pos;r.sample=now;
-                }
+                sampleReport(reportingVideo,src.provider,src.item_id,player->getPositionSeconds(),
+                             player->getDurationSeconds(),player->isPaused(),now);
             }
         }
         if(!closingReports.empty()){
             pumpVideoReport(*closingReports.front());
             if(closingReports.front()->finished)closingReports.pop_front();
-        }else if(reportingVideo)pumpVideoReport(*reportingVideo);
+        }else{
+            if(reportingVideo)pumpVideoReport(*reportingVideo);
+            if(reportingCast)pumpVideoReport(*reportingCast);
+        }
     }

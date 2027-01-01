@@ -15,7 +15,7 @@
     }
     void checkpointCast(){
         auto& o=outputMusic;
-        if(sender.phase!=CastSender::Playing || o.resolving || !castAuthorized(o.song) ||
+        if(sender.phase!=CastSender::Playing || o.resolving || o.song.noHistory || !castAuthorized(o.song) ||
            !pleazyng_profile_credentials_is_active(o.profile.c_str()) ||
            !std::isfinite(sender.position) || sender.position<0 || sender.position>86400 ||
            !CastRelay::lan(sender.device) || sender.fingerprint.size()!=64)return;

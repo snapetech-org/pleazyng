@@ -207,6 +207,8 @@ struct Page {string title,hint;vector<Row> rows;int pos=0;std::shared_ptr<plztv:
     Action options{},find{},hold{};
     string galleryHelp{};
     bool plexServers=false,settingsChild=false,playbackPane=false;
+    std::shared_ptr<plztv::ThemeDraft> editor;
+    bool fitScreen=false,fitEditing=false,themeGrid=false,saverMenu=false,saverLibraries=false;
     plztv::SubtitleSample subtitleSample{};
     std::chrono::steady_clock::time_point plexRetry{};
     plztv::LinkView::Mode plexLink=plztv::LinkView::Mode::Active;
@@ -241,6 +243,9 @@ struct Hub {
     string submitted;
     bool sensitive=false;
     string login,session,store="play",server,apiKey;
+    bool lifetimeOwned=false;
+    bool themeAccess()const{return !session.empty() && lifetimeOwned;}
+    void clearAccount(){session.clear();login.clear();lifetimeOwned=false;}
     vector<string> feeds,panes;
     Archive book;
     PdfReader pdf;
@@ -1061,7 +1066,7 @@ struct Hub {
         value.catalogList=catalogList;
         value.homeKeys=homeKeys;
         value.foldedTabs.assign(foldedTabs.begin(),foldedTabs.end());
-        value.libraryDensity=appearance.density;
+        value.libraryDensity=appearance.density;value.display=appearance.display;
         value.textSize=appearance.textSize;
         value.reduceTransparency=appearance.solid;
         value.reduceMotion=appearance.still;
@@ -1442,6 +1447,7 @@ struct Hub {
         cJSON_AddItemToObject(j.get(),"chooseProfileAtStart",cJSON_CreateBool(askAtStart));
         cJSON_AddItemToObject(j.get(),"catalogList",cJSON_CreateBool(catalogList));
         cJSON_AddNumberToObject(j.get(),"libraryDensity",appearance.density);
+        writeDisplayOptions(j.get(),appearance.display);
         cJSON_AddNumberToObject(j.get(),"textSize",appearance.textSize);
         cJSON_AddItemToObject(j.get(),"reduceTransparency",cJSON_CreateBool(appearance.solid));
         cJSON_AddItemToObject(j.get(),"reduceMotion",cJSON_CreateBool(appearance.still));
@@ -1601,6 +1607,7 @@ struct Hub {
         }
         readDecisions(j.get(),true);
         catalogList=cJSON_IsTrue(prop(j.get(),"catalogList"));
+        if(!readDisplayOptions(j.get(),appearance.display))appearance.display={};
         auto* density=prop(j.get(),"libraryDensity");
         if(cJSON_IsNumber(density) && density->valueint>=1 && density->valueint<=5)
             appearance.density=density->valueint;
@@ -1649,7 +1656,7 @@ struct Hub {
         clearProfileEntry();
         crossPending=false;
         const bool sameRoot=!remember && page.sectionRoot && page.section==section;
-        if(page.homeFeed && dashboard)dropHomeArt();
+        if(page.homeFeed && dashboard){wakeAmbient();dropHomeArt();}
         if(remember && (!page.rows.empty() || page.browse)){
             if(history.size()>=40)history.erase(history.begin()+1);
             history.push_back(std::move(page));
@@ -1704,7 +1711,14 @@ struct Hub {
             if(!destinations.rows.empty()){page=destinations;page.pos=section=tabIndex("discover");catalogGrant.clear();return;}
             dashboard.reset();visible=false;page={};return;
         }
+        bool refreshSaver=page.saverLibraries,refreshDisplay=page.saverMenu;
         page=std::move(history.back());history.pop_back();
+        if(refreshSaver && page.saverMenu)saverMenu(false,page.pos);
+        if(refreshDisplay && page.title==i18n::text("Appearance",appLanguage))appearanceMenu(false,page.pos);
+        if(page.homeFeed && dashboard)dashboard->lastInput=HomeClock::now();
+        if(page.themeGrid){
+            int pos=page.pos;themeMenu(false);page.pos=pos;
+        }
         if(page.playbackPane)playbackSettings(false,page.pos);
         if(page.section>=0)section=page.section;
         if(page.route==Route::Rail || page.homeFeed || page.route==Route::Search)catalogGrant.clear();
@@ -1713,6 +1727,7 @@ struct Hub {
         if(page.homeFeed && dashboard){dashboard->dirty=true;section=tabIndex("discover");updateHome();}
     }
     void leave(){
+        wakeAmbient();
         clearProfileEntry();page.plexRetry={};crossPending=false;cancelPairing();parentalLockNow();catalogGrant.clear();
         shelfPair={};
         if(!privatePairCode.empty())cancelPrivatePairing();
@@ -1845,7 +1860,7 @@ struct Hub {
                 h->busy=false;h->loading="Connecting";
                 if(h->transferAllowed && !h->transferAllowed())return;
                 if(r->account && code==401){
-                    h->session.clear();h->login.clear();h->account(false);
+                    h->clearAccount();h->account(false);
                     h->page.hint="Session expired. Please sign in again.";return;
                 }
                 if(r->ranged && code>=200 && code<300 && code!=206){
@@ -1893,6 +1908,7 @@ struct Hub {
         fetch(endpoint("state"),"","Authorization: Bearer "+session,[this](const string& s){
             Json reply(cJSON_ParseWithLength(s.data(),s.size()),cJSON_Delete);
             auto flag=prop(reply.get(),"owned");
+            lifetimeOwned=cJSON_IsTrue(flag);
             page.hint=login+(cJSON_IsTrue(flag)?" / Lifetime access":cJSON_IsFalse(flag)?" / No lifetime purchase found":" / Status unavailable");
         });
     }
@@ -2176,7 +2192,7 @@ struct Hub {
         show("Switch to game streaming","Reopen Pleazyng to return to your media.");
         add("Cancel","Keep browsing","",[this]{back();});
         add("Start streaming client","Sign out locally and close the media player","Start",[this,path]{
-            session.clear();sonic={};keepSonic=false;forgetTracking();shelves={};forgetRequests();savedArt.clear();login.clear();panes.clear();paneTitles.clear();paneStarts.clear();
+            clearAccount();sonic={};keepSonic=false;forgetTracking();shelves={};forgetRequests();savedArt.clear();login.clear();panes.clear();paneTitles.clear();paneStarts.clear();
             int code=sceSystemServiceLoadExec(path,nullptr);
             home();
             page.hint="Console returned from the streaming client ("+std::to_string(code)+")";
@@ -2240,6 +2256,7 @@ struct Hub {
     // reader and Multiview continue to own their button edges directly.
     bool controller(uint32_t pressed,uint32_t held,uint32_t released,int64_t now){
         using namespace PadButtons;
+        if(pressed && wakeAmbient()){crossPending=false;return true;}
         pressed=mapHomeButtons(pressed);
         if(crossPending && (generation!=crossVersion || page.pos!=crossPos ||
            overlay || busy || (pressed&~Cross) || game.live() || evo_keyboard_is_open()))crossPending=false;
@@ -2273,6 +2290,9 @@ struct Hub {
         return input(pressed);
     }
     bool input(uint32_t keys){
+        if(keys && wakeAmbient())return true;
+        if(!overlay && (page.fitScreen || page.themeGrid))return displayInput(keys);
+        if(!overlay && page.editor && themeEditorInput(keys))return true;
         if(shelfPair.active()){
             if(keys&PadButtons::Circle)back();
             return true;

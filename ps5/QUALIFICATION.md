@@ -178,8 +178,9 @@ PS5_TV_FRAME_DIR="$out" bash ps5/tests/controller.sh "$player"
 ```
 
 Use a fresh output directory. The controller runs in a temporary profile.
-This covers 35 states, including Video and HDR, Sound output and Subtitle
-style. The renderer reads deployed assets and test inputs. Reference images
+This covers 38 states, including Video and HDR, Sound output, Subtitle
+style, Theme, Custom theme and Fit the picture to this screen. Theme uses
+the unlocked fixture and Notifications uses the no-profile fixture. The renderer reads deployed assets and test inputs. Reference images
 are opened only after rendering for comparison and review. Open the generated
 `review.html` to inspect side-by-side frames, a draggable overlay, RGB
 differences and actual pixels. The standalone command also accepts

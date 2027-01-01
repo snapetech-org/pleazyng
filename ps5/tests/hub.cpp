@@ -1350,6 +1350,9 @@ static void profileSwitchChecks(){
     h.appLanguage="fr-CA";h.catalogList=true;h.appearance.density=5;h.appearance.textSize=2;
     h.appearance.solid=true;h.appearance.still=true;h.appearance.strongFocus=true;
     h.appearance.clock=false;h.appearance.clockFormat=plztv::ClockFormat::TwelveHour;
+    h.appearance.display.percent=110;h.appearance.display.theme=3;
+    h.appearance.display.inset={30,20,20,20};h.appearance.display.saver=true;
+    h.appearance.display.libraries={h.serviceScope("evo://jellyfin/lib:movies:main")};
     h.appearance.badges=false;h.pcQuality.height=1440;h.pcQuality.fps=120;h.pcQuality.hevc=false;
     h.mosaic.keepPictures=false;h.autoFel=false;h.groupByServer=false;
     h.startup="games";h.homeOrder={"browse","resume","nextup","recent","latest","saved","favorites","libraries"};
@@ -1386,6 +1389,7 @@ static void profileSwitchChecks(){
     assert(h.appLanguage=="en" && !h.catalogList && h.appearance.density==3 && h.appearance.textSize==0 &&
            !h.appearance.solid && !h.appearance.still && !h.appearance.strongFocus && h.appearance.clock &&
            h.appearance.clockFormat==plztv::ClockFormat::System && h.appearance.badges &&
+           h.appearance.display.percent==100 && h.appearance.display.libraries.empty() && !h.appearance.display.saver &&
            h.pcQuality.height==2160 && h.pcQuality.fps==60 && h.pcQuality.hevc && h.mosaic.keepPictures &&
            h.autoFel && h.groupByServer && h.startup=="discover" && h.homeOrder.front()=="resume" &&
            h.hiddenBands.empty() && h.rotateHome && player.portable=="{\"schema\":1,\"motionSmoothing\":0}");
@@ -1418,6 +1422,8 @@ static void profileSwitchChecks(){
     assert(h.appLanguage=="fr-CA" && h.catalogList && h.appearance.density==5 && h.appearance.textSize==2 &&
            h.appearance.solid && h.appearance.still && h.appearance.strongFocus && !h.appearance.clock &&
            h.appearance.clockFormat==plztv::ClockFormat::TwelveHour && !h.appearance.badges &&
+           h.appearance.display.percent==110 && h.appearance.display.theme==3 && h.appearance.display.saver &&
+           h.appearance.display.inset[0]==30 && h.appearance.display.libraries.size()==1 &&
            h.pcQuality.height==1440 && h.pcQuality.fps==120 && !h.pcQuality.hevc && !h.mosaic.keepPictures &&
            !h.autoFel && !h.groupByServer && player.portable==defaultPlayer);
     assert(h.startup=="games" && h.homeOrder.front()=="browse" && h.hiddenBands.count("recent") && !h.rotateHome);
@@ -1490,6 +1496,8 @@ static void profileSwitchChecks(){
     assert(h.appLanguage=="fr-CA" && h.catalogList && h.appearance.density==5 && h.appearance.textSize==2 &&
            h.appearance.solid && h.appearance.still && h.appearance.strongFocus && !h.appearance.clock &&
            h.appearance.clockFormat==plztv::ClockFormat::TwelveHour && !h.appearance.badges &&
+           h.appearance.display.percent==110 && h.appearance.display.theme==3 && h.appearance.display.saver &&
+           h.appearance.display.inset[0]==30 && h.appearance.display.libraries.size()==1 &&
            h.pcQuality.height==1440 && h.pcQuality.fps==120 && !h.pcQuality.hevc && !h.mosaic.keepPictures &&
            !h.autoFel && !h.groupByServer && player.portable==defaultPlayer);
     assert(h.startup=="games" && h.homeOrder.front()=="browse" && h.hiddenBands.count("recent") && !h.rotateHome);
@@ -1700,6 +1708,43 @@ struct CompanionPlayer {
     void jumpChapter(int){}
 };
 
+static void ambientChecks(){
+    using namespace std::chrono;
+    using Hub=plz::Hub;
+    plztv::ThemeColors palette{};
+    for(auto& preset:plztv::presets){
+        assert(plztv::readableTheme(preset));
+        for(auto color:preset){uint32_t parsed{};assert(plztv::themeColor(plztv::themeHex(color),parsed) && parsed==color);}
+    }
+    std::string data=R"({"schemaVersion":1,"id":"theme.1","name":"Portable","palette":{"bg":"000000","surface":"#111111","text":"#FFFFFFFF","outline":"#33FFFFFF","textMuted":"#CCCCCC","accent":"#FFAAAA"}})";
+    assert(plz::importThemeColors(data,palette) && palette[2]==0x33ffffff && plztv::readableTheme(palette));
+    assert(!plz::importThemeColors(data.substr(0,data.size()-1)+R"(,"layout":{"navigation":"invalid"}})",palette));
+    assert(!plz::importThemeColors(R"({"schemaVersion":1,"id":"abc","name":"Test","palette":{}})",palette));
+    assert(!plz::importThemeColors(std::string(131073,' '),palette));
+    assert(!plztv::readableTheme({}));
+    Hub h;h.home();h.visible=true;h.page.homeFeed=true;
+    h.dashboard=std::make_shared<Hub::HomeState>();auto& d=*h.dashboard;
+    const std::string key="evo://jellyfin/lib:movies:main";
+    for(std::string k:{"evo://jellyfin/lib:music:main","evo://jellyfin/lib:movies:kids","evo://jellyfin/lib:movies:main"})
+        d.libraries.push_back({k,{},-1,{}});
+    h.appearance.display.saver=true;h.appearance.display.libraries={h.serviceScope(key)};
+    auto now=d.lastInput+minutes(5);
+    h.ambientTick(now-seconds(1));assert(d.todo.empty());
+    h.parentalEnabled=true;h.ambientTick(now);assert(!d.ambient.active);
+    h.parentalEnabled=false;h.hiddenLibraries.insert(key);h.ambientTick(now);assert(d.todo.empty());
+    h.hiddenLibraries.clear();now+=seconds(31);h.ambientTick(now);
+    assert(d.todo.size()==1 && d.todo.front().parent=="plzview:recent::lib:movies:main");
+    auto query=d.todo.front();d.todo.clear();
+    h.ambientCatalog(query,nullptr,0);h.ambientTick(now+seconds(2));assert(d.todo.empty());
+    evo_provider_item_t item{};std::strcpy(item.art_url,"poster");std::strcpy(item.backdrop_url,"wide");
+    h.ambientCatalog(query,&item,1);assert(d.ambient.images.front().first=="wide");
+    d.ambient.loading=std::make_shared<plztv::Poster>();d.ambient.loading->pixels={0xff000000};
+    h.ambientTick(now+seconds(3));assert(d.view.saver && !d.ambient.loading);
+    h.input(evo::PadButtons::Cross);
+    assert(!d.view.saver && !d.ambient.active && h.page.homeFeed);
+    h.ambientCatalog(query,&item,1);assert(d.ambient.images.empty());
+}
+
 static void videoTrackingChecks(){
     using namespace plz;
     using Shelf=Hub::Shelf;
@@ -1801,6 +1846,7 @@ static void trackerChecks(){
         h.input(Circle);server=prior;
     }
     h.settingsMenu();click("Notifications");assert(!h.episodeAlerts);
+    plztv::Panel notifications;assert(h.panelView(notifications) && !notifications.notificationsUnavailable);
     click("New episodes of shows I follow");h.loadAlerts();assert(h.episodeAlerts);
     h.dashboard=std::make_shared<Hub::HomeState>();
     auto& home=*h.dashboard;
@@ -2069,7 +2115,26 @@ static void castTransferChecks(){
     h.sender.position=p.pos;h.sender.awaiting=7;h.transferStep(&p,act);assert(command=="SEEK");
     h.sender.awaiting=0;h.transferStep(&p,act);assert(command=="PLAY" && h.videoMove.step==Move::Play);
     h.sender.paused=false;h.transferStep(&p,act);assert(h.videoMove.step==Move::Remote && p.paused);
-    h.sender.device="192.168.1.22";h.sender.fingerprint=string(64,'a');h.checkpointCast();
+    h.traktClient="client";h.traktAccess="session";h.traktReporting=true;
+    auto now=Hub::HomeClock::now();
+    h.sampleReport(h.reportingVideo,"jellyfin","i:9",6,9,false,now);
+    auto local=h.reportingVideo;assert(local && local->events.size()==1);
+    out.song.transfer=true;
+    h.castTracking(false,false,now);
+    assert(!h.reportingVideo && h.reportingCast==local && local->progress==9722);
+    h.videoTrackingTick(&p,false,now);
+    assert(!h.reportingVideo && callback && url.find("/Items/9?Fields=ProviderIds")!=string::npos);
+    reply(R"({"Id":"9","Type":"Movie","ProviderIds":{"Tmdb":"32"}})");
+    h.videoTrackingTick(&p,false,now);assert(url=="https://api.trakt.tv/scrobble/start");
+    reply("{}");h.videoTrackingTick(&p,false,now);
+    h.castTracking(true,true,now);
+    h.videoTrackingTick(&p,false,now);
+    assert(!h.reportingCast && url=="https://api.trakt.tv/scrobble/stop" && post.find("100.00")!=string::npos);
+    reply("{}");h.videoTrackingTick(&p,false,now);assert(h.closingReports.empty() && !callback);
+    h.sender.device="192.168.1.22";h.sender.fingerprint=string(64,'a');
+    out.song.noHistory=true;h.checkpointCast();h.castTracking(false,false,now);
+    assert(!h.reportingCast);out.song.noHistory=false;
+    h.clearAccount();h.traktReporting=false;h.checkpointCast();
     Hub::CastResume saved;
     assert(h.savedCast(saved) && saved.seconds==p.pos && saved.ip=="192.168.1.22" && saved.item.video->id=="i:9");
     switchedAccount=true;assert(!h.savedCast(saved));switchedAccount=false;
@@ -2376,10 +2441,15 @@ static void settingsPanels(){
         "subtitleBackground":0,"subtitleLift":0,"secondarySubtitlePosition":0,
         "secondarySubtitleSize":1,"secondarySubtitleColor":0,"secondarySubtitleBackground":0
     })";
+    // The reference fixture exposes the unlocked theme presets.
+    hub.session="fixture";hub.lifetimeOwned=true;
     hub.settingsMenu();
     assert(hub.page.categories.size()==16);
     for(int category=1;category<=16;++category){
         if(category==2)continue; // Connection management has its own route.
+        // Flutter set-27 has no active profile. Exercise the connected case separately.
+        const bool active=hub.profileStoreReady;
+        if(category==13)hub.profileStoreReady=false;
         hub.page.pos=category;
         if(category!=1)hub.input(evo::PadButtons::Right);
         auto capture=[&](const std::string& name){
@@ -2390,6 +2460,8 @@ static void settingsPanels(){
             file<<std::quoted(panel.title)<<' '<<std::quoted(panel.heading)<<' '<<std::quoted(panel.hint)<<' '<<std::quoted(panel.version)
                 <<' '<<panel.settings<<' '<<panel.first<<' '<<panel.total<<'\n';
             auto& sample=panel.example;
+            file<<panel.notificationsUnavailable<<'\n';
+            if(category==13)assert(panel.notificationsUnavailable);
             file<<sample.size<<' '<<sample.color<<' '<<sample.face<<' '<<sample.background<<' '<<sample.lift<<'\n';
             for(auto rows:{&panel.sections,&panel.rows}){
                 file<<rows->size()<<'\n';
@@ -2407,13 +2479,31 @@ static void settingsPanels(){
             hub.input(evo::PadButtons::Cross);assert(hub.page.settingsChild);
             plztv::Panel view;assert(hub.panelView(view));
             if(label=="Subtitle style")assert(view.example.size==1 && view.rows.size()==6);
-            if(label=="Video and HDR")assert(view.rows.at(2).toggle==-1 && view.rows.at(3).toggle==0);
-            capture(name);hub.input(evo::PadButtons::Left);assert(hub.page.pos==pos);
+            if(label=="Video and HDR"){
+                assert(view.rows.at(2).toggle==-1 && view.rows.at(3).toggle==0 && view.rows.size()==6);
+                assert(view.rows[1].title=="Dolby Vision" && view.rows[4].title=="Motion smoothing");
+            }
+            capture(name);
+            if(label=="Video and HDR"){
+                hub.page.pos=5;hub.input(evo::PadButtons::Cross);
+                assert(hub.page.rows.size()==6 && hub.page.rows.front().label=="HDR peak brightness");
+                hub.back();hub.page.pos=0;
+            }
+            if(label=="Theme"){
+                assert(view.rows.size()==12);
+                for(int i=0;i<3;i++)hub.input(evo::PadButtons::Down);
+                hub.input(evo::PadButtons::Cross);assert(hub.page.editor);
+                capture("custom");hub.input(evo::PadButtons::Circle);
+                hub.page.pos=0;
+            }
+            hub.input(evo::PadButtons::Left);assert(hub.page.pos==pos);
         };
+        if(category==6)subpage("Theme","theme");
         if(category==3){subpage("Video and HDR","video");subpage("Sound output","sound");}
         if(category==4)subpage("Subtitle style","style");
         if(category!=1)hub.input(evo::PadButtons::Left);
         assert(hub.page.route==plz::Route::Settings && hub.page.pos==category);
+        hub.profileStoreReady=active;
     }
 }
 
@@ -2456,9 +2546,21 @@ int main(int argc,char** argv){
         original.correction.enabled=1;original.correction.db10=-45;original.correction.count=2;
         original.correction.bands[0]={2,18000,-113,123};
         original.correction.bands[1]={0,50,30,10};
+        original.display.theme=9;original.display.hasCustom=true;original.display.custom=plztv::presets[5];
+        original.display.inset={20,40,0,0};original.display.percent=110;
         std::string encoded=plz::portableSettingsJson(original);
         plz::PortableSettings restored;
         assert(!encoded.empty() && plz::parsePortableSettings(encoded,restored));
+        assert(restored.display.custom==original.display.custom && restored.display.theme==9 &&
+               restored.display.inset==original.display.inset && restored.display.percent==110);
+        for(int n=0;n<4;n++){
+            auto invalid=original;
+            if(n==0)invalid.display.inset[0]=-2;
+            if(n==1)invalid.display.custom={};
+            if(n==2)invalid.display.libraries={"invalid"};
+            if(n==3)invalid.display.percent=105;
+            assert(!plz::parsePortableSettings(plz::portableSettingsJson(invalid),restored));
+        }
         assert(restored.homeKeys=="1023" && restored.foldedTabs==original.foldedTabs);
         assert(restored.subtitleOrder=="deufraeng" && restored.nightMode && restored.correction.enabled && restored.correction.count==2 && restored.correction.db10==-45 &&
                restored.correction.bands[0].type==2 && restored.correction.bands[0].q100==123 &&
@@ -3141,7 +3243,7 @@ int main(int argc,char** argv){
     assert(!access.bind("plex","http://media.example/library/parts/1/file","X-Plex-Token: a",2,evo_net_http_get_sync));
     assert(!access.bind("plex",directPath,"X-Plex-Token: a",0,evo_net_http_get_sync));
     assert(!access.bind("plex",directPath+"?a=1","X-Plex-Token: a",2,evo_net_http_get_sync));
-    dashboardChecks();discoveryChecks();musicChecks();castTransferChecks();subscriptionChecks();videoTrackingChecks();trackerChecks();
+    dashboardChecks();ambientChecks();discoveryChecks();musicChecks();castTransferChecks();subscriptionChecks();videoTrackingChecks();trackerChecks();
     h.start();h.update();assert(h.visible && h.page.homeFeed && h.dashboard && !h.dashboard->view.rows.empty());
     h.home();assert(h.page.rows[h.page.pos].label=="Home");
     {
@@ -3194,6 +3296,29 @@ int main(int argc,char** argv){
     h.input(PadButtons::Left);assert(h.page.route==plz::Route::Settings && h.page.rows[h.page.pos].label=="Appearance");
     click("Appearance");click("Poster size");click("Comfortable");
     assert(h.page.title=="Appearance" && h.appearance.density==5);
+    click("Display Scale");click("110%");assert(h.appearance.display.percent==110);
+    click("Display Scale");click("100%");
+    click("Theme");h.input(PadButtons::Right);h.input(PadButtons::Cross);
+    assert(h.appearance.display.theme==1 && h.page.title=="Appearance");
+    click("Theme");h.input(PadButtons::Left);h.input(PadButtons::Cross);
+    assert(h.appearance.display.theme==0);
+    click("Theme");click("Ember");assert(h.page.title=="Pleazyng account");h.back();
+    assert(h.page.themeGrid && h.appearance.display.theme==0);h.back();
+    h.session="fixture";h.lifetimeOwned=true;
+    click("Theme");click("Plum");assert(h.appearance.display.theme==7);
+    click("Theme");click("Make your own");assert(h.page.editor);
+    click("Background");h.input(PadButtons::Right);assert(h.page.editor->hsva[0]==221);
+    click("Enter hex color");enter("#14110F");click("Save and use");
+    assert(h.page.themeGrid && h.appearance.display.theme==9 && h.appearance.display.custom[0]==0xff14110f);
+    click("System");h.clearAccount();assert(!h.themeAccess());
+    click("Fit the picture to this screen");
+    h.input(PadButtons::Cross);h.input(PadButtons::Right);h.input(PadButtons::Right);h.input(PadButtons::Cross);
+    assert(h.appearance.display.inset[1]==4 && h.appearance.display.fit().scale<1);
+    h.input(PadButtons::Down);h.input(PadButtons::Down);h.input(PadButtons::Cross);
+    assert(h.appearance.display.fit().scale==1);h.input(PadButtons::Circle);
+    click("Screensaver");click("Show artwork when idle");click("Start after");click("1 min");
+    assert(h.appearance.display.saver && h.appearance.display.delay==1);
+    h.input(PadButtons::Circle);assert(h.page.title=="Appearance");
     assert(h.appearance.clockFormat==plztv::ClockFormat::System);
     click("Clock format");click("System");
     assert(h.appearance.clockFormat==plztv::ClockFormat::System);

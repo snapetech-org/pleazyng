@@ -55,7 +55,7 @@
         vector<plztv::Panel::Line> result;
         for(const auto& r:page.rows){
             result.push_back({r.label,r.detail,r.badge,false});
-            result.back().stepper=r.kind=="seek-forward" || r.kind=="seek-back";
+            result.back().stepper=r.kind=="theme-step" || r.kind=="seek-forward" || r.kind=="seek-back";
         }
         page=std::move(previous);
         return result;
@@ -447,7 +447,7 @@
         }
         if(page.outputSheet){
             out.outputSheet=true;out.total=int(page.rows.size());
-            int count=appearance.textSize?9:12;
+            int count=appearance.textScale()>1.f?9:12;
             out.first=std::clamp(page.pos-count/2,0,std::max(0,out.total-count));
             for(int i=out.first;i<std::min(out.total,out.first+count);++i){
                 auto &r=page.rows[i];
@@ -518,9 +518,9 @@
                 std::time_t now=std::time(nullptr);std::tm local{};
                 if(localtime_r(&now,&local))out.clock=plztv::formatClock(local,appearance.clockFormat);
             }
-            int count=appearance.textSize?6:page.historyTab>=0?9:out.downloads?(out.queue?8:11):12;
+            int count=appearance.textScale()>1.f?6:page.historyTab>=0?9:out.downloads?(out.queue?8:11):12;
             // A guest-artist caption uses a taller row than a title alone.
-            if(out.actionGrid && !appearance.textSize && out.total>11)
+            if(out.actionGrid && appearance.textScale()<=1.f && out.total>11)
                 count=11;
             out.first=std::clamp(page.pos-page.listStart-count/2,0,std::max(0,out.total-count));
             if(page.historyImages)page.historyImages(out);
@@ -564,6 +564,7 @@
         out.search=page.route==Route::Search || page.splitSearch;
         out.keyboard=page.keyboard;out.key=page.key;out.query=page.queryText;
         const Page* categories=page.route==Route::Settings?&page:
+            page.editor && history.size()>=3 && history[history.size()-3].route==Route::Settings?&history[history.size()-3]:
             page.settingsChild && history.size()>=2?&history[history.size()-2]:
             (!history.empty() && history.back().route==Route::Settings?&history.back():nullptr);
         out.settings=categories==&page;
@@ -578,21 +579,25 @@
                 string badge=r.badge;
                 if(i==3)badge=i18n::text(videoPolicy.home?videoPolicy.limit(false).label:"Original quality",appLanguage);
                 if(i==12)badge=languageName();
-                if(i==13)badge=i18n::text(episodeAlerts?"On":"Off",appLanguage);
+                if(i==13)badge.clear();
                 if(i==11)badge=i18n::text(parentalEnabled?"On":"Off",appLanguage);
                 if(i==6)badge=i18n::text(appearance.logos?"Logos on":"Logos off",appLanguage);
                 out.sections.push_back({categoryTitle(r.label),r.detail,badge,int(i)==categories->pos});
             }
             out.heading=out.sections[categories->pos].title;
-            out.example=page.subtitleSample;
-            if(page.settingsChild)out.heading+="  ·  "+page.title;
+            out.example=page.subtitleSample;out.themeGrid=page.themeGrid;
+            out.notificationsUnavailable=categories->pos==13 && !vaultReady();
+            out.themeEditor=bool(page.editor);
+            if(page.editor)out.colorSlot=i18n::text(plztv::themeLabels[page.editor->slot],appLanguage);
+            if(page.settingsChild || page.editor)out.heading+="  ›  "+page.title;
             if(categories->pos==16){
                 out.version="PPSA98637";
 #ifdef EVO_PLAYER_VERSION
                 out.version+=" · "+std::string(EVO_PLAYER_VERSION);
 #endif
             }
-            int count=appearance.textSize?8:11;
+            int count=appearance.textScale()>1.f?8:11;
+            if(out.themeGrid)count=12;
             if(!out.version.empty())--count;
             if(out.settings){
                 if(page.previewAt!=page.pos || page.previewGeneration!=generation){
@@ -608,7 +613,7 @@
                 for(int i=out.first;i<std::min(out.first+count,out.total);++i){
                     const auto& r=page.rows[i];
                     out.rows.push_back({r.label,r.detail,r.badge,i==page.pos});
-                    out.rows.back().stepper=r.kind=="seek-forward" || r.kind=="seek-back";
+                    out.rows.back().stepper=r.kind=="theme-step" || r.kind=="seek-forward" || r.kind=="seek-back";
                 }
             }
             for(auto& row:out.rows){
@@ -623,6 +628,7 @@
                         if(row.title==i18n::text(shelfName(Shelf(i)),appLanguage))
                             row.badge=i18n::text(shelves[i].token.empty()?"Not connected":"Connected",appLanguage);
                 }
+                if(categories->pos==6 && row.title==i18n::text("Screensaver",appLanguage))continue;
                 if(!out.settings && page.rows[out.first+size_t(&row-out.rows.data())].settingChoice)continue;
                 if(row.badge==i18n::text("On",appLanguage))row.toggle=1;
                 if(row.badge==i18n::text("Off",appLanguage))row.toggle=0;
@@ -639,7 +645,7 @@
             out.heading=page.rows[page.pos].label;
         }
         out.total=int(page.rows.size());
-        const int count=appearance.textSize?6:8;
+        const int count=appearance.textScale()>1.f?6:8;
         out.first=std::clamp(page.pos-count/2,0,std::max(0,out.total-count));
         for(int i=out.first;i<std::min(out.total,out.first+count);++i){
             const auto& r=page.rows[i];

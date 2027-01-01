@@ -1861,6 +1861,11 @@ def navigation(app):
     with launch.open("a") as out:
         out.write("""
 extern "C" bool pleazyng_list_active(){return plz::hub().inList;}
+extern "C" int pleazyng_screen_fit(bool* editing){
+    auto& h=plz::hub();
+    *editing=h.page.fitEditing;
+    return h.inList && h.visible && h.page.fitScreen && !h.overlay?h.page.pos:-1;
+}
 extern "C" bool pleazyng_panel_view(plztv::Panel *view){
     auto &h=plz::hub();
     return view && h.inList && h.panelView(*view);
@@ -1873,6 +1878,7 @@ extern "C" const plztv::HomeView *pleazyng_dashboard(){
     auto &h=plz::hub();
     return h.inList && h.page.homeFeed && h.dashboard?&h.dashboard->view:nullptr;
 }
+extern "C" bool pleazyng_theme_access(){return plz::hub().themeAccess();}
 extern "C" const plztv::Appearance *pleazyng_appearance(){
     return &plz::hub().appearance;
 }
@@ -2050,6 +2056,11 @@ void ReaderScreen::set(const evo_rmlui_reader_params_t &p)""")
     end=source.index('\n}',start)
     rows=source[start:end].replace('const Context &ctx) const','const Context &original) const')
     rows=rows.replace('    const ui::Fonts &fonts = ctx.fonts;',"""    const bool own=pleazyng_list_active();
+    bool editing=false;
+    int side=own?pleazyng_screen_fit(&editing):-1;
+    if(side>=0){drawScreenFit(list,original.fonts,pleazyng_appearance()->display,side,editing);return;}
+    auto home=own?pleazyng_dashboard():nullptr;
+    DisplayFrame output(list,own?&pleazyng_appearance()->display:nullptr,home && home->saver,own && pleazyng_theme_access());
     Palette colors=own?pleazyngPalette(original.palette):original.palette;
     Context ctx{original.fonts,original.textures,colors,original.time};
     const ui::Fonts &fonts = ctx.fonts;""")

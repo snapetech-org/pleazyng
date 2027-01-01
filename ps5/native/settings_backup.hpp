@@ -6,6 +6,8 @@
 #include "subtitle_order.h"
 #include "playback_steps.hpp"
 #include "video_policy.hpp"
+#include "tv_display.hpp"
+#include "theme_file.hpp"
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -125,6 +127,7 @@ struct PortableSettings {
     std::string appLanguage="en";
     bool catalogList=false;
     int libraryDensity=3;
+    plztv::DisplayOptions display{};
     int textSize=0;
     bool reduceTransparency=false;
     bool reduceMotion=false;
@@ -167,6 +170,60 @@ inline bool portableStringArray(cJSON *object,const char *key,
     return true;
 }
 
+inline bool readDisplayOptions(cJSON* settings,plztv::DisplayOptions& out){
+    auto root=cJSON_GetObjectItemCaseSensitive(settings,"tvDisplay");
+    if(!root){out={};return true;}
+    if(!cJSON_IsObject(root))return false;
+    plztv::DisplayOptions value;
+    auto integer=[&](const char* key,int& field,int low,int high){
+        auto v=cJSON_GetObjectItemCaseSensitive(root,key);
+        if(!cJSON_IsNumber(v) || v->valueint!=v->valuedouble || v->valueint<low || v->valueint>high)return false;
+        field=v->valueint;return true;
+    };
+    auto saver=cJSON_GetObjectItemCaseSensitive(root,"saver");
+    auto libraries=cJSON_GetObjectItemCaseSensitive(root,"libraries");
+    if(!integer("percent",value.percent,80,120) || value.percent%10 ||
+       !integer("theme",value.theme,0,int(value.themes.size())-1) ||
+       !integer("delay",value.delay,1,60) ||
+       std::find(value.delays.begin(),value.delays.end(),value.delay)==value.delays.end() ||
+       !cJSON_IsBool(saver) || !cJSON_IsArray(libraries))return false;
+    if(auto palette=cJSON_GetObjectItemCaseSensitive(root,"palette")){
+        if(!readPalette(palette,value.custom) || !plztv::readableTheme(value.custom))return false;
+        value.hasCustom=true;
+    }
+    if(value.theme==9 && !value.hasCustom)return false;
+    value.saver=cJSON_IsTrue(saver);
+    const char* keys[]={"left","top","right","bottom"};
+    for(int i=0;i<4;++i)if(!integer(keys[i],value.inset[i],0,250))return false;
+    for(auto id=libraries->child;id;id=id->next){
+        if(!cJSON_IsString(id) || !id->valuestring || value.libraries.size()>=128)return false;
+        std::string key=id->valuestring;
+        if(key.size()!=64 || key.find_first_not_of("0123456789abcdef")!=std::string::npos ||
+           (!value.libraries.empty() && value.selected(key)))return false;
+        value.libraries.push_back(std::move(key));
+    }
+    out=std::move(value);return true;
+}
+inline void writeDisplayOptions(cJSON* settings,const plztv::DisplayOptions& v){
+    auto root=cJSON_CreateObject();
+    cJSON_AddItemToObject(settings,"tvDisplay",root);
+    cJSON_AddNumberToObject(root,"percent",v.percent);
+    cJSON_AddNumberToObject(root,"theme",v.theme);
+    if(v.hasCustom){
+        auto palette=cJSON_CreateObject();
+        cJSON_AddItemToObject(root,"palette",palette);
+        for(size_t i=0;i<v.custom.size();++i)
+            cJSON_AddStringToObject(palette,plztv::themeSlots[i],plztv::themeHex(v.custom[i]).c_str());
+    }
+    cJSON_AddNumberToObject(root,"delay",v.delay);
+    cJSON_AddItemToObject(root,"saver",cJSON_CreateBool(v.saver));
+    const char* keys[]={"left","top","right","bottom"};
+    for(int i=0;i<4;++i)cJSON_AddNumberToObject(root,keys[i],v.inset[i]);
+    auto libraries=cJSON_CreateArray();
+    cJSON_AddItemToObject(root,"libraries",libraries);
+    for(auto& key:v.libraries)cJSON_AddItemToArray(libraries,cJSON_CreateString(key.c_str()));
+}
+
 inline bool parsePortableSettings(const std::string& data,PortableSettings& out){
     if(data.empty() || data.size()>16384)return false;
     cJSON *root=cJSON_ParseWithLength(data.data(),data.size());
@@ -194,7 +251,7 @@ inline bool parsePortableSettings(const std::string& data,PortableSettings& out)
     };
     bool valid=
         boolean("catalogList",next.catalogList) &&
-        integer("libraryDensity",next.libraryDensity,1,5) &&
+        integer("libraryDensity",next.libraryDensity,1,5) && readDisplayOptions(settings,next.display) &&
         integer("textSize",next.textSize,0,2) &&
         boolean("reduceTransparency",next.reduceTransparency) &&
         boolean("reduceMotion",next.reduceMotion) &&
@@ -292,6 +349,7 @@ inline std::string portableSettingsJson(const PortableSettings& value){
     cJSON_AddItemToObject(settings,"foldedTabs",folded);
     cJSON_AddItemToObject(settings,"catalogList",cJSON_CreateBool(value.catalogList));
     cJSON_AddNumberToObject(settings,"libraryDensity",value.libraryDensity);
+    writeDisplayOptions(settings,value.display);
     cJSON_AddNumberToObject(settings,"textSize",value.textSize);
     cJSON_AddItemToObject(settings,"reduceTransparency",cJSON_CreateBool(value.reduceTransparency));
     cJSON_AddItemToObject(settings,"reduceMotion",cJSON_CreateBool(value.reduceMotion));

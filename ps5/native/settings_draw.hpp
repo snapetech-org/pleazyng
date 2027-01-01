@@ -19,7 +19,19 @@ static void pleazyngSettings(DrawList& list,const ui::Fonts& f,const plztv::Pane
     list.rounded_rect({0,0,1920,1080},0,ink);
     list.rounded_rect({plztv::settingsDivider,0,1.6f,1080},0,white.with_alpha(.07f));
     text(f.semibold,v.title,plztv::contentLeft,61,28,w-22,white);
-    text(f.semibold,v.heading,pane,61,28,right-pane-(v.clock.empty()?0:220),white);
+    const float headingWidth=right-pane-(v.clock.empty()?0:220);
+    // The pinned font atlas has no U+203A. Draw the TV breadcrumb as strokes.
+    const std::string separator="  ›  ";
+    auto split=v.heading.find(separator);
+    if(split==std::string::npos)text(f.semibold,v.heading,pane,61,28,headingWidth,white);
+    else{
+        auto parent=v.heading.substr(0,split),child=v.heading.substr(split+separator.size());
+        float span=std::min(headingWidth*.62f,f.semibold.measure(parent,28)*factor+3);
+        text(f.semibold,parent,pane,61,28,span,secondary);
+        float left=pane+span+12,mid=61-10*factor;
+        list.line(left,mid-6,left+6,mid,2,secondary);list.line(left+6,mid,left,mid+6,2,secondary);
+        text(f.semibold,child,left+20,61,28,headingWidth-span-32,white);
+    }
     text(f.semibold,v.clock,1920-plztv::contentRightInset,66,20.8f,205,white,Align::right);
     static constexpr const char* icons[]={
         "ng_search","ng_users","ng_server","ng_play","ng_sub","ng_grid","ng_pic","ng_remote",
@@ -56,8 +68,44 @@ static void pleazyngSettings(DrawList& list,const ui::Fonts& f,const plztv::Pane
         text(r.selected?f.semibold:f.regular,r.title,x+60.8f,baseline,20.8f,w-80-badge,color);
         text(f.regular,r.badge,x+w-19.2f,baseline,19.2f,badge-10,on?ink:secondary,Align::right);
     }
+    if(v.themeGrid){
+        size_t selected=0;
+        for(size_t i=0;i<v.rows.size();++i)if(v.rows[i].selected)selected=i;
+        const float offset=selected>=9?408.f:0;
+        list.push_clip({pane,115,right-pane,945});
+        for(size_t i=0;i<v.rows.size();++i){
+            const auto& row=v.rows[i];
+            if(i>=10){
+                Rect box{pane,1160+float(i-10)*78-offset,right-pane,69};
+                list.rounded_rect(box,10,row.selected?white:Color::rgb(0x111215));
+                text(f.semibold,row.title,pane+19,box.cy()+8,22.4f,box.w-72,row.selected?ink:white);
+                continue;
+            }
+            Rect r{pane+19.2f+408.f*(i%3),136+256.f*(i/3)-offset,390,194};
+            if(r.y+r.h+40<115)continue;
+            auto& c=i==9?a.display.custom:plztv::presets[i];
+            auto rgb=[&](size_t slot){return Color::rgb(plztv::themeComposite(c[slot],c[0]));};
+            auto fg=i==0?ink:rgb(3);
+            bool empty=i==9 && !a.display.hasCustom;
+            list.rounded_rect(r,16,i==0 || empty?ink:rgb(0));
+            if(i==0){
+                list.push_clip({r.x,r.y,r.w/2,r.h});list.rounded_rect(r,16,Color::rgb(0xf4f7f9));list.pop_clip();
+            }
+            list.bordered_rect(r,16,ink.with_alpha(0),row.selected?3.2f:1.6f,
+                row.selected?white:Color::rgb(0x303136));
+            text(f.semibold,empty?"+":"Aa",r.x+20,r.y+36,20,80,fg);
+            if(!empty){
+                list.bordered_rect({r.x+20,r.y+152,68,24},12,Color::rgb(i==1 || i==8?0xdaedee:0x374154),2.4f,
+                    i==0?white:rgb(5));
+                list.rounded_rect({r.x+330,r.y+152,40,24},12,rgb(1));
+            }
+            text(f.semibold,row.title+(row.badge.empty()?"":" · "+row.badge),r.x+4,r.y+228,20,380,white);
+        }
+        list.pop_clip();
+        return;
+    }
     if(v.rows.empty())text(f.regular,v.hint,pane,166,22.4f,right-pane,muted);
-    const float rowPitch=a.textSize?109.f:v.settings || !v.version.empty()?72.f:76.8f;
+    const float rowPitch=factor>1.f?109.f:v.settings || !v.version.empty()?72.f:76.8f;
     float y=plztv::settingsTop+(v.settings?12.8f:0.f);
     if(!v.version.empty()){
         auto logo=icon("../icons/icon_pleazyng_compact.png");
@@ -72,7 +120,7 @@ static void pleazyngSettings(DrawList& list,const ui::Fonts& f,const plztv::Pane
         const int index=v.first+int(i);
         if(v.example.size>=0 && i+1==v.rows.size()){
             const auto& s=v.example;
-            const float h=a.textSize?188.f:240.f;
+            const float h=factor>1.f?188.f:240.f;
             text(f.semibold,ui::pleazyngLocalizedText("Preview"),pane+19.2f,y+26,17.6f,right-pane-38.4f,secondary);
             Rect preview{pane+19.2f,y+51.2f,right-pane-38.4f,h};
             // Match the three stops in SubtitleStylePreview. HUI gradients
@@ -104,13 +152,20 @@ static void pleazyngSettings(DrawList& list,const ui::Fonts& f,const plztv::Pane
             text(font,line,preview.cx(),baseline,size,span-16,Color::rgb(colors[std::clamp(s.color,0,3)]),Align::center);
             y+=h+70.4f;
         }
-        const bool caption=(current==4 && r.toggle>=0) || (current==12 && index==2) ||
+        if(v.themeEditor && (index==1 || index==7)){
+            text(f.semibold,index==1?"Colors":v.colorSlot,pane+19,y+29,17.6f,right-pane-48,secondary);
+            y+=44;
+        }
+        const bool caption=(current==3 && r.toggle<0 && !r.description.empty() && !v.settings && index<2) ||
+            (current==4 && r.toggle>=0) || (current==12 && index==2) ||
             (current==1 && index==2);
-        const float extra=caption && !a.textSize?11.2f:0;
-        Rect box{pane,y,right-pane,(a.textSize?102.6f:68.8f)+extra};
+        const float extra=caption && factor<=1.f?11.2f:0;
+        Rect box{pane,y,right-pane,(factor>1.f?102.6f:68.8f)+extra};
         y+=rowPitch+extra;
-        const auto color=r.selected?ink:white,sub=r.selected?ink:muted;
-        if(r.selected)focus(box,10);
+        const bool disabled=v.notificationsUnavailable && index==0;
+        const auto color=disabled?secondary.with_alpha(.55f):r.selected?ink:white,sub=r.selected?ink:muted;
+        if(disabled)list.bordered_rect(box,10,ink,1.6f,r.selected?white:Color::rgb(0x222326));
+        else if(r.selected)focus(box,10);
         else list.bordered_rect(box,10,Color::rgb(0x111215),1.6f,Color::rgb(0x222326));
         const float cy=box.cy(),end=right-19.2f;
         float padding=58;
@@ -138,6 +193,12 @@ static void pleazyngSettings(DrawList& list,const ui::Fonts& f,const plztv::Pane
             list.circle(stop-224+224*t,cy,9.6f,color);
             text(f.regular,r.badge,end,cy+8*factor,22.4f,end-stop-8,color,Align::right);
             padding=end-stop+264;
+        }else if(v.themeEditor && index>=1 && index<=6){
+            uint32_t value=0;plztv::themeColor(r.badge,value);
+            list.bordered_rect({end-75,cy-16,75,32},9,Color::rgb(plztv::themeComposite(value,0x111215)),
+                1.6f,color.with_alpha(.18f));
+            text(f.regular,r.badge,end-94,cy+8*factor,20.8f,256,sub,Align::right);
+            padding=375;
         }else if(v.example.size>=0 && index==1){
             list.bordered_rect({end-100,cy-17,64,34},8,Color::rgb(colors[std::clamp(v.example.color,0,3)]),
                                1.6f,color.with_alpha(.6f));
@@ -159,7 +220,7 @@ static void pleazyngSettings(DrawList& list,const ui::Fonts& f,const plztv::Pane
         }else if(r.toggle>=0){
             const auto track=r.toggle?color:color.with_alpha(.21f);
             list.rounded_rect({end-60.8f,cy-17.6f,60.8f,35.2f},17.6f,track);
-            list.circle(end-(r.toggle?17.6f:43.2f),cy,12.8f,r.toggle?(r.selected?white:ink):color);
+            list.circle(end-(r.toggle?17.6f:43.2f),cy,12.8f,r.toggle?(r.selected && !disabled?white:ink):color);
             padding=110;
         }else{
             const float bw=std::min(456.f,f.regular.measure(r.badge,22.4f)+4);

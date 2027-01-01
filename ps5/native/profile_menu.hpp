@@ -188,7 +188,7 @@
         catalogList=value.catalogList;
         homeKeys=value.homeKeys;
         foldedTabs=std::set<string>(value.foldedTabs.begin(),value.foldedTabs.end());
-        appearance.density=value.libraryDensity;
+        appearance.density=value.libraryDensity;appearance.display=value.display;
         appearance.textSize=value.textSize;
         appearance.solid=value.reduceTransparency;
         appearance.still=value.reduceMotion;
@@ -354,7 +354,7 @@
         if(recorder.active())recorder.finish(false);
         party.leave();historyCovers.clear();transferCovers.clear();collectionKey.clear();collectionImage.reset();savedArt.clear();privateRelay={};music={};lastRemoval={};removalOwner.clear();removedBookmark={};
         remoteAuth.clear();remoteBase.clear();remotePages.clear();
-        restoreServices();forgetRequests();login.clear();session.clear();
+        restoreServices();forgetRequests();clearAccount();
         abandonResolution();panes.clear();restorePending=false;
         collapsedServers.clear();editingLibraries.clear();savedGameQuery.clear();savedGameFilter=0;
         pcTarget.clear();pcShortcut={};localChoices.clear();

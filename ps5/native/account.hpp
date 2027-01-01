@@ -33,7 +33,7 @@
                     page.hint="Unexpected authentication response";return;
                 }
                 parentalLockNow();
-                login=str(result.get(),"handle");session=token;
+                login=str(result.get(),"handle");session=token;lifetimeOwned=false;
                 account(false);
                 if(action=="login")refresh();
                 else displayCode(str(result.get(),"recoveryCode"));
@@ -88,7 +88,7 @@
                     Json result(cJSON_ParseWithLength(s.data(),s.size()),cJSON_Delete);
                     displayCode(str(result.get(),"recoveryCode"));
                 }else{
-                    if(all){parentalLockNow();session.clear();login.clear();account(false);}
+                    if(all){parentalLockNow();clearAccount();account(false);}
                     page.hint=all?"All sessions revoked":"Other devices signed out";
                 }
             });
@@ -129,7 +129,7 @@
             });
         }
         add("Sign out","Remove this session","",[this]{
-            parentalLockNow();string token=std::move(session);session.clear();login.clear();account(false);
+            parentalLockNow();string token=std::move(session);clearAccount();account(false);
             fetch(endpoint("logout"),"{}","Authorization: Bearer "+token,[this](const string&){page.hint="Signed out";});
         });
         add("Delete account","Permanently remove your Pleazyng account","",[this]{
@@ -137,7 +137,7 @@
                 prompt("Enter your handle to permanently delete your account",[this](string verify){
                     if(verify!=login){page.hint="Handle did not match. No changes made.";return;}
                     fetch(endpoint("delete"),"{}","Authorization: Bearer "+session,[this](const string&){
-                        parentalLockNow();session.clear();login.clear();account(false);page.hint="Account deleted";
+                        parentalLockNow();clearAccount();account(false);page.hint="Account deleted";
                     });
                 });
             });

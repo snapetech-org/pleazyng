@@ -87,6 +87,7 @@ def main():
             settings = {
                 1: "01-root-profiles", 3: "04-playback", 4: "06-audio-subs", 5: "09-home-sidebar",
                 "video": "05-playback-video", "sound": "04-sound-output", "style": "07-subtitle-style",
+                "theme": "11-theme", "custom": "12-custom-theme", "fit": "13-screen-fit",
                 6: "10-appearance", 7: "15-remote-buttons", 8: "16-live-tv", 9: "20-downloads",
                 10: "21-services", 11: "25-parental", 12: "14-language", 13: "27-notifications",
                 14: "28-system", 15: "31-help", 16: "34-about",
