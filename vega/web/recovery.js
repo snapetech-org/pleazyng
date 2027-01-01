@@ -1,8 +1,26 @@
 // A bounded list for format and decoder failures. The library owns every
 // alternate URL. An arbitrary address never gets sent to a media server.
+function safeMediaURL(value) {
+  if (typeof value !== "string" || !value) return "";
+  try {
+    const base = globalThis.location?.href;
+    const parsed = base ? new URL(value, base) : new URL(value);
+    if (!["http:", "https:", "blob:"].includes(parsed.protocol) || parsed.username || parsed.password)
+      return "";
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
 export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 0, current, source, onComplete, onProgress, playback, start, message}) {
+  const initial = safeMediaURL(mediaURL);
+  if (!initial) {
+    message("Invalid video URL.");
+    return;
+  }
   const choices = Array.isArray(fallbackURL) ? fallbackURL : [fallbackURL];
-  const pending = [...new Set(choices.filter(url => url && url !== mediaURL))].slice(0, 6);
+  const pending = [...new Set(choices.map(safeMediaURL).filter(url => url && url !== initial))].slice(0, 6);
   let attempt = 0;
   async function open(url, resume = 0) {
     const serial = ++attempt;
@@ -60,5 +78,5 @@ export function playWithRecovery({video, mediaURL, fallbackURL, resumeSeconds = 
       start();
     }
   }
-  return open(mediaURL, resumeSeconds);
+  return open(initial, resumeSeconds);
 }

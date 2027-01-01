@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 // Keep the TV More sheet order. Integer percentages give integral analysis
@@ -57,23 +58,25 @@ static int plz_stretch(PlzTempo *s,int available,int rate){
     if(consumed>available)consumed=available;
     for(int part=0;part<4;part++){
         int left=available-part*step;
-        int16_t *out=s->output+part*PLZ_HOP*ch;
+        int16_t *out=s->output+(size_t)part*PLZ_HOP*(size_t)ch;
         if(left<=0){
-            memset(out,0,PLZ_HOP*ch*sizeof(*out));
+            memset(out,0,(size_t)PLZ_HOP*(size_t)ch*sizeof(*out));
             s->history=0;
             continue;
         }
-        const int16_t *src=s->input+part*step*ch;
+        const int16_t *src=s->input+(size_t)part*(size_t)step*(size_t)ch;
         int limit=left-PLZ_HOP-PLZ_FADE;
         if(limit>PLZ_SEARCH)limit=PLZ_SEARCH;
         if(s->history && limit>0 && rate!=100){
             int shift=plz_match(s,src,limit);
-            src+=shift*ch;
+            src+=(size_t)shift*(size_t)ch;
             left-=shift;
         }
         int n=left<PLZ_HOP?left:PLZ_HOP;
-        memcpy(out,src,n*ch*sizeof(*out));
-        if(n<PLZ_HOP)memset(out+n*ch,0,(PLZ_HOP-n)*ch*sizeof(*out));
+        const size_t samples=(size_t)n*(size_t)ch;
+        memcpy(out,src,samples*sizeof(*out));
+        if(n<PLZ_HOP)
+            memset(out+samples,0,(size_t)(PLZ_HOP-n)*(size_t)ch*sizeof(*out));
         if(s->history){
             for(int i=0;i<PLZ_FADE && i<n;i++){
                 for(int c=0;c<ch;c++){
@@ -83,7 +86,9 @@ static int plz_stretch(PlzTempo *s,int available,int rate){
             }
         }
         s->history=left>=PLZ_HOP+PLZ_FADE && rate!=100;
-        if(s->history)memcpy(s->overlap,src+PLZ_HOP*ch,PLZ_FADE*ch*sizeof(*src));
+        if(s->history)
+            memcpy(s->overlap,src+(size_t)PLZ_HOP*(size_t)ch,
+                   (size_t)PLZ_FADE*(size_t)ch*sizeof(*src));
     }
     return consumed;
 }
@@ -92,8 +97,10 @@ static int plz_stretch(PlzTempo *s,int available,int rate){
 // short final queues even if the demuxer never signals end-of-file.
 static int plz_render_audio(PlzTempo *s,int16_t (*queue)[PLZ_GRAIN*PLZ_CHANNELS],
                             int capacity,int read,int count,int ch,int rate,int *released){
+    if(!s || !queue || !released)return 0;
     *released=0;
-    if(ch<1 || ch>PLZ_CHANNELS || count<=0 || count>capacity || rate<50 || rate>700)return 0;
+    if(ch<1 || ch>PLZ_CHANNELS || capacity<=0 || read<0 || read>=capacity ||
+       count<=0 || count>capacity || rate<50 || rate>700)return 0;
     if(ch!=s->channels){
         s->channels=ch;
         s->cursor=s->history=s->waiting=0;
@@ -101,14 +108,20 @@ static int plz_render_audio(PlzTempo *s,int16_t (*queue)[PLZ_GRAIN*PLZ_CHANNELS]
     int needed=PLZ_GRAIN*rate/100;
     int window=3*(PLZ_HOP*rate/100)+PLZ_HOP+PLZ_FADE+PLZ_SEARCH;
     if(window<needed)window=needed;
-    if(count*PLZ_GRAIN-s->cursor<needed && s->waiting++<2)return 0;
+    const int64_t queuedFrames=(int64_t)count*PLZ_GRAIN-s->cursor;
+    if(queuedFrames<needed && s->waiting++<2)return 0;
     s->waiting=0;
     int frames=0;
     for(int i=0;i<count && frames<window;i++){
         int start=i?0:s->cursor;
         int n=PLZ_GRAIN-start;
         if(n>window-frames)n=window-frames;
-        memcpy(s->input+frames*ch,queue[(read+i)%capacity]+start*ch,n*ch*sizeof(int16_t));
+        const size_t samples=(size_t)n*(size_t)ch;
+        const size_t offset=(size_t)frames*(size_t)ch;
+        const int toEnd=capacity-read;
+        const int queueIndex=i>=toEnd?i-toEnd:read+i;
+        memcpy(s->input+offset,queue[queueIndex]+(size_t)start*(size_t)ch,
+               samples*sizeof(int16_t));
         frames+=n;
     }
     int used=plz_stretch(s,frames,rate);

@@ -4,6 +4,7 @@
 
 - TV music now uses the NG toast host for playback errors, empty results and download feedback, with snackbar fallback outside the app shell.
 - Karaoke stage now announces upcoming singer names during the instrumental interlude.
+- Hardened native buffer-size arithmetic, limited QA HTTPS fixtures to TLS 1.2+, and rejected unsafe Vega playback fallback URLs.
 
 - PS5 now requests cleanup of foreground library conversions when playback ends or fails to open.
   Internal audio and quality changes keep the same conversion active.

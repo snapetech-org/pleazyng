@@ -5,6 +5,7 @@ static const char *model_path;
 #define PLZ_ANVIL_L_PATH model_path
 #include "../native/motion.hpp"
 #include <assert.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "anvil_uhd.h"
@@ -317,10 +318,12 @@ static void check_reflected_input(void){
         int pitch=(w+2)*6;
         r->net.w=w;r->net.h=h;
         r->net.lines[0]=(plz_lines){0,pitch,h,h};
-        r->net.arena=av_malloc((h+1)*pitch*sizeof(float));assert(r->net.arena);
-        memset(r->net.arena,0xff,(h+1)*pitch*sizeof(float));
-        plz_compute gpu={.width=w,.height=h,.input=av_malloc(w*h*6*sizeof(float))};
-        assert(gpu.input);memset(gpu.input,0xff,w*h*6*sizeof(float));
+        const size_t arenaBytes=(size_t)(h+1)*(size_t)pitch*sizeof(float);
+        const size_t inputBytes=(size_t)w*(size_t)h*(size_t)6*sizeof(float);
+        r->net.arena=av_malloc(arenaBytes);assert(r->net.arena);
+        memset(r->net.arena,0xff,arenaBytes);
+        plz_compute gpu={.width=w,.height=h,.input=av_malloc(inputBytes)};
+        assert(gpu.input);memset(gpu.input,0xff,inputBytes);
         plz_refine_job job={.r=r,.a=a,.b=b,.kr=.299f,.kb=.114f,.yscale=219,.cscale=224,
                             .black=16,.factor=factor,.count=h};
         plz_prepare_input(&job);
@@ -512,7 +515,8 @@ static void check_fused_correction(int ph){
         if(ph>=480)assert(owner.refine->net.pool);
         assert(out==original);
         for(int c=0;c<3;c++)for(int y=0;y<(height>>!!c);y++)
-            assert(!memcmp(out->data[c]+y*out->linesize[c],src->data[c]+y*src->linesize[c],(112>>!!c)*(1+ten)));
+            assert(!memcmp(out->data[c]+y*out->linesize[c],src->data[c]+y*src->linesize[c],
+                           (size_t)(112>>!!c)*(size_t)(1+ten)));
         gpu.context=NULL;
         assert(plz_refine(owner.refine,src,src,&out,0,&gpu,1,1)==PLZ_REFINE_APPLIED);
         assert(out!=original && owner.refine->corrected==original);
@@ -522,7 +526,8 @@ static void check_fused_correction(int ph){
         assert(plz_refine(owner.refine,src,src,&ref,0,&gpu,1,1)==PLZ_REFINE_APPLIED);
         av_force_cpu_flags(flags);
         for(int c=0;c<3;c++)for(int y=0;y<(height>>!!c);y++)
-            assert(!memcmp(out->data[c]+y*out->linesize[c],ref->data[c]+y*ref->linesize[c],(112>>!!c)*(1+ten)));
+            assert(!memcmp(out->data[c]+y*out->linesize[c],ref->data[c]+y*ref->linesize[c],
+                           (size_t)(112>>!!c)*(size_t)(1+ten)));
         av_frame_free(&src);av_frame_free(&ref);av_frame_free(&out);
     }
     plz_motion_reset(&owner);
@@ -733,7 +738,7 @@ static void check_uhd_upload(int samples){
             }
             for(int c=0;c<3;c++)for(int y=0;y<(h>>!!c);y++)
                 assert(!memcmp(f[1]->data[c]+y*f[1]->linesize[c],corrected->data[c]+y*corrected->linesize[c],
-                               (w>>!!c)*(1+ten)));
+                               (size_t)(w>>!!c)*(size_t)(1+ten)));
         }
         printf("4K %d-bit correction over %d pairs, staged %.2f ms, fused %.2f ms, identical YUV\n",
                ten?10:8,samples,total[0]/(1000.*samples),total[1]/(1000.*samples));
@@ -840,7 +845,8 @@ static void check_compact_blend(int w,int h,int ten,int pairs){
         if(failure<=0)assert(!memcmp(gpu[0].input,gpu[1].input,plz_pair_bytes(&gpu[0])));
         AVFrame *a=m[0].middle,*b=m[1].middle;
         for(int c=0;c<3;c++)for(int y=0;y<(h>>!!c);y++)
-            assert(!memcmp(a->data[c]+y*a->linesize[c],b->data[c]+y*b->linesize[c],(w>>!!c)*(1+ten)));
+            assert(!memcmp(a->data[c]+y*a->linesize[c],b->data[c]+y*b->linesize[c],
+                           (size_t)(w>>!!c)*(size_t)(1+ten)));
     }
     printf("%dx%d %d-bit motion, packing and zero correction over %d pairs: separate %.2f ms, fused %.2f ms, identical input and YUV\n",
            w,h,ten?10:8,pairs,total[0]/(1000.*pairs),total[1]/(1000.*pairs));

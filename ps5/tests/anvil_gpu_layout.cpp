@@ -87,13 +87,13 @@ static void checkPacking(const plz_spec& spec){
     size_t offset=0;
     for(int i=0;i<spec.count;i++){
         const auto& l=spec.layers[i];
+        const size_t sourceCount=size_t(l.oc)*(size_t(1)+size_t(l.ic)*size_t(l.k)*size_t(l.k));
         assert(size_t(layout.weightOffset[l.dst])==offset);
         const float* data=packed.data()+offset;
         const float* raw=src.data()+l.weights;
         if(!layout.winograd[l.dst]){
-            int count=l.oc*(1+l.ic*l.k*l.k);
-            assert(std::equal(raw,raw+count,data));
-            offset+=count;
+            assert(std::equal(raw,raw+sourceCount,data));
+            offset+=sourceCount;
             continue;
         }
         assert(std::equal(raw,raw+l.oc,data));
@@ -105,7 +105,7 @@ static void checkPacking(const plz_spec& spec){
                 assert(data[index]==(1+o*l.ic+c)*G[x][tap%3]*G[y][tap/3]);
             }
         }
-        offset+=l.oc*(1+16*l.ic);
+        offset+=size_t(l.oc)*(size_t(1)+size_t(16)*size_t(l.ic));
     }
     assert(offset+2==packed.size() && packed[offset]==0 && packed.back()==-1);
 }

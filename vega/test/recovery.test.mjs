@@ -6,7 +6,7 @@ test("one local alternate on decoder rejection, preserving resume and completion
   const opened = [];
   let complete = 0;
   const video = {play: async () => {}, currentTime: 32, duration: 80};
-  await playWithRecovery({video, mediaURL: "direct", fallbackURL: "safe", current: () => true,
+  await playWithRecovery({video, mediaURL: "https://media.example/direct", fallbackURL: "https://media.example/safe", current: () => true,
     source: u => opened.push(u), onComplete: () => ++complete, start() {}, message() {}});
   const stale = video.onerror;
   video.error = {code: 3};
@@ -16,7 +16,7 @@ test("one local alternate on decoder rejection, preserving resume and completion
   video.onloadedmetadata();
   assert.equal(video.currentTime, 32);
   await video.onerror();
-  assert.deepEqual(opened, ["direct", "safe"]);
+  assert.deepEqual(opened, ["https://media.example/direct", "https://media.example/safe"]);
   video.ended = true;
   video.onended();
   assert.equal(complete, 1);
@@ -25,19 +25,19 @@ test("one local alternate on decoder rejection, preserving resume and completion
 test("network failures and replaced opens cannot trigger conversion", async () => {
   let current = true;
   const video = {play: async () => {}, error: {code: 2}};
-  await playWithRecovery({video, mediaURL: "direct", fallbackURL: "safe", current: () => current,
+  await playWithRecovery({video, mediaURL: "https://media.example/direct", fallbackURL: "https://media.example/safe", current: () => current,
     source() {}, start() {}, message() {}});
   video.onerror();
   current = false;
   video.error.code = 4;
   video.onerror();
-  assert.equal(video.src, "direct");
+  assert.equal(video.src, "https://media.example/direct");
 });
 
 test("sequential format rejection preserves the last position and exhausts each URL once", async () => {
   const opened = [];
   const video = {play: async () => {}, error:{code:4}, currentTime:51, duration:95};
-  await playWithRecovery({video, mediaURL:"dv", fallbackURL:["dv","plus","plus","pq","safe"],
+  await playWithRecovery({video, mediaURL:"https://media.example/dv", fallbackURL:["https://media.example/dv","https://media.example/plus","https://media.example/plus","https://media.example/pq","https://media.example/safe"],
     current:()=>true, source:u=>opened.push(u), start(){}, message(){}});
   const stale = video.onerror;
   await stale();
@@ -48,12 +48,12 @@ test("sequential format rejection preserves the last position and exhausts each 
   video.onloadedmetadata();
   assert.equal(video.currentTime,51);
   await video.onerror();
-  assert.deepEqual(opened,["dv","plus","pq","safe"]);
+  assert.deepEqual(opened,["https://media.example/dv","https://media.example/plus","https://media.example/pq","https://media.example/safe"]);
 });
 
 test("server checkpoint survives a failed open and yields to later user seeks", async () => {
   const video = {play: async () => {}, currentTime: 0, duration: 60, error: {code: 3}};
-  await playWithRecovery({video, mediaURL: "direct", fallbackURL: ["copy", "encode"], resumeSeconds: 12.5,
+  await playWithRecovery({video, mediaURL: "https://media.example/direct", fallbackURL: ["https://media.example/copy", "https://media.example/encode"], resumeSeconds: 12.5,
     current: () => true, source() {}, start() {}, message() {}});
   const stale = video.onloadedmetadata;
   await video.onerror();
@@ -72,7 +72,7 @@ test("only active, settled playback can update a checkpoint", async () => {
   const seen = [];
   let active = true;
   const video = {play: async () => {}, currentTime: 3, duration: 60, error: {code: 3}};
-  await playWithRecovery({video, mediaURL: "direct", fallbackURL: "copy", current: () => active,
+  await playWithRecovery({video, mediaURL: "https://media.example/direct", fallbackURL: "https://media.example/copy", current: () => active,
     source() {}, start() {}, message() {}, onProgress: t => seen.push(t), onComplete: () => seen.push("end")});
   const old = video.ontimeupdate;
   old();

@@ -155,6 +155,7 @@ with tempfile.TemporaryDirectory() as folder, socket.socket() as listener:
     listener.listen()
     listener.settimeout(6)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     subprocess.run(['openssl', 'req', '-x509', '-nodes', '-newkey', 'rsa:2048', '-days', '1', '-subj',
                     '/CN=Test', '-keyout', 'key', '-out', 'cert'], cwd=folder, stderr=subprocess.PIPE, check=True)
     context.load_cert_chain(folder + '/cert', folder + '/key')

@@ -85,6 +85,7 @@ def main():
                         "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
                         "-keyout", "key.pem", "-out", "cert.pem"], cwd=directory, check=True, stderr=subprocess.PIPE)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(directory / "cert.pem", directory / "key.pem")
         server.socket = context.wrap_socket(server.socket, server_side=True)
         server.seen = set()

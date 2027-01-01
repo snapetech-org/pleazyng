@@ -1284,6 +1284,7 @@ def main():
                 if not args.cert or not args.key or not args.origin:
                     parser.error("Direct HTTPS requires --cert, --key and --origin")
                 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                tls.minimum_version = ssl.TLSVersion.TLSv1_2
                 tls.load_cert_chain(args.cert, args.key)
             with serve_files(HERE, manifest, args.bind, args.port, extra, args.origin, tls, grid) as http:
                 first = "soak.mp4" if args.long else "sync.mp4"

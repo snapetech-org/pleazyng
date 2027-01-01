@@ -47,7 +47,9 @@ struct Layout {
             const float* filter=src+l.weights;
             float* dst=out+weightOffset[l.dst];
             if(!winograd[l.dst]){
-                std::copy_n(filter,l.oc*(1+l.k*l.k*l.ic),dst);
+                const size_t kernel=size_t(l.k)*size_t(l.k);
+                const size_t count=size_t(l.oc)*(size_t(1)+kernel*size_t(l.ic));
+                std::copy_n(filter,count,dst);
                 continue;
             }
             std::copy_n(filter,l.oc,dst);
@@ -140,10 +142,18 @@ struct Layout {
             // including the combined convolution and RGB projection.
             bool tile=l.k==3 && l.stride==1 && l.ic>=16 && i<graph.count-1;
             layout.winograd[i]=tile;
+            const size_t kernel=size_t(l.k)*size_t(l.k);
+            const size_t inputWeights=tile?size_t(16)*size_t(l.ic):kernel*size_t(l.ic);
+            const size_t count=size_t(l.oc)*(size_t(1)+inputWeights);
+            if(layout.modelBytes/sizeof(float)>size_t(std::numeric_limits<int>::max()) ||
+               count>std::numeric_limits<size_t>::max()-3)return {};
+            const size_t paddedCount=(count+3)&~size_t(3);
+            if(paddedCount>std::numeric_limits<size_t>::max()/sizeof(float))return {};
+            const size_t paddedBytes=paddedCount*sizeof(float);
+            if(paddedBytes>std::numeric_limits<size_t>::max()-layout.modelBytes)return {};
             layout.weightOffset[i]=int(layout.modelBytes/sizeof(float));
-            size_t count=l.oc*(1+(tile?16:l.k*l.k)*l.ic);
-            layout.modelFloats=layout.weightOffset[i]+count;
-            layout.modelBytes+=((count+3)&~size_t(3))*sizeof(float);
+            layout.modelFloats=layout.modelBytes/sizeof(float)+count;
+            layout.modelBytes+=paddedBytes;
             last[i]=i;
             last[l.src]=i;
             if(l.skip>=0){
