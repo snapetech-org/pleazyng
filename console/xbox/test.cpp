@@ -1,6 +1,9 @@
 #include "routes.h"
 #include <cassert>
 using namespace pleazyng;
+static_assert(!pinSource(false,L"item-id"));
+static_assert(!pinSource(true,L"  ") && !pinSource(true,L""));
+static_assert(pinSource(true,L"source-id"));
 static_assert(videoPriority(true,true,true)==0);
 static_assert(videoPriority(false,true,false)>videoPriority(false,false,true));
 static_assert(videoPriority(false,false,true)>videoPriority(false,false,false));

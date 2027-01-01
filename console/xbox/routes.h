@@ -11,6 +11,12 @@ constexpr unsigned videoPriority(bool external, bool selected, bool isDefault) {
     return external ? 0 : selected ? 3 : isDefault ? 2 : 1;
 }
 
+// A root item can supply stream metadata without naming a MediaSource.
+// Keep the item ID in the path and only pin an actual source in the query.
+constexpr bool pinSource(bool hasSource,std::wstring_view id) {
+    return hasSource && id.find_first_not_of(L" \t\r\n")!=id.npos;
+}
+
 // Sparse stream metadata must not erase the source's decoder requirements.
 constexpr unsigned streamDimension(std::int64_t value,unsigned fallback) {
     if(value<=0)return fallback;

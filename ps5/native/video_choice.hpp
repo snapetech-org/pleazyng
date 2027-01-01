@@ -73,12 +73,16 @@ inline Edition edition(const string& provider,const string& item,const evo_strea
 }
 inline int preferred(const string& provider,const string& item,const evo_stream_choice_t* options,
                      int count,const string& remembered){
-    if(count<2 || !edition(provider,item,options[0]))return 0;
+    if(!options || count<2)return 0;
+    const auto anchor=edition(provider,item,options[0]);
+    if(!anchor)return 0;
     int best=0;
     auto score=[](const auto& c){return std::make_tuple(c.height,c.width,c.bitrate_bps);};
     for(int i=0;i<count;++i){
-        auto info=edition(provider,item,options[i]);
-        if(!info)continue;
+        // Source IDs and part paths are local to the library that owns
+        // the preference. A different server may reuse both identifiers.
+        const auto info=i?edition(provider,item,options[i]):anchor;
+        if(!info || info.key!=anchor.key)continue;
         if(!remembered.empty() && info.version==remembered)return i;
         if(score(options[i])>score(options[best]))best=i;
     }

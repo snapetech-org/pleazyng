@@ -837,12 +837,11 @@ struct App : ApplicationT<App> {
                 auto r=co_await request(L"/Users/"+encode(user)+L"/Items/"+encode(e.id)+L"?Fields=MediaSources,MediaStreams");
                 if(id!=generation) co_return;
                 auto media=first(r,L"MediaSources");
-                if(!media) media=r;
-                src.info=inspect(media,false);
+                src.info=inspect(media?media:r,false);
                 S base=origin+(e.type==L"audio"?L"/Audio/":L"/Videos/")+encode(e.id);
                 S params=L"api_key="+encode(token)+L"&DeviceId="+agent+L"&PlaySessionId="+session;
                 S mediaId=str(media,L"Id");
-                if(!mediaId.empty()) params+=L"&MediaSourceId="+encode(mediaId);
+                if(pinSource(static_cast<bool>(media),mediaId)) params+=L"&MediaSourceId="+encode(mediaId);
                 src.original=base+L"/stream?static=true&"+params;
                 if(e.type!=L"audio") src.fallback=base+L"/master.m3u8?VideoCodec=h264&AudioCodec=aac&MaxWidth=1920&MaxHeight=1080&MaxStreamingBitrate=14000000&MaxAudioChannels=2&AllowVideoStreamCopy=false&SegmentContainer=ts&"+params;
                 if(e.type==L"tvchannel") src.original.clear();

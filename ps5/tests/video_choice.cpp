@@ -61,6 +61,15 @@ int main(){
         std::strcpy(changed.url,"https://host.local/emby/Videos/ab-1/stream?MediaSourceId=m%2F1&PlaySessionId=b&api_key=other");
         auto other=edition(provider,"i:ab-1",changed);
         assert(info.version==other.version && info.key==other.key);
+        evo_stream_choice_t candidates[3]{src,changed,changed};
+        std::strcpy(candidates[1].url,"https://other.local/emby/Videos/ab-1/stream?MediaSourceId=alt");
+        std::strcpy(candidates[2].url,"https://host.local/emby/Videos/ab-1/stream?MediaSourceId=alt");
+        candidates[1].height=2160;
+        candidates[2].height=1080;
+        const auto remembered=edition(provider,"i:ab-1",candidates[2]).version;
+        assert(preferred(provider,"i:ab-1",candidates,3,"")==2);
+        assert(preferred(provider,"i:ab-1",candidates,3,remembered)==2);
+        assert(preferred(provider,"i:ab-1",candidates,2,remembered)==0);
         assert(cap(src,info,policy));
         assert(param(src.url,"MediaSourceId")=="m%2F1" && param(src.url,"PlaySessionId")=="s");
         assert(param(src.url,"VideoBitrate")=="20000000" && param(src.url,"MaxHeight")=="1080");
