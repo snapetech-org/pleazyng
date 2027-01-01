@@ -18,6 +18,7 @@ static Palette pleazyngPalette(const Palette& base){
 }
 
 #include "plex_link_draw.hpp"
+#include "link_qr_draw.hpp"
 extern "C" bool pleazyng_link_view(plztv::LinkView*);
 static bool pleazyngLink(DrawList &list,const Context &ctx){
     plztv::LinkView v;
@@ -36,18 +37,10 @@ static bool pleazyngLink(DrawList &list,const Context &ctx){
     list.rounded_rect({0,0,1920,1080},0,p.bg_top);
     list.glow({540,-275,840,320},155,500,accent.with_alpha(.18f));
     ui::text(list,f.semibold,"PLEAZYNG",960,123,24,p.text_muted,Align::center);
-    ui::text(list,f.display,"Connect "+v.service,960,248,68,kWhite,Align::center);
+    ui::text(list,f.display,v.external?v.service:"Connect "+v.service,960,248,68,kWhite,Align::center);
     ui::text(list,f.regular,fit(f.regular,v.instructions,31,1580),960,327,31,p.text_muted,Align::center);
     if(v.qr){
-        const int scale=std::max(1,452/(v.qr->size+8));
-        const float width=float(scale*(v.qr->size+8)),x=960-width/2,y=370;
-        list.rounded_rect({x,y,width,width},9,kWhite);
-        for(auto run:v.qr->runs)
-            list.rounded_rect({x+(4+run.x)*scale,y+(4+run.y)*scale,float(run.length*scale),float(scale)},0,Color::rgb(0));
-        ui::text(list,f.semibold,v.code,960,910,56,kWhite,Align::center);
-        auto time=std::to_string(v.seconds/60)+":"+(v.seconds%60<10?"0":"")+std::to_string(v.seconds%60);
-        ui::text(list,f.regular,"Time remaining   "+time+"      Circle   Cancel",960,991,28,p.text_muted,Align::center);
-        return true;
+        drawLinkQr(list,f,v,p.text_muted);return true;
     }
     if(v.companion){
         for(int line=0;line<2;++line){

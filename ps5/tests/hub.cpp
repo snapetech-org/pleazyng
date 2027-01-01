@@ -2066,6 +2066,21 @@ static void trackerChecks(){
 static void subscriptionChecks(){
     using namespace plz;
     Hub h;h.home();
+    h.musicSites("B & C/é","GB");
+    assert(h.page.rows.size()==16 && !callback);
+    for(auto& site:plztv::musicDestinations){
+        auto link=Hub::musicDestination(site,"B & C/é","GB");
+        assert(link.find("https://")==0 && link.find("B%20%26%20C%2F%C3%A9")!=string::npos);
+        if(string(site.id)=="amazon-music")assert(link.find("https://music.amazon.co.uk/search?k=")==0);
+        if(string(site.id)=="apple-music")assert(link.find("https://music.apple.com/gb/search?term=")==0);
+        if(string(site.id)=="deezer")assert(link.find("https://www.deezer.com/search/B%20")==0);
+        assert(Hub::musicDestination(site,"","CA").back()=='/');
+    }
+    h.page.pos=3;h.input(evo::PadButtons::Cross);
+    plztv::LinkView view;
+    assert(h.linkView(view) && view.external && view.qr && !view.qr->runs.empty() && view.code=="music.apple.com");
+    h.input(evo::PadButtons::Circle);assert(h.page.title=="Music services" && h.page.pos==3 && !callback);
+    h.back();
     h.spotifyHome();
     auto connect=h.page.rows.front().choose;
     connect();assert(kb && secret);

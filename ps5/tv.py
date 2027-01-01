@@ -1,5 +1,6 @@
 """Read the Pleazyng TV design constants directly from the application."""
 from pathlib import Path
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,6 +13,29 @@ def extract_constructor(source):
     if not match:
         raise ValueError("Missing NgTokens constructor")
     return match.group(1)
+
+
+def music_directory():
+    """Read the provider-owned music handoffs, without adding playback routes."""
+    source = (ROOT / "lib/services/external_access_directory.dart").read_text()
+    destinations = []
+    for block in re.findall(r"^    ExternalAccessDestination\(\n(.*?)^    \),", source, re.M | re.S):
+        if "category: ExternalAccessCategory.music," not in block:
+            continue
+        fields = dict(re.findall(r"^      (\w+): '([^']+)',", block, re.M))
+        if set(re.findall(r"^      (\w+):", block, re.M)) - {
+                "id", "name", "category", "host", "path", "queryParameter", "titleInPath"}:
+            raise ValueError("Review new music destination constraints before exporting")
+        path_title = "titleInPath: true," in block
+        if path_title == ("queryParameter" in fields):
+            raise ValueError("Expected one music search route")
+        entry = [fields[k] for k in ("id", "name", "host", "path")] + [fields.get("queryParameter", "")]
+        if not re.fullmatch(r"[a-z0-9.-]+", entry[2]) or not re.fullmatch(r"/[a-zA-Z0-9/-]*", entry[3]):
+            raise ValueError("Unknown music destination")
+        destinations.append(entry)
+    if not destinations or len({row[0] for row in destinations}) != len(destinations):
+        raise ValueError("Missing or duplicate Flutter music destinations")
+    return destinations
 
 
 def generate(out):
@@ -144,5 +168,10 @@ def generate(out):
     startup = re.findall(r"NavigationTabId\.(\w+)", section)
     if not startup or len(set(startup)) != len(startup):
         raise ValueError("Invalid startup section list")
+    lines.extend(["struct MusicDestination {const char *id,*name,*host,*path,*parameter;};",
+                  "inline constexpr MusicDestination musicDestinations[]={"])
+    for fields in music_directory():
+        lines.append("    {" + ",".join(map(json.dumps, fields)) + "},")
+    lines.append("};")
     lines.extend(['inline constexpr const char *startup[]={' + ','.join(f'"{s}"' for s in startup) + '};', '}'])
     out.write_text("\n".join(lines) + "\n")

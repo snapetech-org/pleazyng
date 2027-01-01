@@ -304,6 +304,13 @@ typedef struct AgcKernelSwVersion {
             self.assertIn("tabLabelSize=12.0f*1.6f;", generated)
             self.assertIn("posterScales[]={0.82f,0.91f,1.0f,1.1f,1.2f};", generated)
 
+    def test_music_destinations_follow_the_flutter_directory(self):
+        rows = tv.music_directory()
+        self.assertEqual(len(rows), 13)
+        self.assertEqual([r[0] for r in rows if not r[-1]], ["deezer"])
+        self.assertIn(["qobuz", "Qobuz", "play.qobuz.com", "/search", "q"], rows)
+        self.assertIn(["tidal", "TIDAL", "listen.tidal.com", "/search", "q"], rows)
+
     def test_tv_tabs_follow_flat_rail_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "tabs.hpp"

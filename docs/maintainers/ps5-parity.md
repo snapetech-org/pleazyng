@@ -528,6 +528,13 @@ tests. Keep device-only qualifications in the console acceptance section of
   available player, search and play, pause, resume or skip tracks. The token
   stays in memory until expiry, disconnect, profile change or exit. Neither
   path downloads subscription tracks or decodes them on PS5.
+- **Music → Music services** uses the same 13 catalog entries as
+  `lib/services/external_access_directory.dart`. Select a service to browse or
+  enter an artist, album or track before choosing the service. The generated
+  QR contains only the HTTPS provider URL and the search. The region defaults
+  to CA for this visit. Changing it adjusts the Apple Music and Amazon Music
+  destinations. Scan on a phone to sign in, browse or play with the provider.
+  This directory is separate from Spotify Connect and the paired iPhone player.
 - **Collections and transfers** use separate layouts. OpenSubsonic albums,
   playlists and stations use a two-column action grid and a scrollable track
   list. The play queue keeps single-column controls. The cover request is

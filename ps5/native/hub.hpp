@@ -210,6 +210,7 @@ struct Page {string title,hint;vector<Row> rows;int pos=0;std::shared_ptr<plztv:
     std::shared_ptr<plztv::ThemeDraft> editor;
     bool fitScreen=false,fitEditing=false,themeGrid=false,saverMenu=false,saverLibraries=false;
     plztv::SubtitleSample subtitleSample{};
+    std::shared_ptr<const plztv::LinkView::Qr> destination;
     std::chrono::steady_clock::time_point plexRetry{};
     plztv::LinkView::Mode plexLink=plztv::LinkView::Mode::Active;
 };

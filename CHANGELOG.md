@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- PS5 Music services now opens provider searches by QR code using the same 13 music destinations as the Flutter directory. The provider handles sign-in and playback on the phone.
+
 - PS5 Appearance now includes display scale, four-edge screen fitting, per-profile themes, a custom color editor, USB palette import and an opt-in Home artwork screensaver.
 - PS5 Playback now includes Dolby Vision in Video and HDR. Advanced picture settings include peak brightness, refresh rate and upscaling. Notifications show when a profile is unavailable.
 

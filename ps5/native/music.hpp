@@ -630,6 +630,7 @@
         }
         panel.thumbnails.swap(visible);queueArt.swap(next);
     }
+#include "music_directory.hpp"
     void musicHome(){
         loadMusic();shelf("Music",true);castResumeAction();
         add("Play queue",music.queue.empty()?"Start with a track or album":music.queue[music.index].title,
@@ -647,6 +648,7 @@
             if(c.row.detail=="Music" || c.key.find("/lib:music:")!=string::npos)add(c.row.label,c.row.badge,"Server",c.row.choose);
         add("Apple Music","Play on a paired iPhone","",[this]{appleMenu();});
         add("Spotify Connect","Control a Spotify Premium device","",[this]{spotifyHome();});
+        add("Music services","Search a provider on your phone","QR",[this]{musicSites();});
         add("OpenSubsonic","Sign in with an API key or a username and password.","",[this]{
             if(sonic.owner.empty())sonicConnect();else sonicHome();
         });

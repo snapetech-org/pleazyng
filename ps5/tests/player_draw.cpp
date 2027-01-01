@@ -13,6 +13,23 @@ int main(int argc,char** argv){
     if(argc==4){load(heavy,argv[3]);ctx.fonts.bold={&heavy,3};}
     else ctx.fonts.bold=ctx.fonts.semibold;
     {
+        for(bool external:{false,true})for(int n:{21,45,117}){
+            LinkView view;view.external=external;
+            auto qr=std::make_shared<LinkView::Qr>();
+            qr->size=n;qr->runs={{0,0,n},{n-1,n-1,1}};
+            view.qr=qr;view.code=external?"music.amazon.co.uk":"123ABC";view.seconds=113;
+            hui::gfx::DrawList link;
+            overlay::drawLinkQr(link,ctx.fonts,view,hui::gfx::Color::rgb(0xb8c0cc));
+            auto& tiles=link.instances();
+            assert(tiles.size()>3);
+            auto& box=tiles[0].rect;
+            auto& last=tiles[2].rect;
+            int unit=452/(n+8);
+            assert(tiles[0].color_top[0]==1 && tiles[1].color_top[0]==0);
+            assert(tiles[1].rect[0]-box[0]==4*unit && box[0]+box[2]-last[0]-last[2]==4*unit);
+            for(auto& q:tiles)assert(q.rect[0]>=0 && q.rect[0]+q.rect[2]<=1920 &&
+                                      q.rect[1]>=0 && q.rect[1]+q.rect[3]<=1080);
+        }
         DisplayOptions d;
         d.inset={30,20,20,20};
         auto fit=d.fit();

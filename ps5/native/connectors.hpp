@@ -33,6 +33,10 @@
     bool linkView(plztv::LinkView& v)const{
         v={};
         auto *p=pairing.provider;
+        if(visible && page.destination && !page.rows.empty() && !overlay && !reading && !mosaic.active){
+            v.external=true;v.service=page.title;v.qr=page.destination;
+            v.instructions=page.hint;v.code=page.rows.front().detail;return true;
+        }
         if(visible && page.plexServers && !overlay && !reading && !mosaic.active){
             v.selecting=true;v.finding=busy;v.selected=page.pos;
             std::time_t now=std::time(nullptr);std::tm local{};
