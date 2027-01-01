@@ -139,3 +139,19 @@ constexpr bool independentSessions() {
     return active.route({})==Path::original && active.playSessionId==L"first" && active.mediaSourceId==L"A";
 }
 static_assert(independentSessions());
+
+constexpr bool encoderIsolation() {
+    const std::wstring base=L"https://host/master.m3u8?api_key=secret&DeviceId=dev";
+    const auto first=conversionRequests(base,false,L"dev",L"aa-1");
+    const auto reopened=conversionRequests(base,false,L"dev",L"bb-2");
+    const auto plex=conversionRequests(L"https://host/start.m3u8?path=x",true,L"dev",L"cc-3");
+    return first.remove && first.stream==base+L"&PlaySessionId=aa-1" &&
+        first.stop==L"/Videos/ActiveEncodings?deviceId=dev&playSessionId=aa-1" &&
+        reopened.stream==base+L"&PlaySessionId=bb-2" && reopened.stop!=first.stop &&
+        !plex.remove && plex.stream.ends_with(L"&session=cc-3") &&
+        plex.stop==L"/video/:/transcode/universal/stop?session=cc-3" &&
+        conversionRequests({},true,L"dev",L"aa").stop.empty() &&
+        conversionRequests(base,false,L"dev",L"").stop.empty() &&
+        conversionRequests(base,false,L"dev",L"aa&b").stream.empty();
+}
+static_assert(encoderIsolation());

@@ -404,6 +404,26 @@ struct App : ApplicationT<App> {
                             L"No low-latency Dolby Vision mode reported.",17));
         } catch (...) {append(label(L"HDMI mode information unavailable."));}
     }
+    static S newPlaySession() {
+        return S(to_hstring(Windows::Foundation::GuidHelper::CreateNewGuid())).substr(1,36);
+    }
+    HttpRequestMessage encoderStop{nullptr};
+    S conversionUrl(SourceLink const& src,S const& session,HttpRequestMessage &pending) {
+        auto pair=conversionRequests(src.fallback,plex,agent,session);
+        if(pair.stream.empty()||origin.empty()||!pair.stream.starts_with(origin+L"/"))
+            throw hresult_invalid_argument();
+        pending=serverMessage(pair.stop,pair.remove?HttpMethod::Delete():HttpMethod::Get());
+        return pair.stream;
+    }
+    fire_and_forget releaseEncoder(HttpRequestMessage message) {
+        try {co_await client.SendRequestAsync(message);}catch(...) {}
+    }
+    void finishEncoder(HttpRequestMessage &pending) {
+        if(!pending)return;
+        auto message=pending;
+        pending=nullptr;
+        releaseEncoder(message);
+    }
     #include "Playback.h"
     #include "Downloads.h"
     #include "Grid.h"
@@ -553,8 +573,8 @@ struct App : ApplicationT<App> {
         if (history.size()<2) { home(); return; }
         history.pop_back(); browse(history.back(),false);
     }
-    IAsyncOperation<JsonObject> request(S path, S body=L"") {
-        HttpRequestMessage msg(body.empty()?HttpMethod::Get():HttpMethod::Post(),Uri(origin+path));
+    HttpRequestMessage serverMessage(S const& path,HttpMethod const& method) {
+        HttpRequestMessage msg(method,Uri(origin+path));
         auto h=msg.Headers();
         h.TryAppendWithoutValidation(L"Accept",L"application/json");
         if (plex) {
@@ -565,6 +585,10 @@ struct App : ApplicationT<App> {
             h.TryAppendWithoutValidation(L"X-Emby-Authorization",L"MediaBrowser Client=\"Pleazyng\", Device=\"Xbox\", DeviceId=\""+agent+L"\", Version=\"1.0\"");
             if(!token.empty()) h.Insert(L"X-Emby-Token",token);
         }
+        return msg;
+    }
+    IAsyncOperation<JsonObject> request(S path, S body=L"") {
+        auto msg=serverMessage(path,body.empty()?HttpMethod::Get():HttpMethod::Post());
         if (!body.empty()) msg.Content(HttpStringContent(body,Windows::Storage::Streams::UnicodeEncoding::Utf8,L"application/json"));
         auto response=co_await client.SendRequestAsync(msg);
         response.EnsureSuccessStatusCode();
@@ -844,8 +868,7 @@ struct App : ApplicationT<App> {
         try {
             status.Text(L"Checking playback options…");
             SourceLink src;
-            const S guid=S(to_hstring(Windows::Foundation::GuidHelper::CreateNewGuid()));
-            src.playSessionId=guid.substr(1,36);
+            src.playSessionId=newPlaySession();
             if (plex) {
                 auto r=co_await request(L"/library/metadata/"+encode(e.id));
                 if(id!=generation) co_return;
@@ -859,7 +882,7 @@ struct App : ApplicationT<App> {
                 src.info=inspect(media,true);
                 if(!compatibleResumeLength(e.durationMs,mediaTime(media,L"duration")))e.ticks=0;
                 if(e.type!=L"track") src.fallback=origin+L"/video/:/transcode/universal/start.m3u8?path="+
-                    encode(L"/library/metadata/"+e.id)+L"&mediaIndex=0&partIndex=0&protocol=hls&directPlay=0&directStream=0&videoResolution=1920x1080&maxVideoBitrate=14000&videoQuality=100&session="+src.playSessionId+
+                    encode(L"/library/metadata/"+e.id)+L"&mediaIndex=0&partIndex=0&protocol=hls&directPlay=0&directStream=0&videoResolution=1920x1080&maxVideoBitrate=14000&videoQuality=100"+
                     L"&X-Plex-Client-Identifier="+agent+L"&X-Plex-Platform=Xbox&X-Plex-Product=Pleazyng&X-Plex-Token="+encode(token);
             } else {
                 auto r=co_await request(L"/Users/"+encode(user)+L"/Items/"+encode(e.id)+L"?Fields=MediaSources,MediaStreams");
@@ -869,7 +892,7 @@ struct App : ApplicationT<App> {
                 const double length=mediaTime(media,L"RunTimeTicks");
                 if(!compatibleResumeLength(e.durationMs,(length>0?length:mediaTime(r,L"RunTimeTicks"))/10000))e.ticks=0;
                 S base=origin+(e.type==L"audio"?L"/Audio/":L"/Videos/")+encode(e.id);
-                S params=L"api_key="+encode(token)+L"&DeviceId="+agent+L"&PlaySessionId="+src.playSessionId;
+                S params=L"api_key="+encode(token)+L"&DeviceId="+agent;
                 S mediaId=str(media,L"Id");
                 if(pinSource(static_cast<bool>(media),mediaId)) {
                     src.mediaSourceId=mediaId;
@@ -877,7 +900,7 @@ struct App : ApplicationT<App> {
                 }
                 auto details=media?media:r;
                 if(e.type==L"audio" || (e.type!=L"tvchannel" && sourceAllows(details,L"SupportsDirectPlay")))
-                    src.original=base+L"/stream?static=true&"+params;
+                    src.original=base+L"/stream?static=true&"+params+L"&PlaySessionId="+src.playSessionId;
                 if(e.type!=L"audio" && sourceAllows(details,L"SupportsTranscoding")) src.fallback=base+L"/master.m3u8?VideoCodec=h264&AudioCodec=aac&MaxWidth=1920&MaxHeight=1080&MaxStreamingBitrate=14000000&MaxAudioChannels=2&AllowVideoStreamCopy=false&SegmentContainer=ts&"+params;
             }
             src.info.audio=e.type==L"track" || e.type==L"audio";
@@ -1076,6 +1099,7 @@ struct App : ApplicationT<App> {
         page.IsHitTestVisible(true); scroll.Visibility(Visibility::Visible);
         try { screen.SetMediaPlayer(nullptr); if(engine)engine.Close(); } catch (...) {}
         engine=nullptr; links={};
+        finishEncoder(encoderStop);
         if(choosingRoom){
             choosingRoom=false;
             if(history.empty())home();else browse(history.back(),false);

@@ -100,7 +100,7 @@
             converted=true;
         }
         if(local)start(Windows::Media::Core::MediaSource::CreateFromStorageFile(local));
-        else start(Windows::Media::Core::MediaSource::CreateFromUri(Uri(converted?links.fallback:links.original)));
+        else start(Windows::Media::Core::MediaSource::CreateFromUri(Uri(converted?conversionUrl(links,links.playSessionId,encoderStop):links.original)));
     }
     fire_and_forget stream(bool accelerate=true,bool forceSdr=false) {
         releaseDecoder();

@@ -174,6 +174,21 @@ constexpr Path select(Source s, Capabilities c) {
     return Path::original;
 }
 
+// Build both requests from the same locally generated ID. A saved pane
+// retains only the fallback template, never a previous encoder's ID.
+struct ConversionRequests {
+    std::wstring stream, stop;
+    bool remove{};
+};
+
+constexpr ConversionRequests conversionRequests(std::wstring const &fallback,bool plex,
+                                                std::wstring const &device,std::wstring const &session) {
+    if(fallback.empty()||device.empty()||session.empty()||
+       session.find_first_not_of(L"0123456789abcdefABCDEF-")!=session.npos)return {};
+    if(plex)return {fallback+L"&session="+session,L"/video/:/transcode/universal/stop?session="+session,false};
+    return {fallback+L"&PlaySessionId="+session,L"/Videos/ActiveEncodings?deviceId="+device+L"&playSessionId="+session,true};
+}
+
 // The URLs and their reporting identity move together. Resolving another
 // title or adding a grid pane cannot replace the foreground session.
 struct SourceLink {

@@ -3,6 +3,7 @@
     struct Tile {
         S title;
         SourceLink src;
+        HttpRequestMessage encoderStop{nullptr};
         StorageFile file{nullptr};
         bool live{},needsReshape{},softwareRetry{};
         PanePath path{PanePath::unavailable};
@@ -50,7 +51,7 @@
         });
         button(L"Clear panes",[this]{tiles.clear();status.Text(L"Selection cleared.");});
     }
-    static void detachTile(Tile &t) {
+    void detachTile(Tile &t) {
         if(t.opening){t.opening->input.stopped=true;t.opening.reset();}
         if(t.active) {
             auto d=std::move(t.active);
@@ -70,6 +71,7 @@
         try {if(t.view)t.view.SetMediaPlayer(nullptr);}catch(...) {}
         try {if(t.player)t.player.Close();}catch(...) {}
         t.player=nullptr;
+        finishEncoder(t.encoderStop);
     }
     void closeGrid() {
         ++generation;
@@ -160,6 +162,12 @@
                     retryTile(index,id);
                 });
             });
+            if(t.path==PanePath::convert)t.player.MediaEnded([this,dispatch,index,id](MediaPlayer const& sender,auto const&){
+                dispatch.RunAsync(CoreDispatcherPriority::Normal,[this,index,id,sender]{
+                    if(id!=generation||!grid||index>=tiles.size()||tiles[index].player!=sender)return;
+                    finishEncoder(tiles[index].encoderStop);
+                });
+            });
             if(t.resume>0)t.player.MediaOpened([pos=t.resume](MediaPlayer const& sender,auto const&){
                 try {
                     auto session=sender.PlaybackSession();
@@ -170,7 +178,7 @@
             auto source=t.active?embedded::Decoder::create(t.active):
                 t.file?Windows::Media::Core::MediaSource::CreateFromStorageFile(t.file):
                 Windows::Media::Core::MediaSource::CreateFromUri(
-                    Uri(t.path==PanePath::convert?t.src.fallback:t.src.original));
+                    Uri(t.path==PanePath::convert?conversionUrl(t.src,newPlaySession(),t.encoderStop):t.src.original));
             t.player.Source(MediaPlaybackItem(source));
             t.player.Play();
         }catch(...){retryTile(index,id);}
