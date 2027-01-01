@@ -97,8 +97,12 @@ static int plz_dv_base_fallback(int trc,int ten,const void **raw){
     return p->plz_base_trc;
 }
 plz_flip_stats pleazyng_flip_stats(void){
-    return (plz_flip_stats){plz_vo.submitted,plz_vo.retired,plz_vo.rejected,
+    // Export one coherent counter snapshot while the presenter is active.
+    pthread_mutex_lock(&plz_fel_mutex);
+    plz_flip_stats stats={plz_vo.submitted,plz_vo.retired,plz_vo.rejected,
         plz_vo.timeouts,plz_vo.late,plz_vo.fenceTimeouts};
+    pthread_mutex_unlock(&plz_fel_mutex);
+    return stats;
 }
 uint64_t pleazyng_fel_session_begin(void){
     pthread_mutex_lock(&plz_fel_mutex);
@@ -280,7 +284,9 @@ static void agc_wait_gpu_idle(unsigned timeout_ms)""")
             }
             g_agc_dev.flip_waits+=fwaits;
             if(plz_vo.marker){
+                pthread_mutex_lock(&plz_fel_mutex);
                 plz_flip_timeout(&plz_vo);
+                pthread_mutex_unlock(&plz_fel_mutex);
                 if(plz_bridge_pending){
                     pleazyng_dv_bridge_retire(0,NULL,NULL);
                     plz_bridge_pending=0;
